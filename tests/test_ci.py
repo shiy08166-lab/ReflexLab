@@ -39,3 +39,6 @@ class RegressionTests(unittest.TestCase):
                     with self.assertRaises(ValueError):
                         check(self.report)
                     self.report["summary"]["attempted_latency"][metric] = 1
+
+
+import math  # Temporary unused import to exercise the required lint check.
