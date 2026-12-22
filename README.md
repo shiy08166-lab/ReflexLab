@@ -21,6 +21,20 @@ On Windows, create the environment with `py -3.11 -m venv .venv` and activate it
 
 Expect 4 tasks and 12 verified stages. The smoke test feeds each target label to a lexical matcher. It checks shuffling, selection, verification and reporting. It measures neither AI accuracy nor desktop latency. Try `reflexlab bench --lexical` to see how the same matcher handles paraphrases, including misses.
 
+## Live GitHub stability results
+
+The agent opened **10 of 10 pull requests** and verified all four required
+CI jobs on the first attempt in each trial. The full workflow averaged
+**47.73 s** (P95 **62.04 s**), including **37.16 s** of CI waiting on average.
+
+Across 40 steps, local rule decisions averaged 0.006 ms (P95 0.013 ms).
+Action responses averaged 1,160.33 ms (P95 3,226.25 ms), above the 178 ms
+target. The five slowest responses were all remote publication steps.
+This fixed workflow used no model calls. One polling connection error
+recovered without restarting the workflow.
+
+[See all ten trials, timing boundaries and limitations](docs/benchmark.md#live-github-stability-results).
+
 ## Choose a benchmark
 
 | Mode | What runs | Requirements |
