@@ -22,6 +22,72 @@ The four synthetic tasks each contain three stages with six choices. The test st
 - Browser time starts after setup. The bookstore starts planning and preparation at the first step. Consecutive verification timestamps count overlap once. Use `including_warmup_ms` to charge the optional HEAD request to the first step. Other page loads can overlap. Do not add all navigation durations together.
 - P95 is the observation at rank ceil(0.95 × n) after sorting. With 12 or fewer steps it equals the maximum. One run is a diagnostic, not evidence of stable tail performance.
 
+## Live GitHub stability results
+
+**10/10 workflows completed on the first attempt.** Each PR passed both
+Python test jobs, code quality and offline benchmark regression on CI attempt
+one (40/40 jobs). Trial 5 had a connection error on its first CI read. The
+next polls recovered without resubmitting the PR or rerunning CI.
+
+### What ran
+
+The agent ran sequentially from base commit `864ed3c`, using ten
+[isolated worktrees](isolated-trials.md) and the same three reviewed files.
+Each trial created a local branch, committed while uploading one Git tree,
+published the matching commit and remote branch, then opened a PR. The
+[watcher](ci-watch.md) matched the PR head, verified all four jobs and
+confirmed that the PR was still open. Merging was outside the timed task.
+
+| Measurement | Samples | Mean | P95 |
+| --- | ---: | ---: | ---: |
+| Local rule decision | 40 | 0.006 ms | 0.013 ms |
+| Action response | 40 | 1,160.33 ms | 3,226.25 ms |
+| Setup through verified PR | 10 | 10.57 s | 25.57 s |
+| CI wait and final verification | 10 | 37.16 s | 54.01 s |
+| End to end | 10 | 47.73 s | 62.04 s |
+
+### Where response time went
+
+| Action | Mean (ms) | P95 (ms) |
+| --- | ---: | ---: |
+| Create local branch | 32.81 | 35.87 |
+| Commit locally and dispatch tree upload | 170.78 | 189.94 |
+| Publish remote commit and branch | 2,731.44 | 3,739.42 |
+| Create PR | 1,706.30 | 2,517.70 |
+
+The pooled response P95 was trial 2's publication, the third slowest of
+40 observations. All five slowest responses were publications. This step
+includes any remaining tree upload time and the commit and branch writes.
+Local responses include local verification. Remote responses end at the
+write acknowledgement. Subsequent readbacks count toward total time.
+Only the pooled decision metric met the 178 ms target for both mean and P95.
+
+### Individual trials
+
+| Trial | Through PR (s) | CI wait (s) | End to end (s) |
+| ---: | ---: | ---: | ---: |
+| 1 | 11.24 | 37.22 | 48.46 |
+| 2 | 8.02 | 49.73 | 57.75 |
+| 3 | 12.00 | 37.76 | 49.76 |
+| 4 | 9.07 | 42.35 | 51.41 |
+| 5 | 25.57 | 23.42 | 48.99 |
+| 6 | 8.03 | 54.01 | 62.04 |
+| 7 | 7.82 | 41.61 | 49.44 |
+| 8 | 9.03 | 29.92 | 38.94 |
+| 9 | 6.55 | 25.20 | 31.75 |
+| 10 | 8.35 | 30.37 | 38.72 |
+
+Totals use unrounded durations. Timing starts after worktree preparation
+and credential retrieval. It includes client setup, preflight, publication,
+polling intervals, network delays and final verification. CI wait accounted
+for 77.9% of total time. It includes time outside the GitHub runners.
+
+The [summary tool](ci-summary.md) pools individual steps before computing
+nearest-rank P95. With ten observations per action or phase, P95 equals the
+maximum. These trials used a deterministic planner with zero model calls.
+The results describe this workload and sample only. They cannot establish
+long-term reliability, general computer-use performance or model speed.
+
 ## Live checks during release preparation
 
 One Chrome run per site with no model keys. Times in milliseconds, excluding setup. English routes run different tasks, so the rows are not a leaderboard.
