@@ -67,3 +67,20 @@ reflexlab compare reports/first.json reports/second.json
 Contribute via pull request. Keep credentials, browser data, private paths and raw run reports out of commits. Include the exact mode and sample count with any performance claim.
 
 [MIT](LICENSE) · ReflexLab contributors. Third-party packages retain their own licenses.
+
+## Continuous integration
+
+Pull requests targeting main and pushes to main run the unit suite on Python
+3.11 and 3.13, Ruff linting, compilation and an offline regression check.
+The fixed seed must complete 20 tasks and 60 first-click successes without
+model requests. Mean and nearest-rank P95 must each stay within 178 ms.
+These are in-memory fixture timings. They do not measure browser or GitHub
+latency. Download the offline-benchmark artifact within 14 days.
+
+~~~sh
+python -m pip install ruff==0.11.12
+ruff check .
+python -m unittest discover -s tests -v
+python -m reflexlab bench --seed 1729 --repeats 5 --out reports/ci.json
+python scripts/check_benchmark.py reports/ci.json
+~~~

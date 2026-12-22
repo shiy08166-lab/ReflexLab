@@ -1,12 +1,16 @@
 """Optional live bookstore experiment. No account or browser profile is used."""
 
 import asyncio
+import base64
+import codecs
 import re
+from html.parser import HTMLParser
 from urllib.parse import parse_qs, urlsplit
 
 from .metrics import describe
 from .models import Candidate, Stopped, now
 from .providers import Qwen
+from .targets import filter_target, product_link, search_box
 
 BASE = "https://www.sanmin.com.tw"
 WORDS = ["Python", "Excel", "Java", "Linux"]
@@ -24,9 +28,6 @@ def check(ok, msg):
 
 def trusted(p):
     check(p.url.startswith(BASE + "/"), "origin")
-
-
-from html.parser import HTMLParser
 
 
 class Products(HTMLParser):
@@ -65,12 +66,6 @@ def first_product(body):
         if parser.rows:
             return parser.rows[0]
     raise ValueError("missing response product")
-
-
-import base64
-import codecs
-
-from .targets import filter_target, product_link, search_box
 
 
 async def watch(tab, url, rec, zero, dispatch):
