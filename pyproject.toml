@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "reflexlab"
+version = "0.2.0"
+description = "Measure planning, candidate selection, execution and verified UI latency"
+readme = "README.md"
+license = {file = "LICENSE"}
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+web = ["playwright>=1.51,<2"]
+cloud = ["httpx>=0.27,<1"]
+mac = ["pyobjc-framework-Quartz>=10; sys_platform=='darwin'", "pyobjc-framework-Cocoa>=10; sys_platform=='darwin'", "pyobjc-framework-ApplicationServices>=10; sys_platform=='darwin'"]
+
+[project.scripts]
+reflexlab = "reflexlab.__main__:main"
+
+[tool.setuptools]
+packages = ["reflexlab"]
