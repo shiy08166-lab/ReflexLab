@@ -17,7 +17,7 @@ python -m reflexlab.agent --execute \
   --source ../reviewed --report ../reports/agent-demo.json docs/example.md
 ~~~
 
-On macOS, `--desktop` selects an Accessibility adapter for the push. Open the exact checkout in English GitHub Desktop, sign in and grant Accessibility to the launcher. The adapter waits for the repository name and branch, activates the publish button and verifies the remote commit through Git. Use a unique repository name and keep other Desktop windows closed. A private remote also requires Git read credentials. Without this flag Git pushes directly.
+On macOS, `--desktop` selects an Accessibility adapter for the push. Open the exact checkout in English GitHub Desktop, sign in and grant Accessibility to the launcher. The adapter waits for the repository name and branch, activates the Push menu item and verifies the remote commit through Git. Use a unique repository name and keep other Desktop windows closed. A private remote also requires Git read credentials. Without this flag Git pushes directly.
 
 The optional `--bridge` mode emits one line beginning with `REFLEXLAB_PR ` and a JSON request. A trusted host can use an existing GitHub connection to open and read back the PR, then send one JSON line on stdin with number, url, head, base, head_sha, base_sha, state and merged. The host must verify the destination, use a timeout and reject duplicate requests. The default transport uses GitHub CLI.
 

@@ -328,11 +328,16 @@ class PullRequestActions:
         else:
             self.git("push", "origin", self.revision + ":refs/heads/" + self.req.head)
         t = now()
-        for _ in range(6):
-            actual = self.remote(self.req.head)
+        actual = ""
+        while now() - t < 120000:
+            try:
+                actual = self.remote(self.req.head)
+            except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+                # Retry only the read. Never replay a publish on network failure.
+                e["read_errors"] = e.get("read_errors", 0) + 1
             if actual:
                 break
-            time.sleep(0.6)
+            time.sleep(2)
         require(actual == self.revision, "Remote SHA mismatch")
         e.update(verified_sha=actual, remote_verify_ms=now() - t)
 

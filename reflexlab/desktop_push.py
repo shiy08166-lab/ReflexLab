@@ -16,7 +16,7 @@ def publish(repository, branch, evidence):
     def buttons(node, depth=0):
         if depth > 14:
             return
-        if attr(node, "Role") == "AXButton":
+        if attr(node, "Role") in ("AXButton", "AXMenuItem"):
             yield str(attr(node, "Title") or ""), node
             return
         for child in attr(node, "Children") or []:
@@ -40,11 +40,8 @@ def publish(repository, branch, evidence):
                 "Current Repository " + repository in labels
                 and "Current Branch " + branch in labels
             ):
-                for title, button in controls:
-                    if title.split(" Last ")[0] in (
-                        "Publish branch",
-                        "Push origin",
-                    ) or title.startswith(("Publish branch ", "Push origin ")):
+                for title, button in buttons(attr(root, "MenuBar")):
+                    if title == "Push" and attr(button, "Role") == "AXMenuItem":
                         if not attr(button, "Enabled"):
                             continue
                         require(
@@ -56,9 +53,7 @@ def publish(repository, branch, evidence):
                             "Desktop rejected press",
                         )
                         evidence.update(
-                            button="Publish branch"
-                            if title.startswith("Publish")
-                            else "Push origin",
+                            button="Push menu",
                             ready_ms=now() - (deadline - 45000),
                         )
                         return
