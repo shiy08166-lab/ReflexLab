@@ -84,3 +84,11 @@ python -m unittest discover -s tests -v
 python -m reflexlab bench --seed 1729 --repeats 5 --out reports/ci.json
 python scripts/check_benchmark.py reports/ci.json
 ~~~
+
+### Required checks for main
+
+Open a pull request from a branch that is up to date with main. Before
+merging, check both Python test jobs, Code quality and Offline benchmark
+regression. If a check fails, open its log in the Checks tab, reproduce the
+failure locally and push the fix to the same branch. Confirm the checks
+belong to the latest commit.
