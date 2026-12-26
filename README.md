@@ -2,7 +2,7 @@
 
 Where does a computer agent spend its time? ReflexLab measures the path from an instruction to a verified result. It separates control selection, page waiting and execution so a fast click cannot hide a slow task.
 
-This is a small experiment with DeepSeek Flash, a decision model and Freefall. The research question is whether inexpensive components can support responsive computer use. **178 ms is a project target.** We have no matched Skydive run, cost study or OSWorld score.
+This is a small experiment with DeepSeek Flash, a decision model and Freefall. The research question is whether inexpensive components can support responsive computer use. **178 ms is a project target.** We have no cost study or OSWorld score.
 
 ## First run
 
@@ -20,6 +20,24 @@ reflexlab bench --out reports/first.json
 On Windows, create the environment with `py -3.11 -m venv .venv` and activate it with `.venv\Scripts\Activate.ps1` in PowerShell. You can also run `python -m reflexlab bench` directly from the project root.
 
 Expect 4 tasks and 12 verified stages. The smoke test feeds each target label to a lexical matcher. It checks shuffling, selection, verification and reporting. It measures neither AI accuracy nor desktop latency. Try `reflexlab bench --lexical` to see how the same matcher handles paraphrases, including misses.
+
+## Blue-square reaction test
+
+On one Mac, ReflexLab and Skydive took turns clicking a blue square as it
+moved around a 16 × 16 grid. Each ran three 60-second rounds in the same
+window. Neither system missed a click.
+
+| System | Mean latency | P95 | Click accuracy | Clicks/min |
+| --- | ---: | ---: | ---: | ---: |
+| ReflexLab (local color classifier) | 30.01 ms | 33.61 ms | 5,985/5,985 (100%) | 1,995 |
+| Skydive (desktop app) | 727.02 ms | 880.64 ms | 246/246 (100%) | 82 |
+
+**The 24.2× ratio applies only to mean reaction time on this blue-square test**
+(Skydive divided by ReflexLab). ReflexLab used a model trained to recognize
+the target color. This result does not measure general cross-application
+performance.
+
+[See all six rounds, timing rules and the same-target comparison](docs/benchmark.md#blue-square-reaction-test).
 
 ## Live GitHub stability results
 
