@@ -12,11 +12,22 @@ Press **Control + Option + R** on a Mac and try `On Arduino, search for "uno", f
 
 - **Named results** on Arduino, Adafruit and Project Gutenberg use the optional catalog runtime. It reads DOM labels first, checks Chromium accessibility names next and falls back to local Vision OCR in a dedicated browser.
 - **Native pointer** is optional on a single-display Mac. Choose a movement speed in the panel to watch clicks on named results. Move the mouse or type to take over. A detected verification prompt pauses the task for you. The [local gesture API](docs/desktop.md#use-the-gesture-api) also supports dragging.
+- **Finder → TextEdit** uses the native pointer to drag sample files one at a time. [Prepare a local workspace](docs/desktop.md#drag-files-from-finder-into-textedit) and try `Drag Ocean.txt, Pine.txt, Coral.txt from Finder to RL-List in TextEdit.` SwiftUI and Codex MCP verify each inserted path.
 - **Numbered results** on Apple US and Sanmin use the Chrome extension. Try “在三民书局搜索 Python，筛选繁体书，打开第二本”.
 
-The local parser recognizes a limited set of search, filter and open instructions. The app needs no API key, model download or macOS screen recording permission.
+The local parser recognizes a limited set of search, filter, open and drag instructions. The app needs no API key, model download or macOS screen recording permission.
 
 [Build the local Mac app, set up Chrome and connect Codex](docs/desktop.md). The benchmark CLI below runs independently.
+
+## Finder to TextEdit
+
+Each client had to drag three sample files into TextEdit, one at a time. **Skydive finished 1 of 3 tasks** in the first comparison. Both ReflexLab clients stopped mid-drag on all three attempts. No file order produced a complete set of timings for a speed comparison.
+
+![Correctly appended paths in nine first attempts and six separate follow-up trials. Only Skydive finished one original task. Both ReflexLab clients completed all three tasks in the follow-up.](docs/images/desktop-drag.svg)
+
+A separate diagnostic showed that macOS can report the Finder window itself at its edge. After correcting that check, SwiftUI and Codex MCP each finished **3/3** in a ReflexLab-only follow-up. Mean task times were **4.90 s** and **4.98 s**. Skydive did not repeat this test.
+
+[Read the protocol, failure analysis and timings](docs/benchmark.md#finder-to-textedit) · [First-attempt CSV](docs/data/desktop-drag.csv)
 
 ## Browser comparisons
 

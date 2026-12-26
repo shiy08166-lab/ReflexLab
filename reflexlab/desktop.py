@@ -12,6 +12,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from .catalog_commands import catalog_plan
+from .drag import admit, drag_plan
 from .metrics import describe
 from .models import Stopped, now
 from .pointer import SPEEDS
@@ -104,7 +105,7 @@ class Desktop:
             else {"phase": "idle"}
         )
         if task["phase"] in LIVE:
-            catalog = task.get("engine") == "catalog"
+            catalog = task.get("engine") in ("catalog", "drag")
             elapsed = now() - task["stage_begin"]
             if elapsed < 0 or time.time() - task["created"] > 3600:
                 self._end(task, "failed", "Task expired. Start again.")
@@ -114,7 +115,9 @@ class Desktop:
                 self._end(
                     task,
                     "failed",
-                    "Catalog browser did not connect. Check the desktop installation."
+                    "Drag workspace did not connect."
+                    if task.get("engine") == "drag"
+                    else "Catalog browser did not connect. Check the desktop installation."
                     if catalog
                     else "Extension did not connect. Check Chrome and the ReflexLab extension.",
                 )
@@ -130,9 +133,18 @@ class Desktop:
                 self._end(
                     task,
                     "failed",
-                    "Chrome disconnected. Check the visible tab before restarting.",
+                    "Drag workspace disconnected. Check the document."
+                    if task.get("engine") == "drag"
+                    else "Chrome disconnected. Check the visible tab before restarting.",
                 )
         return task
+
+    def drag_ready(self):
+        if self.online("drag-ready"):
+            path = self.root / "drag-ready.json"
+            if path.exists():
+                return json.loads(path.read_text())
+        return None
 
     def _view(self, task):
         fields = (
@@ -153,11 +165,12 @@ class Desktop:
             "pause_reason",
         )
         connected = self.online()
-        if task.get("engine") == "catalog" and task["phase"] in LIVE:
+        if task.get("engine") in ("catalog", "drag") and task["phase"] in LIVE:
             connected = bool(task.get("owner"))
         return {k: task[k] for k in fields if k in task} | {
             "connected": connected,
             "catalog_available": self.launch_catalog is not None,
+            "drag_speed": (self.drag_ready() or {}).get("speed"),
         }
 
     def request(
@@ -177,15 +190,19 @@ class Desktop:
                     need(history.is_file(), "Unknown task.")
                     task = json.loads(history.read_text())
                 return self._view(task)
-            if method == "run":
+            if method in ("run", "drag"):
                 need(
                     task["phase"] not in LIVE,
                     "A task is active. Finish or stop it first.",
                 )
                 start = now()
-                plan = catalog_plan(goal)
-                generic = plan is not None
-                if generic:
+                dragging = method == "drag"
+                plan = drag_plan(goal) if dragging else catalog_plan(goal)
+                generic = not dragging and plan is not None
+                if dragging:
+                    session = self.drag_ready()
+                    admit(session, plan, pointer_speed)
+                elif generic:
                     need(
                         self.launch_catalog is not None,
                         "Install the dedicated catalog browser to run this task.",
@@ -194,7 +211,7 @@ class Desktop:
                     plan = parse_goal(goal)
                 if pointer_speed is not None:
                     need(
-                        generic
+                        (generic or dragging)
                         and source == "desktop"
                         and isinstance(pointer_speed, str)
                         and pointer_speed in SPEEDS,
@@ -212,7 +229,17 @@ class Desktop:
                     steps=[],
                     events=[],
                 )
-                if generic:
+                if dragging:
+                    # Consume the local grant while holding the same lock as stop.
+                    (self.root / "drag-ready.json").unlink()
+                    task.update(
+                        engine="drag",
+                        prepared=True,
+                        parse_ms=parse_ms,
+                        drag_session=session["id"],
+                        pointer_speed=session["speed"],
+                    )
+                elif generic:
                     ready = self.online("ready-" + plan["site"])
                     task.update(engine="catalog", parse_ms=parse_ms, prepared=ready)
                     if ready:
@@ -261,7 +288,7 @@ class Desktop:
         """Only the connected native host may claim a running step and supply a receipt."""
         with self._lock():
             t = self._load()
-            if t["phase"] not in LIVE or t.get("engine") == "catalog":
+            if t["phase"] not in LIVE or t.get("engine") in ("catalog", "drag"):
                 return {"phase": "idle"}
             if t.get("owner") not in (None, owner):
                 self._end(

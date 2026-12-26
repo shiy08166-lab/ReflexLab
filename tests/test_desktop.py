@@ -324,7 +324,7 @@ class Adapter(unittest.TestCase):
         self.assertIsNone(
             rpc(self.engine, dict(jsonrpc="2.0", method="notifications/initialized"))
         )
-        self.assertEqual(len(call("tools/list")["result"]["tools"]), 5)
+        self.assertEqual(len(call("tools/list")["result"]["tools"]), 6)
         self.assertIn(
             "error",
             call(

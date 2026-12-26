@@ -111,6 +111,15 @@ def tool(name, description, params, required):
 ID = {"task_id": {"type": "string", "pattern": "^[0-9a-f]{16}$"}}
 TOOLS = [
     tool(
+        "drag",
+        "Drag one to three prepared .txt samples from Finder into the prepared RL-List in TextEdit. "
+        "Requires local preparation by the user. Pass the original instruction, for example "
+        "Drag Ocean.txt, Pine.txt, Coral.txt from Finder to RL-List in TextEdit. "
+        "Poll reflexlab_status until the task ends. Never resume a takeover without user approval.",
+        {"goal": {"type": "string", "minLength": 1, "maxLength": 240}},
+        ["goal"],
+    ),
+    tool(
         "shop",
         "Start one visible, read-only task on request. Pass the original natural language goal. "
         "Apple US and Sanmin support numbered results. On a catalog-enabled Mac, Arduino, Adafruit and Project Gutenberg support named results. "
@@ -238,7 +247,7 @@ def serve(engine, mcp=False, show=None):
     return 0
 
 
-def main(resources, mode, args):
+def main(resources, mode, args, *, root=HOME):
     os.umask(0o077)
     config = json.loads((resources / "settings.json").read_text())
     profile = HOME / "Browser"
@@ -259,12 +268,17 @@ def main(resources, mode, args):
 
     enabled = config.get("catalog") and config["browser"]
     engine = Desktop(
+        root=root,
         launch=lambda: start_browser(
             config["browser"], resources / "extension", profile
         ),
         launch_catalog=start_catalog if enabled else None,
     )
     if mode == "catalog" and enabled:
+        if args[:1] == ["--prepare-drag"]:
+            from .mac_drag import prepare
+
+            return asyncio.run(prepare(engine, args[1:]))
         from .desktop_catalog import session
 
         return asyncio.run(session(engine, resources, config["browser"], args))

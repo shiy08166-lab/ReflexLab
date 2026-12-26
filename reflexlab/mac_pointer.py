@@ -14,7 +14,7 @@ try:
     import Quartz as Q
     import CoreFoundation as CF
 except ImportError:
-    App = None
+    AX = App = Q = CF = None
 
 
 def permissions():

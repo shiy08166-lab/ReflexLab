@@ -39,6 +39,11 @@ struct Dashboard: View {
       "在 Adafruit 搜索“keyboard”，筛选“Mechanical Keyboards”，打开“Anodized Aluminum Metal Keyboard Plate for 60% / GH60 Cases”"
     )
   }
+  var dragExample: String {
+    t(
+      "Drag Ocean.txt, Pine.txt, Coral.txt from Finder to RL-List in TextEdit.",
+      "从 Finder 的 RL-Files 窗口依次把 Ocean.txt、Pine.txt、Coral.txt 逐个拖到右侧文本编辑的 RL-List 文稿末尾。")
+  }
   var authors: String {
     t(
       "On Project Gutenberg, search for “austen”, filter by “Authors” and open “Austen, Jane” with heading “Books by Austen, Jane”",
@@ -59,8 +64,15 @@ struct Dashboard: View {
     guard engine.zh && !error.isEmpty else { return error }
     if error.contains("Input Monitoring") { return "原生鼠标需要辅助功能与输入监控权限。" }
     if error.contains("mac extra") { return "请在网页运行环境中安装 mac 依赖。" }
+    if error.contains("Prepare a Finder drag") { return "请先选择原生鼠标速度，再从「更多」中准备 Finder 拖拽。" }
+    if error.contains("sample names") || error.contains("prepared file names") {
+      return "请使用本次准备的 1 到 3 个不同的文本文件名。"
+    }
+    if error.contains("speed chosen") { return "请选用准备工作区时的鼠标速度。" }
+    if error.contains("Interrupted after pressing") { return "拖拽被中断，已释放鼠标。请检查文稿后重新准备。" }
     if error.contains("native pointer speed") { return "原生鼠标支持按名称打开的目录任务，请选择网站示例。" }
-    if error.hasPrefix("Try a named result") { return "请指定网站、搜索词、筛选项和完整标题。可在「网站」菜单选择示例。" }
+    if error.hasPrefix("Try Drag") { return "请从「更多」菜单准备拖拽，然后按示例填写文件名。" }
+    if error.hasPrefix("Try a named result") { return "请指定网站、搜索词、筛选项和完整标题。可在「更多」菜单选择示例。" }
     if error.contains("catalog browser") { return "请检查独立测试浏览器和 Playwright 运行环境。" }
     if error.contains("catalog") || error.contains("No unique")
       || error.contains("confirm the requested step")
@@ -178,8 +190,8 @@ struct Dashboard: View {
       Text(
         (task.active ? task.pointerSpeed == nil : engine.pointerSpeed == "browser")
           ? t(
-            "Choose a speed for native mouse control on named catalogs.",
-            "选择速度即可在目录任务中使用原生鼠标。")
+            "Choose a speed for native catalog clicks or a Finder drag.",
+            "选择速度即可使用原生点击或准备 Finder 拖拽。")
           : t(
             "Move the mouse or type to take over. Resume with ⌃⌥P.",
             "移动鼠标或输入即可接管。按 ⌃⌥P 继续。")
@@ -205,7 +217,8 @@ struct Dashboard: View {
               engine.warning = ""
             }
           }),
-        prompt: Text(t("What would you like to find?", "想在哪个网站查找什么商品？")).foregroundColor(muted),
+        prompt: Text(t("Enter a search or Finder drag", "输入搜索或 Finder 拖拽指令")).foregroundColor(
+          muted),
         axis: .vertical
       )
       .textFieldStyle(.plain).font(.system(size: 16, weight: .medium))
@@ -218,8 +231,10 @@ struct Dashboard: View {
           Text(
             task.paused
               ? t("Paused", "已暂停")
-              : task.connected == true
-                ? t("Waiting for page", "正在等待网页") : t("Opening Chrome", "正在启动 Chrome")
+              : task.engine == "drag"
+                ? t("Dragging files", "正在拖拽")
+                : task.connected == true
+                  ? t("Waiting for page", "正在等待网页") : t("Opening Chrome", "正在启动 Chrome")
           )
           .font(.system(size: 13, weight: .semibold)).foregroundColor(teal)
           Spacer()
@@ -247,8 +262,20 @@ struct Dashboard: View {
               Button("Arduino") { useSample(boards) }
               Button("Adafruit") { useSample(parts) }
               Button("Project Gutenberg") { useSample(authors) }
+              Divider()
+              if let speed = task.dragSpeed {
+                Button(t("Use drag example", "填入拖拽示例")) {
+                  engine.pointerSpeed = speed
+                  useSample(dragExample)
+                }
+              } else {
+                Button(t("Prepare Finder drag…", "准备 Finder 拖拽…")) {
+                  if engine.text.isEmpty { useSample(dragExample) }
+                  engine.prepareDrag()
+                }.disabled(engine.pointerSpeed == "browser")
+              }
             } label: {
-              Label(t("Catalogs", "网站"), systemImage: "globe")
+              Label(t("More", "更多"), systemImage: "ellipsis.circle")
                 .font(.system(size: 13, weight: .semibold)).foregroundStyle(teal)
             }.menuStyle(.borderlessButton).fixedSize().accessibilityIdentifier("catalogs")
           }
@@ -329,7 +356,10 @@ struct Dashboard: View {
   }
   func timeline(_ plan: Plan) -> some View {
     let steps = task.steps ?? []
-    let names = [t("Search", "搜索"), t("Filter", "筛选"), t("Open", "打开")]
+    let names =
+      task.engine == "drag"
+      ? Array(repeating: t("Drag", "拖拽"), count: 3)
+      : [t("Search", "搜索"), t("Filter", "筛选"), t("Open", "打开")]
     let labels = [
       plan.query, plan.category,
       plan.title ?? (t("Result #", "第 ") + String(plan.position ?? 1) + (engine.zh ? " 项" : "")),
@@ -409,11 +439,18 @@ struct Dashboard: View {
       HStack(spacing: 6) {
         Circle().fill(task.connected == true ? teal : muted.opacity(0.5)).frame(width: 6, height: 6)
         Text(
-          task.connected == true
-            ? t("Chrome connected", "Chrome 已连接") : t("Chrome opens on run", "运行时打开 Chrome"))
+          task.dragSpeed != nil
+            ? t("Finder drag ready", "拖拽已就绪")
+            : task.engine == "drag"
+              ? t("Finder → TextEdit", "访达 → 文本编辑")
+              : task.connected == true
+                ? t("Chrome connected", "Chrome 已连接") : t("Chrome opens on run", "运行时打开 Chrome"))
         Text("·")
         Text(
-          task.engine == "catalog" ? t("Isolated · Read-only", "隔离 · 只读") : t("Read-only", "只读浏览"))
+          task.engine == "drag" || task.dragSpeed != nil
+            ? t("Samples only", "仅样本")
+            : task.engine == "catalog"
+              ? t("Isolated · Read-only", "隔离 · 只读") : t("Read-only", "只读浏览"))
         Spacer()
         Text(engine.shortcut ? t("Show  ⌃⌥R", "唤醒  ⌃⌥R") : t("Use menu bar", "使用菜单栏"))
       }.font(.system(size: 11, weight: .medium)).foregroundStyle(muted)
