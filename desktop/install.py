@@ -21,14 +21,25 @@ from reflexlab.desktop import EXTENSION, HOME, HOST  # noqa: E402
 
 APP_ID = "lab.reflexlab.desktop"
 APP_NAME = "ReflexLab.app"
-COMPONENTS = ["__init__", "models", "metrics", "shopping", "desktop", "desktop_bridge"]
+COMPONENTS = [
+    "__init__",
+    "models",
+    "metrics",
+    "shopping",
+    "desktop",
+    "desktop_bridge",
+    "catalog",
+    "catalog_locator",
+    "catalog_commands",
+    "desktop_catalog",
+]
 
 
 def run(*args):
     subprocess.run(list(map(str, args)), check=True)
 
 
-def build(app, python, browser):
+def build(app, python, browser, catalog_python=None):
     resources = app / "Contents/Resources"
     mac = app / "Contents/MacOS"
     mac.mkdir(parents=True)
@@ -38,6 +49,21 @@ def build(app, python, browser):
             ROOT / "reflexlab" / (name + ".py"),
             resources / "reflexlab" / (name + ".py"),
         )
+    shutil.copyfile(
+        ROOT / "reflexlab/catalog_dom.js", resources / "reflexlab/catalog_dom.js"
+    )
+    if catalog_python:
+        helper = mac / "ReflexLabVision"
+        run(
+            "xcrun",
+            "swiftc",
+            "-parse-as-library",
+            "-O",
+            ROOT / "reflexlab/catalog_vision.swift",
+            "-o",
+            helper,
+        )
+        run("codesign", "--force", "--sign", "-", helper)
     source = ROOT / "desktop"
     shutil.copyfile(source / "dispatch.py", resources / "dispatch.py")
     # Give new workers distinct URLs even when a local rebuild keeps the same version.
@@ -50,16 +76,25 @@ def build(app, python, browser):
     (ext / name).write_bytes(code)
     (ext / "manifest.json").write_text(json.dumps(manifest, indent=2))
     (resources / "settings.json").write_text(
-        json.dumps({"browser": str(browser) if browser else None})
+        json.dumps(
+            {
+                "browser": str(browser) if browser else None,
+                "catalog": bool(catalog_python),
+            }
+        )
     )
-    for mode in ("ui", "host", "mcp"):
+    modes = ["ui", "host", "mcp"]
+    if catalog_python:
+        modes.append("catalog")
+    for mode in modes:
         handler = resources / ("reflexlab-" + mode)
         handler.write_text(
             "#!/bin/sh\nset -eu\n"
             'here="$(cd "$(dirname "$0")" && pwd)"\n'
             "exec "
-            + shlex.quote(str(python))
-            + ' -I -S -B "$here/dispatch.py" '
+            + shlex.quote(str(catalog_python if mode == "catalog" else python))
+            + (" -I -B" if mode == "catalog" else " -I -S -B")
+            + ' "$here/dispatch.py" '
             + mode
             + ' "$@"\n'
         )
@@ -124,6 +159,21 @@ def install(args):
                 "Pass --browser '/path/to/Google Chrome for Testing.app' or --chrome. See docs/desktop.md."
             )
         profile = HOME / "Browser"
+    catalog_python = None
+    if args.catalog_python:
+        if not browser:
+            raise SystemExit(
+                "Catalog tasks require a separate Chrome for Testing browser."
+            )
+        # Keep the venv symlink. Resolving it would discard the installed Playwright package.
+        catalog_python = Path(args.catalog_python).expanduser().absolute()
+        run(
+            catalog_python,
+            "-I",
+            "-B",
+            "-c",
+            "import sys; assert sys.version_info >= (3,11); import playwright.async_api",
+        )
     parent = Path.home() / "Applications"
     parent.mkdir(exist_ok=True)
     dest = parent / APP_NAME
@@ -155,7 +205,7 @@ def install(args):
         raise SystemExit("A different native host is installed. No changes made.")
     with tempfile.TemporaryDirectory(prefix=".reflexlab-", dir=parent) as staging:
         stage = Path(staging) / APP_NAME
-        build(stage, python, browser)
+        build(stage, python, browser, catalog_python)
         profile.mkdir(exist_ok=True, parents=True, mode=0o700)
         manifest.parent.mkdir(exist_ok=True, mode=0o700)
         prior = stage.parent / "Previous.app"
@@ -186,6 +236,10 @@ if __name__ == "__main__":
         "--chrome",
         action="store_true",
         help="Register host for manual extension loading in Google Chrome",
+    )
+    parser.add_argument(
+        "--catalog-python",
+        help="Enable named catalog tasks with a Python 3.11+ environment containing Playwright",
     )
     parser.add_argument(
         "--replace",

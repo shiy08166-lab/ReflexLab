@@ -11,6 +11,7 @@ import time
 from contextlib import contextmanager
 from pathlib import Path
 
+from .catalog_commands import catalog_plan
 from .metrics import describe
 from .models import Stopped, now
 from .shopping import ACTIONS, FILTERS, need, parse_goal, search_url, verified_step
@@ -57,11 +58,12 @@ def atomic(path, value):
 class Desktop:
     """Single writer at a time. Old receipts never advance a later task."""
 
-    def __init__(self, root=HOME, launch=None):
+    def __init__(self, root=HOME, launch=None, launch_catalog=None):
         self.root = Path(root)
         self.root.mkdir(mode=0o700, parents=True, exist_ok=True)
         self.path = self.root / "current.json"
         self.launch = launch
+        self.launch_catalog = launch_catalog
 
     @contextmanager
     def _lock(self):
@@ -69,9 +71,9 @@ class Desktop:
             fcntl.flock(f, fcntl.LOCK_EX)
             yield
 
-    def online(self):
+    def online(self, name="host"):
         try:
-            with (self.root / "host.lock").open("a") as f:
+            with (self.root / (name + ".lock")).open("a") as f:
                 fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
                 return False
         except BlockingIOError:
@@ -101,14 +103,19 @@ class Desktop:
             else {"phase": "idle"}
         )
         if task["phase"] in LIVE:
+            catalog = task.get("engine") == "catalog"
             elapsed = now() - task["stage_begin"]
             if elapsed < 0 or time.time() - task["created"] > 3600:
                 self._end(task, "failed", "Task expired. Start again.")
-            elif task["phase"] == "running" and not task.get("owner") and elapsed > 15000:
+            elif (
+                task["phase"] == "running" and not task.get("owner") and elapsed > 15000
+            ):
                 self._end(
                     task,
                     "failed",
-                    "Extension did not connect. Check Chrome and the ReflexLab extension.",
+                    "Catalog browser did not connect. Check the desktop installation."
+                    if catalog
+                    else "Extension did not connect. Check Chrome and the ReflexLab extension.",
                 )
             elif task["phase"] == "running" and elapsed > 85000:
                 self._end(
@@ -116,7 +123,9 @@ class Desktop:
                     "failed",
                     "Page or extension timeout. Check Chrome and try again.",
                 )
-            elif task.get("owner") and not self.online():
+            elif task.get("owner") and not self.online(
+                "job-" + task["id"] if catalog else "host"
+            ):
                 self._end(
                     task,
                     "failed",
@@ -135,8 +144,18 @@ class Desktop:
             "total_ms",
             "latency",
             "created",
+            "engine",
+            "parse_ms",
+            "prepared",
+            "failed_step",
         )
-        return {k: task[k] for k in fields if k in task} | {"connected": self.online()}
+        connected = self.online()
+        if task.get("engine") == "catalog" and task["phase"] in LIVE:
+            connected = bool(task.get("owner"))
+        return {k: task[k] for k in fields if k in task} | {
+            "connected": connected,
+            "catalog_available": self.launch_catalog is not None,
+        }
 
     def request(self, method, *, goal=None, task_id=None, source="desktop"):
         with self._lock():
@@ -159,9 +178,16 @@ class Desktop:
                     "A task is active. Finish or stop it first.",
                 )
                 start = now()
-                plan = parse_goal(goal)
-                if not self.online() and self.launch:
-                    self.launch()
+                plan = catalog_plan(goal)
+                generic = plan is not None
+                if generic:
+                    need(
+                        self.launch_catalog is not None,
+                        "Install the dedicated catalog browser to run this task.",
+                    )
+                else:
+                    plan = parse_goal(goal)
+                parse_ms = round(now() - start, 3)
                 task = dict(
                     id=secrets.token_hex(8),
                     phase="running",
@@ -173,6 +199,13 @@ class Desktop:
                     steps=[],
                     events=[],
                 )
+                if generic:
+                    ready = self.online("ready-" + plan["site"])
+                    task.update(engine="catalog", parse_ms=parse_ms, prepared=ready)
+                    if not ready:
+                        self.launch_catalog(task["id"])
+                elif not self.online() and self.launch:
+                    self.launch()
             else:
                 need(
                     task["phase"] in LIVE and task_id == task["id"],
@@ -203,7 +236,7 @@ class Desktop:
         """Only the connected native host may claim a running step and supply a receipt."""
         with self._lock():
             t = self._load()
-            if t["phase"] not in LIVE:
+            if t["phase"] not in LIVE or t.get("engine") == "catalog":
                 return {"phase": "idle"}
             if t.get("owner") not in (None, owner):
                 self._end(
@@ -284,9 +317,9 @@ class Desktop:
             return command
 
 
-def host_lock(root):
+def host_lock(root, name="host"):
     # The native process holds this descriptor for the lifetime of the Chrome port.
-    lock = (root / "host.lock").open("a")
+    lock = (root / (name + ".lock")).open("a")
     try:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except OSError:
