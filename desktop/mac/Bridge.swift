@@ -18,7 +18,7 @@ struct Snapshot: Decodable, Equatable {
   var phase: String?
   var id, error, rejected, source: String?
   var connected, catalogAvailable: Bool?
-  var engine, pointerSpeed, pauseReason: String?
+  var engine, pointerSpeed, pauseReason, dragSpeed: String?
   var plan: Plan?
   var steps: [Step]?
   var totalMs, created: Double?
@@ -123,10 +123,43 @@ final class Bridge: ObservableObject {
       }
     }
   }
+  private var preparation: Process?
+  func prepareDrag() {
+    guard !task.active, preparation?.isRunning != true, task.dragSpeed == nil,
+      pointerSpeed != "browser", let resources = Bundle.main.resourceURL
+    else { return }
+    let worker = Process()
+    worker.executableURL = resources.appendingPathComponent("reflexlab-catalog")
+    worker.arguments = ["--prepare-drag", pointerSpeed]
+    worker.standardOutput = FileHandle.nullDevice
+    worker.standardError = FileHandle.nullDevice
+    let failure = tr(
+      "Check Accessibility, Input Monitoring and the two test windows.",
+      "请检查辅助功能、输入监控权限和两个测试窗口。")
+    worker.terminationHandler = { [weak self] process in
+      DispatchQueue.main.async {
+        guard let self, !self.ending else { return }
+        self.preparation = nil
+        if process.terminationStatus != 0 { self.warning = failure }
+        self.send("status")
+      }
+    }
+    do {
+      try worker.run()
+      preparation = worker
+      warning = ""
+    } catch { warning = failure }
+  }
   func send(_ method: String) {
     guard let input, process?.isRunning == true else { return }
     var req = ["method": method]
     if method == "run" {
+      let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+      if trimmed.lowercased().hasPrefix("drag ")
+        || trimmed.hasPrefix("从") && trimmed.contains("逐个拖到")
+      {
+        req["method"] = "drag"
+      }
       req["goal"] = text
       if pointerSpeed != "browser" { req["pointer_speed"] = pointerSpeed }
       warning = ""

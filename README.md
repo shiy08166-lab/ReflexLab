@@ -12,9 +12,10 @@ Press **Control + Option + R** on a Mac and try `On Arduino, search for "uno", f
 
 - **Named results** on Arduino, Adafruit and Project Gutenberg use the optional catalog runtime. It reads DOM labels first, checks Chromium accessibility names next and falls back to local Vision OCR in a dedicated browser.
 - **Native pointer** is optional on a single-display Mac. Choose a movement speed in the panel to watch clicks on named results. Move the mouse or type to take over. A detected verification prompt pauses the task for you. The [local gesture API](docs/desktop.md#use-the-gesture-api) also supports dragging.
+- **Finder → TextEdit** uses the native pointer to drag sample files one at a time. [Prepare a local workspace](docs/desktop.md#drag-files-from-finder-into-textedit) and try `Drag Ocean.txt, Pine.txt, Coral.txt from Finder to RL-List in TextEdit.` SwiftUI and Codex MCP verify each inserted path.
 - **Numbered results** on Apple US and Sanmin use the Chrome extension. Try “在三民书局搜索 Python，筛选繁体书，打开第二本”.
 
-The local parser recognizes a limited set of search, filter and open instructions. The app needs no API key, model download or macOS screen recording permission.
+The local parser recognizes a limited set of search, filter, open and drag instructions. The app needs no API key, model download or macOS screen recording permission.
 
 [Build the local Mac app, set up Chrome and connect Codex](docs/desktop.md). The benchmark CLI below runs independently.
 

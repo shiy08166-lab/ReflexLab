@@ -1,6 +1,6 @@
 # ReflexLab Desktop 0.3.0 Alpha
 
-A local macOS menu bar app for read-only searches and browsing in Chrome. Type an English or Chinese instruction, watch the three steps, and take control at any point. Codex and other MCP clients use the same task engine. This is a source build for testing.
+A macOS menu bar app for read-only searches in Chrome and [sample file drags between Finder and TextEdit](#drag-files-from-finder-into-textedit). Type an English or Chinese instruction, watch the three steps, and take control at any point. Codex and other MCP clients use the same task engine. This is a source build for testing.
 
 ## Try a task
 
@@ -17,7 +17,7 @@ A local macOS menu bar app for read-only searches and browsing in Chrome. Type a
 
 The Apple US filter is Accessories. Sanmin supports Traditional Chinese books (繁體書), Simplified Chinese books (簡體書) and foreign books (外文書). Choose results 1 through 10. Use quotes around a complex search term. A request for details without an explicit category uses Accessories or 繁體書 and defaults to the first item.
 
-The last three examples need the optional catalog runtime. Open **Catalogs** in the panel to try one. Give the exact visible filter and link text. Quote names containing commas. If the heading differs from the link, add “with heading” or “确认标题为” and the expected text. The three catalog entries define public starting pages. The locator shares the same code across all three sites.
+The last three examples need the optional catalog runtime. Open **More** in the panel to try one. Give the exact visible filter and link text. Quote names containing commas. If the heading differs from the link, add “with heading” or “确认标题为” and the expected text. The three catalog entries define public starting pages. The locator shares the same code across all three sites.
 
 A small local parser recognizes these English and Chinese patterns. Review the store, search term and selected result in the panel. This alpha cannot navigate arbitrary sites, rank by price, sign in, use a cart or check out. The default browser mode requires no model weights, paid endpoint, screen recording or macOS Accessibility access. The [native pointer](#native-pointer-on-macos) is optional and requires two additional permissions.
 
@@ -114,6 +114,28 @@ For an offline check, use the executable path returned by Playwright above. This
 
 [Review the cold-start measurements](benchmark.md#native-pointer-comparison).
 
+## Drag files from Finder into TextEdit
+
+Try a real cross-app drag with disposable files. This feature requires the [native pointer setup](#native-pointer-on-macos), a single display with at least 1,282 × 510 usable points and a visible Finder file list. Browser mode remains the default. A drag is an explicit local opt-in.
+
+1. Select **Normal** in SwiftUI, then choose **More → Prepare Finder drag…**. This opens a new Finder folder and a plain TextEdit document. Leave the windows side by side and wait until the footer says **Finder drag ready**.
+2. In the panel, use the example below and press **Run**, or have a connected Codex session call `reflexlab_drag` with the same sentence as its `goal`. One preparation accepts one task for up to five minutes.
+3. Watch the cursor drag each file separately. TextEdit inserts full paths at the end of the sample document. A step passes only after the expected path appears in order and the source files are unchanged. The worker leaves the windows open for inspection.
+
+> Drag Ocean.txt, Pine.txt, Coral.txt from Finder to RL-List in TextEdit.
+
+> 从 Finder 的 RL-Files 窗口依次把 Ocean.txt、Pine.txt、Coral.txt 逐个拖到右侧文本编辑的 RL-List 文稿末尾。
+
+To prepare from Terminal, run this command in a separate tab before submitting the goal. Choose `slow`, `normal` or `fast`. You can append one to three distinct sample names such as `Blue.txt Green.txt`. Each stem starts with a letter or digit and contains up to 30 ASCII letters, digits, hyphens or underscores.
+
+~~~sh
+"$HOME/Applications/ReflexLab.app/Contents/Resources/reflexlab-catalog" --prepare-drag normal
+~~~
+
+Each workspace creates new text samples and a scratch document in a private temporary folder. Use the exact prepared names. The MCP tool accepts no paths, target apps, coordinates, speeds or requests to prepare a workspace. Only the prepared Finder list and TextEdit document participate. This alpha cannot move existing personal files. Close the sample windows when finished. The document contains local paths, so keep it private.
+
+Use `reflexlab_status` with the returned task ID. Look for `engine` equal to `drag`, the ordered `steps` and a terminal `phase`. An interruption before pressing can pause the task for review. Leave it paused until the user chooses to resume. If a drag is interrupted after pressing, the driver releases the button, stops and avoids replaying the drop. Inspect the windows before preparing a new task. A changed document, unexpected selection or covered destination can block a transfer.
+
 ## Connect Codex or another agent
 
 The [Codex MCP guide](https://developers.openai.com/codex/mcp/) describes local stdio servers. Check for an existing entry before registering a new one. If the name is taken, keep that configuration and choose another name.
@@ -136,6 +158,7 @@ For another stdio MCP client set its command to the absolute path of the same `r
 
 | Tool | Arguments | Result |
 | --- | --- | --- |
+| `reflexlab_drag` | `goal` string | Drag named samples into the locally prepared TextEdit document. |
 | `reflexlab_shop` | `goal` string | Start one task and return its `id`. |
 | `reflexlab_status` | Optional `task_id` | Return the current task or a recorded task by ID. |
 | `reflexlab_pause` | `task_id` | Hold the next transition. |
