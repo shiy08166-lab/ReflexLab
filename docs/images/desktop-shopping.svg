@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1050" height="522" viewBox="0 0 1050 522" role="img" aria-labelledby="title description">
+  <title id="title">Time to a verified product page</title>
+  <desc id="description">Both tools verified all four tasks. Apple US averaged 3.54 seconds with ReflexLab and 7.48 with Skydive. Sanmin averaged 14.34 and 15.63 seconds respectively.</desc>
+  <g font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif" style="font-variant-numeric:tabular-nums">
+  <rect x="0" y="0" width="1050" height="522" rx="18" fill="#F6FAFA"/>
+  <rect x="36" y="32" width="38" height="38" rx="10" fill="#132D39"/>
+  <path d="M42 56 51 43l10 6 7-5 2 2-9 13-10-6-7 5Z" fill="#83F8D0"/>
+  <text x="87" y="58" text-anchor="start" font-size="17" font-weight="800" fill="#132D39" letter-spacing="2">REFLEXLAB</text>
+  <text x="1012" y="58" text-anchor="end" font-size="16" font-weight="700" fill="#496372" letter-spacing="1.5">SITE-SPECIFIC ADAPTERS  /  DESKTOP ALPHA</text>
+  <text x="36" y="122" text-anchor="start" font-size="37" font-weight="740" fill="#132D39" >Time to a verified product page</text>
+  <text x="37" y="159" text-anchor="start" font-size="20" font-weight="480" fill="#496372" >Two runs per tool on each site. Each run started from the same search link.</text>
+  <text x="38" y="214" text-anchor="start" font-size="15" font-weight="700" fill="#496372" >SITE</text>
+  <text x="205" y="214" text-anchor="start" font-size="15" font-weight="700" fill="#496372" >TOOL</text>
+  <text x="368" y="214" text-anchor="start" font-size="15" font-weight="700" fill="#496372" >MEAN ELAPSED TIME</text>
+  <text x="1006" y="214" text-anchor="end" font-size="15" font-weight="700" fill="#496372" >VERIFIED</text>
+  <path d="M36 230 L1014 230" stroke="#C8D8DB" stroke-width="1.4"/>
+  <text x="38" y="280" text-anchor="start" font-size="23" font-weight="700" fill="#132D39" >Apple US</text>
+  <text x="38" y="309" text-anchor="start" font-size="17" font-weight="450" fill="#496372" >iPad accessory</text>
+  <text x="205" y="269" text-anchor="start" font-size="19" font-weight="650" fill="#027464" >ReflexLab</text>
+  <rect x="368" y="253" width="415" height="17" rx="5" fill="#E4ECEF"/>
+  <rect x="368" y="253" width="91.88" height="17" rx="5" fill="#027464"/>
+  <text x="896" y="269" text-anchor="end" font-size="20" font-weight="700" fill="#132D39" >3.54 s</text>
+  <text x="1003" y="269" text-anchor="end" font-size="19" font-weight="600" fill="#496372" >2 / 2</text>
+  <text x="205" y="311" text-anchor="start" font-size="19" font-weight="650" fill="#6853AE" >Skydive</text>
+  <rect x="368" y="295" width="415" height="17" rx="5" fill="#E4ECEF"/>
+  <rect x="368" y="295" width="194.06" height="17" rx="5" fill="#6853AE"/>
+  <text x="896" y="311" text-anchor="end" font-size="20" font-weight="700" fill="#132D39" >7.48 s</text>
+  <text x="1003" y="311" text-anchor="end" font-size="19" font-weight="600" fill="#496372" >2 / 2</text>
+  <path d="M36 345 L1014 345" stroke="#C8D8DB" stroke-width="1.4"/>
+  <text x="38" y="389" text-anchor="start" font-size="23" font-weight="700" fill="#132D39" >Sanmin</text>
+  <text x="38" y="418" text-anchor="start" font-size="17" font-weight="450" fill="#496372" >Python book</text>
+  <text x="205" y="378" text-anchor="start" font-size="19" font-weight="650" fill="#027464" >ReflexLab</text>
+  <rect x="368" y="362" width="415" height="17" rx="5" fill="#E4ECEF"/>
+  <rect x="368" y="362" width="371.9" height="17" rx="5" fill="#027464"/>
+  <text x="896" y="378" text-anchor="end" font-size="20" font-weight="700" fill="#132D39" >14.34 s</text>
+  <text x="1003" y="378" text-anchor="end" font-size="19" font-weight="600" fill="#496372" >2 / 2</text>
+  <text x="205" y="420" text-anchor="start" font-size="19" font-weight="650" fill="#6853AE" >Skydive</text>
+  <rect x="368" y="404" width="415" height="17" rx="5" fill="#E4ECEF"/>
+  <rect x="368" y="404" width="405.47" height="17" rx="5" fill="#6853AE"/>
+  <text x="896" y="420" text-anchor="end" font-size="20" font-weight="700" fill="#132D39" >15.63 s</text>
+  <text x="1003" y="420" text-anchor="end" font-size="19" font-weight="600" fill="#496372" >2 / 2</text>
+  <path d="M36 454 L1014 454" stroke="#C8D8DB" stroke-width="1.4"/>
+  <text x="37" y="496" text-anchor="start" font-size="18" font-weight="500" fill="#496372" >Both tools searched, filtered and opened the same item. Run order reversed on the second pass.</text>
+  </g>
+</svg>

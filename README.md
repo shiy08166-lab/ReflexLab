@@ -4,6 +4,8 @@ Where does a computer agent spend its time? ReflexLab measures the path from an 
 
 This is a small experiment with DeepSeek Flash, a decision model and Freefall. The research question is whether inexpensive components can support responsive computer use. **178 ms is a project target.** We have no cost study or OSWorld score.
 
+[First run](#first-run) · [Desktop setup](docs/desktop.md) · [Browser comparisons](#browser-comparisons) · [Benchmark protocol](docs/benchmark.md)
+
 ## ReflexLab Desktop 0.3.0 Alpha
 
 Use **Control + Option + R** on a Mac to open a SwiftUI panel. Try “Search Apple for iPhone, filter Accessories and open the first result” or “在三民书局搜索 Python，筛选繁体书，打开第二本”. The Chrome extension navigates a new visible tab and verifies the product link and title. You can pause, resume and stop from the panel or from Codex via MCP.
@@ -11,6 +13,26 @@ Use **Control + Option + R** on a Mac to open a SwiftUI panel. Try “Search App
 The alpha supports read-only shopping on Apple US and Sanmin. It uses a local English and Chinese command parser, the existing candidate selector and site-specific checks. No model weights, API keys or screenshot permissions are required. Site loading times vary.
 
 [Build the local Mac app, set up Chrome and connect Codex](docs/desktop.md). The benchmark CLI below runs independently.
+
+## Browser comparisons
+
+### Search, filter and open a result on three public sites
+
+On the retest, both tools verified **6 of 6 tasks**. ReflexLab finished faster in all six pairs, averaging **2.66 s** per task against Skydive's **9.97 s**. The optional ReflexLab CLI received structured labels. Skydive received a natural-language request. These numbers cover three tasks on one Mac.
+
+![Retest results for Adafruit, Project Gutenberg and Arduino. Both tools passed six of six. ReflexLab averaged 2.66 seconds and Skydive averaged 9.97 seconds.](docs/images/catalog-retest.svg)
+
+[The original test](docs/benchmark.md#original-paired-observations) verified **4 of 6** for each tool. Arduino appended a wildcard to the search query. We revised the query check for both tools and repeated all three sites. The locator uses DOM labels, Chromium accessibility names and optional local OCR. The installed Desktop alpha keeps its original adapters.
+
+[Try the generic locator](docs/catalog.md) · [See the protocol, failures and retest](docs/benchmark.md#generic-catalog-comparison)
+
+### Desktop alpha with store-specific adapters
+
+Both tools verified four of four tasks. The Desktop alpha averaged **8.94 s** and Skydive **11.56 s** on Apple US and Sanmin. This earlier test started with a prepared search link and used dedicated adapters. Its timings are separate from the new-site comparison.
+
+![Per-site means for Apple US and Sanmin with two verified runs per tool and site](docs/images/desktop-shopping.svg)
+
+[See the four original pairs and limitations](docs/benchmark.md#desktop-shopping-comparison).
 
 ## First run
 
@@ -69,6 +91,7 @@ recovered without restarting the workflow.
 | `bench --cloud` | Flash plans, Qwen chooses a candidate ID, Flash can retry once | Two paid API accounts |
 | `bench native --live` | Real clicks on a six-button AppKit fixture with AX verification | macOS, Freefall, Accessibility |
 | `bench native --live --cloud` | The complete Flash + Decision + Freefall path | Both sets of requirements |
+| `python -m reflexlab.catalog` | Generic search, facet and named detail checks | Playwright and Chromium, optional macOS Vision |
 | `bench web --site books` | English sandbox catalog navigation | Playwright and Chromium |
 | `bench web --site apple-us` | Search, filter and verify a product title | Playwright and Chromium |
 | `bench web --site sanmin --warm` | Stream HTML, preload details and verify live links | Chromium, optional cloud routing |
