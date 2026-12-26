@@ -8,9 +8,9 @@ This is a small experiment with DeepSeek Flash, a decision model and Freefall. T
 
 ## Benchmark results
 
-![Completion and latency on macOS. Both ReflexLab clients finished all three drag tasks. Skydive finished none. All three clients finished every native pointer and adaptive browser task.](docs/images/benchmark-results.svg)
+![All clients finished three ordered-path tasks. SwiftUI averaged 4.86 s, Codex MCP 4.96 s and Skydive 18.29 s. The previous strict test and browser comparisons appear separately.](docs/images/benchmark-results.svg)
 
-All attempts count toward completion. For browser timings, each group covers the same site and round, and all three clients must finish. For the drag test, only the two ReflexLab clients finished, so their times are shown without a speed ranking. **A dash means no completed sample.**
+All attempts count toward completion. Times compare clients that finished the same file order or the same site and round. When no group has three finishes, we show each client's own completed tasks without ranking their times. **A dash means no completed sample.**
 
 <details>
 <summary>Read the results as text and check the timing rules</summary>
@@ -19,10 +19,14 @@ All attempts count toward completion. For browser timings, each group covers the
 
 | Experiment | Metric | SwiftUI | Codex MCP | Skydive |
 | --- | --- | ---: | ---: | ---: |
-| Finder → TextEdit | Tasks completed | 3 / 3 | 3 / 3 | 0 / 3 |
-| Finder → TextEdit | Mean full step | 1,638 ms | 1,654 ms | — |
-| Finder → TextEdit | P95 full step | 1,741 ms | 1,693 ms | — |
-| Finder → TextEdit | Mean task | 4.91 s | 4.96 s | — |
+| Drag · Ordered paths | Tasks completed | 3 / 3 | 3 / 3 | 3 / 3 |
+| Drag · Ordered paths | Mean full step | 1,619 ms | 1,654 ms | 6,095 ms |
+| Drag · Ordered paths | P95 full step | 1,736 ms | 1,737 ms | 33,910 ms |
+| Drag · Ordered paths | Mean task | 4.86 s | 4.96 s | 18.29 s |
+| Drag · Strict placement | Tasks completed | 3 / 3 | 3 / 3 | 0 / 3 |
+| Drag · Strict placement | Mean full step | 1,638 ms | 1,654 ms | — |
+| Drag · Strict placement | P95 full step | 1,741 ms | 1,693 ms | — |
+| Drag · Strict placement | Mean task | 4.91 s | 4.96 s | — |
 | Cold browser · Native pointer | Tasks completed | 6 / 6 | 6 / 6 | 6 / 6 |
 | Cold browser · Native pointer | Mean full step | 1,470 ms | 1,405 ms | 4,880 ms |
 | Cold browser · Native pointer | P95 full step | 3,142 ms | 2,278 ms | 16,665 ms |
@@ -42,9 +46,9 @@ A full step ends at observable evidence, including the wait for a page change or
 
 The browser rows come from three earlier experiments. Compare clients within a row. The site conditions and matched groups can differ across runs.
 
-[Drag tasks](docs/benchmark.md#drag-comparison-after-the-fix) · [Native pointer](docs/benchmark.md#native-pointer-comparison) · [Adaptive waits](docs/benchmark.md#adaptive-catalog-waits) · [Standard input](docs/benchmark.md#cold-browser-comparison)
+[Ordered paths](docs/ordered-drag.md) · [Strict placement](docs/benchmark.md#drag-comparison-after-the-fix) · [Native pointer](docs/benchmark.md#native-pointer-comparison) · [Adaptive waits](docs/benchmark.md#adaptive-catalog-waits) · [Standard input](docs/benchmark.md#cold-browser-comparison)
 
-Run `python3 -m scripts.benchmark_table` from the repository root to rebuild both versions of the table from the [four source CSVs](docs/data).
+Run `python3 -m scripts.benchmark_table` from the repository root to rebuild both versions of the table from the [source CSVs](docs/data).
 
 </details>
 
@@ -63,12 +67,20 @@ The local parser recognizes a limited set of search, filter, open and drag instr
 
 ## Finder to TextEdit
 
-In the new nine-attempt comparison, **SwiftUI and Codex MCP each completed 3/3**. Each task required three separate drops at the end of a TextEdit document. Mean task time was **4.91 s** for SwiftUI and **4.96 s** for MCP. Skydive selected the correct first file each time but inserted its path before the header’s newline. The observer stopped on that edit in **3/3** attempts. There was no completed Skydive task to time.
+All three clients completed **3/3** tasks when the observer accepted the three full paths in order and allowed corrections within the original submission. SwiftUI finished first in all three groups. Mean task times were **4.86 s** for SwiftUI, **4.96 s** for Codex MCP and **18.29 s** for Skydive.
+
+One Skydive attempt took **39.12 s** including a correction. Its other two took **7.91 s** and **7.82 s**. Median task times were **4.93 s**, **4.96 s** and **7.91 s** for SwiftUI, MCP and Skydive, respectively. These results cover prepared windows and a small set of disposable files.
+
+[All nine timings and scoring rules](docs/ordered-drag.md) · [Ordered-path CSV](docs/data/desktop-drag-ordered.csv)
+
+<details>
+<summary>Earlier drag tests with strict placement</summary>
+
+In the previous strict comparison, **SwiftUI and Codex MCP each completed 3/3**. Each task required three separate drops at the end of a TextEdit document. Mean task time was **4.91 s** for SwiftUI and **4.96 s** for MCP. Skydive selected the correct first file each time but inserted its path before the header’s newline. The observer stopped on that edit in **3/3** attempts. There was no completed Skydive task to time.
 
 [All nine attempts and timing rules](docs/benchmark.md#drag-comparison-after-the-fix) · [Anonymous CSV](docs/data/desktop-drag-rematch.csv)
 
-<details>
-<summary>Original nine attempts and the separate six-run validation</summary>
+### Original nine attempts and separate validation
 
 Each client had to drag three sample files into TextEdit, one at a time. **Skydive finished 1 of 3 tasks** in the first comparison. Both ReflexLab clients stopped mid-drag on all three attempts. No file order produced a complete set of timings for a speed comparison.
 
