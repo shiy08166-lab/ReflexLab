@@ -4,17 +4,21 @@ import SwiftUI
 
 struct Plan: Decodable, Equatable {
   let query, category, site: String
-  let position, count: Int
+  let count: Int
+  let position: Int?
+  let name, title: String?
+  var displayName: String { name ?? (site == "apple-us" ? "Apple US" : "Sanmin") }
 }
 struct Step: Decodable, Equatable {
   let action, label: String
-  let url: String?
+  let url, via: String?
   let elapsedMs: Double
 }
 struct Snapshot: Decodable, Equatable {
   var phase: String?
   var id, error, rejected, source: String?
-  var connected: Bool?
+  var connected, catalogAvailable: Bool?
+  var engine: String?
   var plan: Plan?
   var steps: [Step]?
   var totalMs, created: Double?

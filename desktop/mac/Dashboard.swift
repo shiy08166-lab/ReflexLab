@@ -28,15 +28,38 @@ struct Dashboard: View {
       "Find Python on Sanmin, filter Traditional Chinese books and open the second result",
       "在三民书局搜索 Python，筛选繁体书，打开第二本")
   }
+  var boards: String {
+    t(
+      "On Arduino, search for “uno”, filter by “Board” and open “Arduino Uno Rev3”",
+      "在 Arduino 搜索“uno”，筛选“Board”，打开“Arduino Uno Rev3”")
+  }
+  var parts: String {
+    t(
+      "On Adafruit, search for “keyboard”, filter by “Mechanical Keyboards” and open “Anodized Aluminum Metal Keyboard Plate for 60% / GH60 Cases”",
+      "在 Adafruit 搜索“keyboard”，筛选“Mechanical Keyboards”，打开“Anodized Aluminum Metal Keyboard Plate for 60% / GH60 Cases”"
+    )
+  }
+  var authors: String {
+    t(
+      "On Project Gutenberg, search for “austen”, filter by “Authors” and open “Austen, Jane” with heading “Books by Austen, Jane”",
+      "在 Project Gutenberg 搜索“austen”，筛选“Authors”，打开“Austen, Jane”，确认标题为“Books by Austen, Jane”")
+  }
   var message: String {
     let error = engine.warning.isEmpty ? task.error ?? "" : engine.warning
     guard engine.zh && !error.isEmpty else { return error }
+    if error.hasPrefix("Try a named result") { return "请指定网站、搜索词、筛选项和完整标题。可在「网站」菜单选择示例。" }
+    if error.contains("catalog browser") { return "请检查独立测试浏览器和 Playwright 运行环境。" }
+    if error.contains("catalog") || error.contains("No unique")
+      || error.contains("confirm the requested step")
+    {
+      return "未能唯一确认网页上的目标。请检查测试页面、筛选条件和目标名称。"
+    }
     if error.hasPrefix("Try ") { return "请指定店铺、关键词和操作。例如「在三民书局搜索 Python，筛选繁体书，打开第二本」。" }
     if error.contains("timeout") || error.contains("Timed out") {
       return "网页或扩展响应超时。请检查 Chrome 中的任务标签页，再重新运行。"
     }
     if error.contains("Choose a result") { return "请在前 10 个搜索结果中选择一项。" }
-    if error.contains("Choose Apple") { return "目前只支持 Apple 美国官网和三民书局。" }
+    if error.contains("Choose Apple") { return "暂不支持该网站。请从示例中选择支持的网站。" }
     if error.contains("Only search") { return "仅支持搜索、分类筛选和查看详情。无法购买、登录或提交信息。" }
     if error.contains("filter") || error.contains("categor") || error.hasPrefix("Specify ") {
       return "筛选条件不可用。Apple 支持配件，三民书局支持繁体书、简体书和外文书。"
@@ -72,7 +95,7 @@ struct Dashboard: View {
       Spacer(minLength: 6)
       footer
     }
-    .padding(22).frame(width: 470, height: 468, alignment: .topLeading)
+    .padding(22).frame(width: 502, height: 514, alignment: .topLeading)
     .background(wash).foregroundColor(ink).preferredColorScheme(.light)
     .onAppear { focus = true }
     .onReceive(NotificationCenter.default.publisher(for: .reflexFocus)) { _ in focus = !task.active
@@ -125,9 +148,9 @@ struct Dashboard: View {
         text: Binding(
           get: {
             guard task.active, task.source == "mcp", let p = task.plan else { return engine.text }
-            var label = (p.site == "apple-us" ? "Apple US" : "Sanmin") + "   ·   " + p.query
+            var label = p.displayName + "   ·   " + p.query
             if p.count > 1 { label += "   ·   " + p.category }
-            if p.count > 2 { label += "   ·   #" + String(p.position) }
+            if p.count > 2 { label += "   ·   " + (p.title ?? ("#" + String(p.position ?? 1))) }
             return label
           },
           set: {
@@ -173,6 +196,16 @@ struct Dashboard: View {
         } else {
           sample("Apple US", "apple.logo", apple)
           sample(t("Sanmin", "三民书局"), "book.closed", books)
+          if task.catalogAvailable == true {
+            Menu {
+              Button("Arduino") { useSample(boards) }
+              Button("Adafruit") { useSample(parts) }
+              Button("Project Gutenberg") { useSample(authors) }
+            } label: {
+              Label(t("Catalogs", "网站"), systemImage: "globe")
+                .font(.system(size: 13, weight: .semibold)).foregroundStyle(teal)
+            }.menuStyle(.borderlessButton).fixedSize().accessibilityIdentifier("catalogs")
+          }
           Spacer()
           Button {
             if canRun {
@@ -197,11 +230,14 @@ struct Dashboard: View {
     .overlay(
       RoundedRectangle(cornerRadius: 15).stroke(focus ? teal.opacity(0.65) : edge, lineWidth: 1.2))
   }
+  func useSample(_ goal: String) {
+    engine.text = goal
+    engine.warning = ""
+    focus = true
+  }
   func sample(_ title: String, _ icon: String, _ goal: String) -> some View {
     Button {
-      engine.text = goal
-      engine.warning = ""
-      focus = true
+      useSample(goal)
     } label: {
       Label(title, systemImage: icon)
     }.buttonStyle(Pill(background: wash, foreground: ink)).help(goal)
@@ -216,6 +252,7 @@ struct Dashboard: View {
         muted)
       example(apple, symbol: "headphones")
       example(books, symbol: "books.vertical")
+      if task.catalogAvailable == true { example(boards, symbol: "cpu") }
     }.padding(.top, 18)
   }
   func example(_ label: String, symbol: String) -> some View {
@@ -249,11 +286,11 @@ struct Dashboard: View {
     let names = [t("Search", "搜索"), t("Filter", "筛选"), t("Open", "打开")]
     let labels = [
       plan.query, plan.category,
-      t("Result #", "第 ") + String(plan.position) + (engine.zh ? " 项" : ""),
+      plan.title ?? (t("Result #", "第 ") + String(plan.position ?? 1) + (engine.zh ? " 项" : "")),
     ]
     return VStack(alignment: .leading, spacing: 7) {
       HStack {
-        Text(plan.site == "apple-us" ? "Apple US" : t("Sanmin", "三民书局")).fontWeight(.semibold)
+        Text(plan.site == "sanmin" ? t("Sanmin", "三民书局") : plan.displayName).fontWeight(.semibold)
         badge(stateTitle)
         if task.source == "mcp" && !task.active { badge("MCP") }
         Spacer()
@@ -290,6 +327,9 @@ struct Dashboard: View {
           Text(step?.label ?? labels[i]).lineLimit(1).help(step?.label ?? labels[i])
           Spacer(minLength: 0)
           if let step {
+            if let route = step.via {
+              badge(route == "vision" ? "OCR" : route.uppercased())
+            }
             Text(String(format: "%.2f s", step.elapsedMs / 1000)).monospacedDigit()
               .foregroundStyle(muted)
           }
@@ -326,7 +366,8 @@ struct Dashboard: View {
           task.connected == true
             ? t("Chrome connected", "Chrome 已连接") : t("Chrome opens on run", "运行时打开 Chrome"))
         Text("·")
-        Text(t("Read-only", "只读浏览"))
+        Text(
+          task.engine == "catalog" ? t("Isolated · Read-only", "隔离 · 只读") : t("Read-only", "只读浏览"))
         Spacer()
         Text(engine.shortcut ? t("Show  ⌃⌥R", "唤醒  ⌃⌥R") : t("Use menu bar", "使用菜单栏"))
       }.font(.system(size: 11, weight: .medium)).foregroundStyle(muted)

@@ -117,7 +117,7 @@ async def confirmed(page, origin, predicate, timeout_ms=38000):
     raise Stopped("The page did not confirm the requested step.")
 
 
-async def run(page, goal, vision=None, limit=120):
+async def run(page, goal, vision=None, limit=120, *, control=None):
     """One attempt on a dedicated page. No access to the benchmark's expected URLs."""
     origin = goal.validate()
     locator = Locator(page, origin, vision)
@@ -125,13 +125,20 @@ async def run(page, goal, vision=None, limit=120):
     report = dict(goal=asdict(goal), steps=steps, lookups=locator.trace, ok=False)
     begin = now()
 
+    async def checkpoint():
+        if control:
+            await control.checkpoint()
+
     async def activate(kind, text):
+        await checkpoint()
         node, metadata = await locator.locate(kind, text)
         try:
+            await checkpoint()
             if not on_origin(page.url, origin):
                 raise Stopped("Unexpected tab location.")
             if kind == "search":
                 await node.fill(goal.query, timeout=4000)
+                await checkpoint()
                 await locator.verify_input(node, metadata["href"], goal.query)
                 await node.press("Enter", timeout=4000, no_wait_after=True)
             elif kind in ("group", "filter") and metadata["selected"]:
@@ -195,6 +202,8 @@ async def run(page, goal, vision=None, limit=120):
                         )
 
                     await confirmed(page, origin, detail)
+                if control:
+                    await control.verified(kind, page.url, locator.trace[-1])
                 record.update(ok=True, path=urlsplit(page.url).path)
             finally:
                 record["elapsed_ms"] = round(now() - start, 3)

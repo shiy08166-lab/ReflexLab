@@ -3,6 +3,9 @@
 import argparse
 import asyncio
 import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 from urllib.parse import urlsplit
 
 from playwright.async_api import async_playwright
@@ -10,6 +13,10 @@ from playwright.async_api import async_playwright
 from reflexlab.catalog import Goal, local_vision, run, search_ready
 from reflexlab.catalog_locator import EVAL, Locator
 from reflexlab.models import Stopped
+from reflexlab.catalog_commands import CATALOGS
+from reflexlab.desktop import Desktop
+from reflexlab.desktop_bridge import rpc
+from reflexlab.desktop_catalog import operate
 
 
 async def fixture(route):
@@ -75,6 +82,38 @@ async def verify_boundaries(page, goal):
         raise AssertionError("A submit override was accepted.")
 
 
+async def check_desktop(page, vision):
+    """Exercise the MCP handler and desktop status store without touching the user's jobs."""
+    queued = []
+    with TemporaryDirectory() as temp:
+        engine = Desktop(Path(temp), launch_catalog=queued.append)
+        request = {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "tools/call",
+            "params": {
+                "name": "reflexlab_shop",
+                "arguments": {
+                    "goal": 'On Adafruit, search for "skies", filter by "Large print" and open "Clear Skies"'
+                },
+            },
+        }
+        reply = rpc(engine, request)["result"]
+        if reply["isError"] or len(queued) != 1:
+            raise AssertionError("MCP did not queue exactly one job.")
+        task_id = json.loads(reply["content"][0]["text"])["id"]
+        if queued[0] != task_id:
+            raise AssertionError("Worker did not receive the MCP task ID.")
+        # Keep the fixture on a reserved example origin. All browser requests are intercepted.
+        with patch.dict(CATALOGS, adafruit=("Adafruit", "https://catalog.example/")):
+            await operate(engine, page, task_id, vision)
+        result = engine.request("status", task_id=task_id)
+        routes = [s["via"] for s in result["steps"]]
+        if result["phase"] != "done" or routes != ["dom", "ax", "vision"]:
+            raise AssertionError("The desktop engine did not verify all three routes.")
+        return dict(source=result["source"], phase=result["phase"], routes=routes)
+
+
 async def smoke(browser_path):
     goal = Goal("https://catalog.example/", "skies", "Large print", "Clear Skies")
     with local_vision(True) as vision:
@@ -86,6 +125,7 @@ async def smoke(browser_path):
                 await verify_boundaries(page, goal)
                 await page.goto(goal.start)
                 report = await run(page, goal, vision)
+                report["desktop"] = await check_desktop(page, vision)
             finally:
                 await browser.close()
     report["fixture"] = "synthetic routing check, no live website"

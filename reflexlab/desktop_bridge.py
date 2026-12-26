@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import os
 from pathlib import Path
@@ -111,7 +112,10 @@ ID = {"task_id": {"type": "string", "pattern": "^[0-9a-f]{16}$"}}
 TOOLS = [
     tool(
         "shop",
-        "Start a visible read-only shopping task on Apple US or Sanmin. Use only on request. Example: Search Apple for iPhone, filter Accessories and open the first result. Returns a task ID. Poll reflexlab_status to verify completion.",
+        "Start one visible, read-only task on request. Pass the original natural language goal. "
+        "Apple US and Sanmin support numbered results. On a catalog-enabled Mac, Arduino, Adafruit and Project Gutenberg support named results. "
+        'For example, On Arduino, search for "uno", filter by "Board" and open "Arduino Uno Rev3". '
+        "Returns a task ID. Poll reflexlab_status for completion.",
         {"goal": {"type": "string", "minLength": 1, "maxLength": 240}},
         ["goal"],
     ),
@@ -234,11 +238,32 @@ def main(resources, mode, args):
     os.umask(0o077)
     config = json.loads((resources / "settings.json").read_text())
     profile = HOME / "Browser"
+
+    def start_catalog(task_id):
+        try:
+            subprocess.Popen(
+                [str(resources / "reflexlab-catalog"), "--task", task_id],
+                cwd=resources,
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                start_new_session=True,
+                env=child_environment(),
+            )
+        except OSError:
+            raise Stopped("Unable to open the dedicated catalog browser.") from None
+
+    enabled = config.get("catalog") and config["browser"]
     engine = Desktop(
         launch=lambda: start_browser(
             config["browser"], resources / "extension", profile
-        )
+        ),
+        launch_catalog=start_catalog if enabled else None,
     )
+    if mode == "catalog" and enabled:
+        from .desktop_catalog import session
+
+        return asyncio.run(session(engine, resources, config["browser"], args))
     if mode == "host":
         return native(engine, args[0] if args else "")
     if mode == "ui":

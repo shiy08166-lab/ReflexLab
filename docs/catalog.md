@@ -1,6 +1,6 @@
 # Generic catalog locator
 
-This experiment tests whether the same lookup code can complete a small browsing task on multiple public catalogs. It runs alongside the [Desktop alpha](desktop.md). The installed SwiftUI app and its extension keep their existing permissions and two original stores.
+This experiment tests whether the same lookup code can complete a small browsing task on multiple public catalogs. The [Desktop alpha](desktop.md#named-catalog-results) exposes the locator to SwiftUI and MCP for three named catalogs. The command line below also accepts an explicit, trusted public starting page.
 
 ## Try a public search
 
@@ -30,7 +30,7 @@ All routes recheck the element before acting. The browser driver receives a star
 
 ## Repeat the comparison tasks
 
-The following commands supply the other two goals from the [paired trials](benchmark.md#generic-catalog-comparison). Their results depend on live catalogs and may change. The CLI measures its own verification times. The comparison used a separate observer for both tools.
+The following structured commands supply the other two goals from the [original paired trials](benchmark.md#generic-catalog-comparison). Their results depend on live catalogs and may change. The CLI measures its own verification times. The comparison used a separate observer for both tools.
 
 ~~~sh
 python -m reflexlab.catalog --start https://www.adafruit.com/ \
@@ -51,4 +51,4 @@ After installing the dependencies above, run this check on a Mac.
 python scripts/smoke_catalog.py
 ~~~
 
-The test intercepts all requests locally. It checks that a hidden field cannot confirm a wildcard and that a changed form or submit override blocks the search. Its search field has a DOM label, the facet has an accessible name and the last link contains a picture of text drawn on a canvas. A pass requires all three routes and the expected detail heading. This fixture is separate from the live comparison.
+The test intercepts all requests locally. It checks that a hidden field cannot confirm a wildcard and that a changed form or submit override blocks the search. Its search field has a DOM label, the facet has an accessible name and the last link contains a picture of text drawn on a canvas. A pass requires all three routes and the expected detail heading. The same check sends a natural-language goal through the MCP request handler and reads the desktop receipt from temporary storage. It leaves the installed app and user history untouched. The fixture is separate from the live comparison.

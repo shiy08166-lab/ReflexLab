@@ -4,7 +4,7 @@ Start with the virtual environment in the [quick start](../README.md). Run the c
 
 ## Desktop alpha
 
-For the macOS menu bar app, visible Chrome tasks and MCP setup, follow the [Desktop guide](desktop.md). The instructions below cover the benchmark CLI.
+For the macOS menu bar app, visible Chrome tasks and MCP setup, follow the [Desktop guide](desktop.md). The optional catalog runtime uses Playwright and local macOS Vision. The instructions below cover the benchmark CLI.
 
 ## Local mode
 

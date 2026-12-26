@@ -8,21 +8,39 @@ This is a small experiment with DeepSeek Flash, a decision model and Freefall. T
 
 ## ReflexLab Desktop 0.3.0 Alpha
 
-Use **Control + Option + R** on a Mac to open a SwiftUI panel. Try “Search Apple for iPhone, filter Accessories and open the first result” or “在三民书局搜索 Python，筛选繁体书，打开第二本”. The Chrome extension navigates a new visible tab and verifies the product link and title. You can pause, resume and stop from the panel or from Codex via MCP.
+Press **Control + Option + R** on a Mac and try `On Arduino, search for "uno", filter by "Board" and open "Arduino Uno Rev3"`. The SwiftUI panel and Codex MCP accept the same English and Chinese instructions. Watch each verified step, pause, resume or stop from either client.
 
-The alpha supports read-only shopping on Apple US and Sanmin. It uses a local English and Chinese command parser, the existing candidate selector and site-specific checks. No model weights, API keys or screenshot permissions are required. Site loading times vary.
+- **Named results** on Arduino, Adafruit and Project Gutenberg use the optional catalog runtime. It reads DOM labels first, checks Chromium accessibility names next and falls back to local Vision OCR in a dedicated browser.
+- **Numbered results** on Apple US and Sanmin use the Chrome extension. Try “在三民书局搜索 Python，筛选繁体书，打开第二本”.
+
+The local parser recognizes a limited set of search, filter and open instructions. The app needs no API key, model download or macOS screen recording permission.
 
 [Build the local Mac app, set up Chrome and connect Codex](docs/desktop.md). The benchmark CLI below runs independently.
 
 ## Browser comparisons
 
-### Search, filter and open a result on three public sites
+### Identical natural-language instructions
+
+We sent the same Chinese requests to SwiftUI, the registered Codex MCP tool and Skydive on Arduino, Adafruit and Project Gutenberg. SwiftUI verified **6/6** tasks, MCP **5/6** and Skydive **4/6**. In the three groups where all clients succeeded, SwiftUI finished first each time. Task times averaged **2.24 s**, **2.87 s** and **13.63 s**, respectively.
+
+![Identical catalog instructions. Mean time from submission to the verified detail page was 2.24 s for SwiftUI, 2.87 s for MCP and 13.63 s for Skydive.](docs/images/natural-catalogs.svg)
+
+Two Skydive attempts timed out, one during a pause and one with uncertain delivery. The observer missed an intermediate link on one MCP attempt. All three clients verified **3/3** in a separate check with a shorter sampling interval.
+
+These tasks started with the catalog open. ReflexLab parsed a limited instruction format locally. The MCP timer started at tool invocation and excluded any Codex reasoning. This small test covers three read-only tasks on one Mac.
+
+[See the exact instructions, every attempt and the scoring rules](docs/benchmark.md#desktop-and-mcp-with-identical-instructions) · [Try the app](docs/desktop.md)
+
+<details>
+<summary>Earlier CLI and site-specific comparisons</summary>
+
+### Structured CLI input on three public sites
 
 On the retest, both tools verified **6 of 6 tasks**. ReflexLab finished faster in all six pairs, averaging **2.66 s** per task against Skydive's **9.97 s**. The optional ReflexLab CLI received structured labels. Skydive received a natural-language request. These numbers cover three tasks on one Mac.
 
 ![Retest results for Adafruit, Project Gutenberg and Arduino. Both tools passed six of six. ReflexLab averaged 2.66 seconds and Skydive averaged 9.97 seconds.](docs/images/catalog-retest.svg)
 
-[The original test](docs/benchmark.md#original-paired-observations) verified **4 of 6** for each tool. Arduino appended a wildcard to the search query. We revised the query check for both tools and repeated all three sites. The locator uses DOM labels, Chromium accessibility names and optional local OCR. The installed Desktop alpha keeps its original adapters.
+[The original test](docs/benchmark.md#original-paired-observations) verified **4 of 6** for each tool. Arduino appended a wildcard to the search query. We revised the query check for both tools and repeated all three sites. The locator uses DOM labels, Chromium accessibility names and optional local OCR. The Desktop extension continues to handle the original two stores.
 
 [Try the generic locator](docs/catalog.md) · [See the protocol, failures and retest](docs/benchmark.md#generic-catalog-comparison)
 
@@ -33,6 +51,8 @@ Both tools verified four of four tasks. The Desktop alpha averaged **8.94 s** an
 ![Per-site means for Apple US and Sanmin with two verified runs per tool and site](docs/images/desktop-shopping.svg)
 
 [See the four original pairs and limitations](docs/benchmark.md#desktop-shopping-comparison).
+
+</details>
 
 ## First run
 

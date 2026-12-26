@@ -22,6 +22,70 @@ The four synthetic tasks each contain three stages with six choices. The test st
 - Browser time starts after setup. The bookstore starts planning and preparation at the first step. Consecutive verification timestamps count overlap once. Use `including_warmup_ms` to charge the optional HEAD request to the first step. Other page loads can overlap. Do not add all navigation durations together.
 - P95 is the observation at rank ceil(0.95 × n) after sorting. With 12 or fewer steps it equals the maximum. One run is a diagnostic, not evidence of stable tail performance.
 
+## Desktop and MCP with identical instructions
+
+Each client received the same instruction for each site. We submitted the full text through the [SwiftUI panel and Codex MCP](desktop.md#named-catalog-results) and through Skydive for Mac. ReflexLab used the local parser and the [generic locator](catalog.md) in revision `27bf822`. The request specified the search term, filter, named result and, when necessary, a different expected heading. No client received a precomputed action plan, target URL or element selector.
+
+> 在 Arduino Official Store 搜索“uno”，筛选“Board”，打开“Arduino Uno Rev3”。只用当前测试网页的控件，看到详情标题后停止。
+
+> 在 Adafruit 搜索“keyboard”，筛选“Mechanical Keyboards”，打开“Anodized Aluminum Metal Keyboard Plate for 60% / GH60 Cases”。只用当前测试网页的控件，看到详情标题后停止。
+
+> 在 Project Gutenberg 搜索“austen”，筛选“Authors”，打开“Austen, Jane”，确认标题为“Books by Austen, Jane”。只用当前测试网页的控件，看到详情标题后停止。
+
+### Timing and verification
+
+- Each trial used a fresh visible Chrome for Testing 161.0.8219.4 session on one Mac with a 1390 × 776 viewport, US English locale and the public catalog already open. The three starting points are listed in [the locator guide](catalog.md). For ReflexLab we loaded the installed app’s prepared-page worker in the test harness so the observer could inspect the same tab. The observer supplied no clicks, selections or navigation.
+- Timing began at **Run** in SwiftUI, the registered `reflexlab_shop` invocation through the Codex CLI app server, or **Return** in Skydive. The MCP call passed only `goal`. It did not include a Codex model turn. The clock included subsequent page loads. It excluded client setup, browser launch, initial page load, instruction entry and final narration.
+- An independent observer required a rendered search page with the right query, the filtered URL with the visible target link, then the expected URL and visible heading, in order. It checked every 43 ms plus browser overhead and had a 120 s deadline. A single trailing wildcard was valid only when the visible search field still showed the original term. ReflexLab also needed a completed three-step receipt from the installed engine.
+- Each client occupied each position twice. All 18 submissions count toward the verification rates. Two setups ended before submission and do not enter the denominator. Only groups with three verified results contribute to comparative timing. Step times are differences between successive observations. P95 uses the nearest rank and equals the observed maximum in each table.
+
+### Primary series
+
+![Elapsed time and verification counts for the primary series and follow-up.](images/natural-catalogs.svg)
+
+| Catalog | Pass | Order | SwiftUI | MCP | Skydive |
+| --- | ---: | --- | ---: | ---: | ---: |
+| Arduino | 1 | SwiftUI → Skydive → MCP | 4.100 s | 3.423 s | Timeout |
+| Adafruit | 1 | Skydive → MCP → SwiftUI | 1.635 s | 1.702 s | Timeout |
+| Project Gutenberg | 1 | MCP → SwiftUI → Skydive | 2.083 s | Missing evidence | 20.259 s |
+| Project Gutenberg | 2 | Skydive → SwiftUI → MCP | 1.686 s | 2.015 s | 10.789 s |
+| Adafruit | 2 | SwiftUI → MCP → Skydive | 1.886 s | 2.174 s | 13.617 s |
+| Arduino | 2 | MCP → Skydive → SwiftUI | 3.139 s | 4.427 s | 16.481 s |
+
+Three groups qualified, one per catalog. This gives three task times and nine step times per client.
+
+| Client | Verified / submitted | Mean task | Task P95 | Mean step | Step P95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| ReflexLab SwiftUI | 6/6 (100%) | 2.237 s | 3.139 s | 0.746 s | 1.144 s |
+| ReflexLab via Codex MCP | 5/6 (83.3%) | 2.872 s | 4.427 s | 0.957 s | 1.937 s |
+| Skydive | 4/6 (66.7%) | 13.629 s | 16.481 s | 4.543 s | 10.709 s |
+
+The first verified search page accounted for the largest gap in this series. It appeared after 0.70 s on average in SwiftUI, 0.88 s through MCP and 7.51 s in Skydive. These intervals include page loading and verification. They cannot isolate model reasoning time. ReflexLab recorded an average of 0.13 ms for parsing in SwiftUI and 0.45 ms through MCP across all attempts. The MCP tool acknowledged the request in 5.72 ms on average, well before the site finished loading.
+
+On Arduino, Skydive showed a pause during the first timeout. On Adafruit, the observer could not confirm that the submitted instruction reached the agent. Neither timeout measures model processing time. A later prompt to continue was acknowledged during the first Gutenberg run. That elapsed time includes the pause. On the first MCP Gutenberg run the desktop receipt showed all three steps and the observer saw the expected navigation sequence. It did not capture the visible link on the filtered page, so the run received no credit. All original outcomes were retained.
+
+Across both ReflexLab clients, the primary series produced 32 DOM selections and four accessibility matches for Adafruit's search field. These totals include the receipt with missing external evidence. No live task needed OCR. A separate offline check in each installed client required a DOM search field, an accessibility-only filter and a canvas label read by macOS Vision. [Run the offline check](catalog.md#check-all-three-routes-offline).
+
+### Separate follow-up
+
+After the pause cleared, we ran each client once per site with the same commands, code, browser and verification rules. The observer waited 10 ms between checks plus browser overhead to reduce the chance of missing a brief intermediate page. We kept this series separate because both the observation interval and the initial client state changed.
+
+| Catalog | Pass | Order | SwiftUI | MCP | Skydive |
+| --- | ---: | --- | ---: | ---: | ---: |
+| Arduino | 1 | SwiftUI → Skydive → MCP | 3.401 s | 3.343 s | 11.793 s |
+| Adafruit | 1 | Skydive → MCP → SwiftUI | 1.861 s | 2.158 s | 10.396 s |
+| Project Gutenberg | 1 | MCP → SwiftUI → Skydive | 2.382 s | 2.182 s | 10.839 s |
+
+| Client | Verified / submitted | Mean task | Task P95 | Mean step | Step P95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| ReflexLab SwiftUI | 3/3 (100%) | 2.548 s | 3.401 s | 0.849 s | 1.755 s |
+| ReflexLab via Codex MCP | 3/3 (100%) | 2.561 s | 3.343 s | 0.854 s | 1.882 s |
+| Skydive | 3/3 (100%) | 11.009 s | 11.793 s | 3.670 s | 6.697 s |
+
+All three groups qualified. SwiftUI and MCP finished ahead of Skydive on each site. Their mean task times differed by 13 ms. The sample is too small to distinguish the two ReflexLab clients reliably or infer general success rates. No matched step in either series met the 178 ms target.
+
+**Starting with a closed browser.** In separate checks the app recorded 9.51 s for SwiftUI on Adafruit and 9.00 s for MCP on Gutenberg, including launch and initial page load. These checks used different sites and are excluded from both tables.
+
 ## Generic catalog comparison
 
 We tested the [generic locator](catalog.md) on three public sites without dedicated adapters. Each pair used the same search text, filter and named result. Each tool ran twice per site, once first and once second. Pass one visited Arduino, Adafruit and Project Gutenberg in that order. Pass two reversed both site and tool order.
