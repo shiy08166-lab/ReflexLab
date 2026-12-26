@@ -22,6 +22,87 @@ The four synthetic tasks each contain three stages with six choices. The test st
 - Browser time starts after setup. The bookstore starts planning and preparation at the first step. Consecutive verification timestamps count overlap once. Use `including_warmup_ms` to charge the optional HEAD request to the first step. Other page loads can overlap. Do not add all navigation durations together.
 - P95 is the observation at rank ceil(0.95 × n) after sorting. With 12 or fewer steps it equals the maximum. One run is a diagnostic, not evidence of stable tail performance.
 
+## Cold browser comparison
+
+How much time does a user spend waiting for the browser, each page and the client? We reused the [exact Chinese requests](#desktop-and-mcp-with-identical-instructions) from the open-page experiment on Arduino, Adafruit and Project Gutenberg. Each request instructs the client to work on the current test page. A shared launcher therefore opened the starting page and handed the request to the client. The clock started **before** launch. Choosing a browser or finding a site unaided falls outside this test.
+
+![Timing components for 18 cold starts with four jointly verified groups.](images/cold-catalog.svg)
+
+### The timing boundaries
+
+We tested revision `acee19f` on the same Mac with Chrome for Testing 161.0.8219.4, US English locale and 1390 × 776 viewport for all clients. Each attempt started with zero dedicated browser processes and used a fresh temporary browser profile. The launcher closed the browser after each attempt. Operating system caches, DNS and network conditions could carry over between trials.
+
+| Interval | Starts | Ends |
+| --- | --- | --- |
+| Start | The shared Playwright launcher is invoked | A new blank tab is ready |
+| Landing | The blank tab is ready | The catalog fires DOMContentLoaded and an enabled search input is visible |
+| Handoff | The landing page is ready | SwiftUI Run, the registered MCP tool invocation or Return in Skydive |
+| Actions | Submission or the preceding page check | The next matching top-level document request |
+| Next 3 pages | Each matching request | Independent evidence of the search page, filtered result link or final detail heading |
+
+Each action includes any client processing, input, scheduling and pauses before the next request. It cannot isolate model reasoning. Page intervals include waiting for visible evidence. Background resources can finish later. The intervals partition elapsed time without adding overlapping network requests twice. For a total, add start, landing, handoff, all three actions and the three subsequent page waits.
+
+The benchmark staged each instruction before launching Chrome. Once the site was ready, ReflexLab used its installed prepared-page worker, with the same observer as Skydive. MCP used the registered `reflexlab_shop` tool with the unmodified goal and no Codex model turn. The clock excludes client startup, drafting and final narration. Skydive stayed open between later trials after an initial client pause. The dedicated browser always closed between trials. ReflexLab parses a limited command grammar locally.
+
+The external observer required the query, filtered URL with visible result link, and detail URL with visible heading in order. It sampled every 9 ms plus browser overhead, with a 120 s limit from browser launch. ReflexLab also required a completed three-step receipt. All clock starts count toward success, including failures before submission. Timing comparisons use only groups in which all three clients succeeded. P95 uses the nearest rank and equals the largest observation here.
+
+### Primary cold starts
+
+Two passes per site gave each client six attempts. All durations below are **seconds**. Four groups qualified for the timing comparison, including both Gutenberg passes and one pass per store.
+
+| Client | Verified | Start | Landing | Next 3 pages | Actions | Handoff | Mean total | Total P95 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| ReflexLab SwiftUI | 5/6 | 0.430 | 2.651 | 2.331 | 0.287 | 0.057 | 5.756 | 8.229 |
+| ReflexLab via Codex MCP | 6/6 | 0.413 | 3.791 | 2.345 | 0.290 | 0.026 | 6.865 | 16.004 |
+| Skydive | 5/6 | 0.436 | 3.819 | 5.429 | 13.962 | 0.069 | 23.716 | 32.363 |
+
+| Site | Pass | SwiftUI | Codex MCP | Skydive |
+| --- | ---: | ---: | ---: | ---: |
+| Arduino | 1 | Landing failed | 30.301 | 19.374 |
+| Adafruit | 1 | 4.193 | 4.400 | Client paused |
+| Project Gutenberg | 1 | 3.446 | 3.417 | 32.363 |
+| Project Gutenberg | 2 | 6.166 | 3.197 | 22.514 |
+| Adafruit | 2 | 5.182 | 4.841 | 12.474 |
+| Arduino | 2 | 8.229 | 16.004 | 27.513 |
+
+MCP finished first in three of the four matched groups. SwiftUI had the lowest overall mean. On the second Arduino pass, the MCP landing page took 10.75 s to load, compared with 4.21 s for SwiftUI. Page waits accounted for 86.6% of SwiftUI time and 89.4% of MCP time across the matched groups. Averages here describe the recorded runs. The sample is too small to rank long-term reliability.
+
+The first Arduino start failed before the staged SwiftUI instruction could be submitted. A recorder error left only the blank-tab timestamp. A separate landing check returned HTTP 429. The first attempt's status code is unknown. We fixed the event logger, deferred the remaining Arduino trials and kept the failure in the denominator. The two other sites ran before the remaining Arduino trials. The timing rows are in planned order. Within each group the client order stayed fixed.
+
+Skydive paused for confirmation during the first Adafruit attempt. That trial ended without a verified search. A pause during the first Gutenberg attempt was acknowledged while the page was open. Its measured time includes that pause and 12.27 s of waiting for the search page. Both records remain in the primary series.
+
+### Separate cold-start check
+
+We repeated each site once after the earlier interruptions cleared, rotating each client through each position. The launcher, task code, text and timing rules stayed the same. This series is reported separately. All values below are **seconds**.
+
+| Client | Verified | Start | Landing | Next 3 pages | Actions | Handoff | Mean total | Total P95 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| ReflexLab SwiftUI | 3/3 | 0.430 | 3.403 | 2.054 | 0.323 | 0.057 | 6.266 | 11.161 |
+| ReflexLab via Codex MCP | 3/3 | 0.390 | 3.543 | 2.679 | 0.330 | 0.026 | 6.968 | 12.562 |
+| Skydive | 3/3 | 0.411 | 3.663 | 2.237 | 9.103 | 0.066 | 15.481 | 19.273 |
+
+| Site | Pass | SwiftUI | Codex MCP | Skydive |
+| --- | ---: | ---: | ---: | ---: |
+| Adafruit | 1 | 4.459 | 4.222 | 13.667 |
+| Project Gutenberg | 1 | 3.177 | 4.121 | 13.502 |
+| Arduino | 1 | 11.161 | 12.562 | 19.273 |
+
+All clients passed. Both ReflexLab entry points finished ahead of Skydive on each site in this check. These observations do not support conclusions about arbitrary computer use.
+
+### The 178 ms target
+
+In the primary matched groups, SwiftUI averaged **95.7 ms** per action with **394.8 ms** P95. MCP averaged **96.5 ms** with **301.1 ms** P95. Each met the target on 10 of 12 actions. With the page wait included, SwiftUI averaged **872.7 ms** per step and MCP **878.3 ms**. No full step in either matched series met the target. Startup, landing and handoff are separate from these per-step metrics.
+
+### Recalculate the cold browser results
+
+Run this from the repository root with Python 3.11 or newer. The calculation is offline.
+
+~~~sh
+python3 scripts/summarize_cold.py
+~~~
+
+The [anonymous timing rows](data/cold-catalog.csv) contain intervals in milliseconds, rounded to the nearest microsecond. The [summary script](../scripts/summarize_cold.py) recomputes success counts, matched means, medians, nearest-rank P95s and step statistics for each series. Each group needs one row per client for a given series, site and round, including failures. The CSV records groups in planned order and clients in execution order within each group. Blank intervals are missing observations. The CSV omits client identifiers beyond the three labels, machine details, raw page events and account data. Minor rounding differences can arise when adding intervals.
+
 ## Desktop and MCP with identical instructions
 
 Each client received the same instruction for each site. We submitted the full text through the [SwiftUI panel and Codex MCP](desktop.md#named-catalog-results) and through Skydive for Mac. ReflexLab used the local parser and the [generic locator](catalog.md) in revision `27bf822`. The request specified the search term, filter, named result and, when necessary, a different expected heading. No client received a precomputed action plan, target URL or element selector.
