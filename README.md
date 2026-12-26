@@ -4,6 +4,14 @@ Where does a computer agent spend its time? ReflexLab measures the path from an 
 
 This is a small experiment with DeepSeek Flash, a decision model and Freefall. The research question is whether inexpensive components can support responsive computer use. **178 ms is a project target.** We have no cost study or OSWorld score.
 
+## ReflexLab Desktop 0.3.0 Alpha
+
+Use **Control + Option + R** on a Mac to open a SwiftUI panel. Try “Search Apple for iPhone, filter Accessories and open the first result” or “在三民书局搜索 Python，筛选繁体书，打开第二本”. The Chrome extension navigates a new visible tab and verifies the product link and title. You can pause, resume and stop from the panel or from Codex via MCP.
+
+The alpha supports read-only shopping on Apple US and Sanmin. It uses a local English and Chinese command parser, the existing candidate selector and site-specific checks. No model weights, API keys or screenshot permissions are required. Site loading times vary.
+
+[Build the local Mac app, set up Chrome and connect Codex](docs/desktop.md). The benchmark CLI below runs independently.
+
 ## First run
 
 Use Python 3.11 or newer. The default benchmark runs in memory with zero runtime dependencies. It needs no keys, network, browser or desktop permissions.

@@ -1,0 +1,261 @@
+"""Local-only transports for ReflexLab Desktop. No TCP server, scripts or caller-supplied URLs."""
+
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+import secrets
+import select
+import struct
+import subprocess
+import sys
+
+from .desktop import Desktop, EXTENSION, HOME, child_environment, host_lock
+from .models import Stopped
+
+LIMIT = 65536
+VERSION = "0.3.0-alpha.1"
+
+
+def start_browser(browser, extension, profile):
+    if not browser:
+        raise Stopped("Open Chrome with the ReflexLab extension enabled.")
+    if not Path(browser).is_file() or not (extension / "manifest.json").is_file():
+        raise Stopped("Reinstall the desktop browser adapter.")
+    try:
+        _spawn_browser(browser, extension, profile)
+    except OSError:
+        raise Stopped("Unable to open Chrome. Check the configured browser.") from None
+
+
+def _spawn_browser(browser, extension, profile):
+    subprocess.Popen(
+        [
+            browser,
+            "--user-data-dir=" + str(profile),
+            "--no-first-run",
+            "--no-default-browser-check",
+            "--disable-sync",
+            "--load-extension=" + str(extension),
+            "about:blank",
+        ],
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        start_new_session=True,
+        env=child_environment(),
+    )
+
+
+def read_native(stream):
+    head = stream.read(4)
+    if not head:
+        return None
+    if len(head) != 4:
+        raise ValueError("truncated frame")
+    size = struct.unpack("=I", head)[0]
+    if not 0 < size <= LIMIT:
+        raise ValueError("invalid message size")
+    data = stream.read(size)
+    if len(data) != size:
+        raise ValueError("incomplete message")
+    message = json.loads(data)
+    if not isinstance(message, dict):
+        raise ValueError("not an object")
+    return message
+
+
+def native(engine, origin):
+    if origin != "chrome-extension://" + EXTENSION + "/":
+        return 2
+    session = secrets.token_hex(8)
+    with host_lock(engine.root):
+        last = None
+        receipt = None
+        while True:
+            command = engine.exchange(session, receipt)
+            if not (
+                command.get("phase") == "paused"
+                and receipt
+                and (command["id"], command["index"])
+                == (receipt.get("id"), receipt.get("index"))
+            ):
+                receipt = None
+            if command != last:
+                data = json.dumps(command).encode()
+                sys.stdout.buffer.write(struct.pack("=I", len(data)) + data)
+                sys.stdout.buffer.flush()
+                last = command
+            interval = 0.08 if command["phase"] != "idle" else 0.35
+            if select.select([sys.stdin.buffer], [], [], interval)[0]:
+                receipt = read_native(sys.stdin.buffer)
+                if receipt is None:
+                    return 0
+
+
+def tool(name, description, params, required):
+    return {
+        "name": "reflexlab_" + name,
+        "description": description,
+        "inputSchema": {
+            "type": "object",
+            "properties": params,
+            "required": required,
+            "additionalProperties": False,
+        },
+    }
+
+
+ID = {"task_id": {"type": "string", "pattern": "^[0-9a-f]{16}$"}}
+TOOLS = [
+    tool(
+        "shop",
+        "Start a visible read-only shopping task on Apple US or Sanmin. Use only on request. Example: Search Apple for iPhone, filter Accessories and open the first result. Returns a task ID. Poll reflexlab_status to verify completion.",
+        {"goal": {"type": "string", "minLength": 1, "maxLength": 240}},
+        ["goal"],
+    ),
+    tool(
+        "status",
+        "Read a task by ID, or inspect current desktop activity. Check phase and verified steps.",
+        ID,
+        [],
+    ),
+    tool(
+        "pause",
+        "Pause an active task before the next action. An in-flight load may finish.",
+        ID,
+        ["task_id"],
+    ),
+    tool("resume", "Resume a paused task.", ID, ["task_id"]),
+    tool(
+        "stop",
+        "Cancel remaining steps and leave the current shopping tab open.",
+        ID,
+        ["task_id"],
+    ),
+]
+
+
+def rpc(engine, msg, show=None):
+    """Minimal local stdio MCP tools service. No prompts, sampling, resources or model access."""
+    if (
+        not isinstance(msg, dict)
+        or msg.get("jsonrpc") != "2.0"
+        or not isinstance(msg.get("method"), str)
+    ):
+        return {
+            "jsonrpc": "2.0",
+            "id": None,
+            "error": {"code": -32600, "message": "Invalid request"},
+        }
+    if "id" not in msg:
+        return None
+    response = {"jsonrpc": "2.0", "id": msg["id"]}
+    method = msg["method"]
+    params = msg.get("params", {})
+    if not isinstance(params, dict):
+        return response | {"error": {"code": -32602, "message": "Invalid params"}}
+    if method == "initialize":
+        version = params.get("protocolVersion")
+        if version not in ("2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25"):
+            version = "2025-11-25"
+        result = {
+            "protocolVersion": version,
+            "capabilities": {"tools": {"listChanged": False}},
+            "serverInfo": {"name": "reflexlab", "version": VERSION},
+        }
+    elif method == "ping":
+        result = {}
+    elif method == "tools/list":
+        result = {"tools": TOOLS}
+    elif method == "tools/call":
+        spec = next((t for t in TOOLS if t["name"] == params.get("name")), None)
+        args = params.get("arguments", {})
+        if (
+            not spec
+            or not isinstance(args, dict)
+            or not set(spec["inputSchema"]["required"]) <= set(args)
+            or not set(args) <= set(spec["inputSchema"]["properties"])
+            or not all(isinstance(v, str) for v in args.values())
+        ):
+            return response | {
+                "error": {
+                    "code": -32602,
+                    "message": "Unknown tool or invalid arguments",
+                }
+            }
+        op = spec["name"].removeprefix("reflexlab_")
+        try:
+            state = engine.request("run" if op == "shop" else op, source="mcp", **args)
+            if op == "shop" and show:
+                show()
+            text = json.dumps(state, ensure_ascii=False)
+            failed = False
+        except Stopped as e:
+            text = str(e)
+            failed = True
+        result = {"content": [{"type": "text", "text": text}], "isError": failed}
+    else:
+        return response | {"error": {"code": -32601, "message": "Method not found"}}
+    return response | {"result": result}
+
+
+def serve(engine, mcp=False, show=None):
+    for raw in sys.stdin.buffer:
+        if len(raw) > LIMIT:
+            return 2
+        try:
+            msg = json.loads(raw)
+            if mcp:
+                out = rpc(engine, msg, show)
+            else:
+                out = engine.request(
+                    msg.get("method"), goal=msg.get("goal"), task_id=msg.get("task_id")
+                )
+        except Stopped as e:
+            out = {"rejected": str(e)}
+        except (ValueError, TypeError, AttributeError):
+            out = (
+                {
+                    "jsonrpc": "2.0",
+                    "id": None,
+                    "error": {"code": -32700, "message": "Parse error"},
+                }
+                if mcp
+                else {"rejected": "Invalid request"}
+            )
+        if out is not None:
+            print(json.dumps(out, ensure_ascii=False), flush=True)
+    return 0
+
+
+def main(resources, mode, args):
+    os.umask(0o077)
+    config = json.loads((resources / "settings.json").read_text())
+    profile = HOME / "Browser"
+    engine = Desktop(
+        launch=lambda: start_browser(
+            config["browser"], resources / "extension", profile
+        )
+    )
+    if mode == "host":
+        return native(engine, args[0] if args else "")
+    if mode == "ui":
+        return serve(engine)
+    if mode == "mcp":
+
+        def show():
+            try:
+                subprocess.Popen(
+                    ["/usr/bin/open", "-g", str(resources.parent.parent)],
+                    stdin=subprocess.DEVNULL,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    env=child_environment(),
+                )
+            except OSError:
+                pass
+
+        return serve(engine, True, show)
+    return 2

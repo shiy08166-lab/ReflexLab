@@ -1,0 +1,141 @@
+import AppKit
+import Foundation
+import SwiftUI
+
+struct Plan: Decodable, Equatable {
+  let query, category, site: String
+  let position, count: Int
+}
+struct Step: Decodable, Equatable {
+  let action, label: String
+  let url: String?
+  let elapsedMs: Double
+}
+struct Snapshot: Decodable, Equatable {
+  var phase: String?
+  var id, error, rejected, source: String?
+  var connected: Bool?
+  var plan: Plan?
+  var steps: [Step]?
+  var totalMs, created: Double?
+  var active: Bool { phase == "running" || phase == "paused" }
+  var paused: Bool { phase == "paused" }
+}
+
+final class Bridge: ObservableObject {
+  @Published var task = Snapshot()
+  @Published var text = ""
+  @Published var warning = ""
+  @Published var available = false
+  @Published var shortcut = true
+  @Published var controlKeys = true
+  @Published var zh =
+    UserDefaults.standard.object(forKey: "Chinese") as? Bool
+    ?? (Locale.preferredLanguages.first?.hasPrefix("zh") ?? false)
+  var changed: ((Snapshot) -> Void)?
+  var dismiss: () -> Void = {}
+  private var process: Process?
+  private var input: FileHandle?
+  private let decoder: JSONDecoder = {
+    let decoder = JSONDecoder()
+    decoder.keyDecodingStrategy = .convertFromSnakeCase
+    return decoder
+  }()
+  private var buffer = Data()
+  private var timer: Timer?
+  private var ending = false
+  private var ticks = 0
+  func tr(_ en: String, _ cn: String) -> String { zh ? cn : en }
+  func switchLanguage() {
+    zh.toggle()
+    UserDefaults.standard.set(zh, forKey: "Chinese")
+  }
+  func start() {
+    guard let resource = Bundle.main.resourceURL else { return }
+    let child = Process()
+    let toEngine = Pipe()
+    let fromEngine = Pipe()
+    child.executableURL = resource.appendingPathComponent("reflexlab-ui")
+    child.currentDirectoryURL = resource
+    child.standardInput = toEngine
+    child.standardOutput = fromEngine
+    fromEngine.fileHandleForReading.readabilityHandler = { [weak self] pipe in
+      let chunk = pipe.availableData
+      if chunk.isEmpty {
+        pipe.readabilityHandler = nil
+        return
+      }
+      DispatchQueue.main.async { self?.read(chunk) }
+    }
+    child.terminationHandler = { [weak self] _ in
+      DispatchQueue.main.async {
+        guard let self, !self.ending else { return }
+        self.offline()
+      }
+    }
+    do {
+      try child.run()
+      process = child
+      input = toEngine.fileHandleForWriting
+      send("status")
+      let poll = Timer(timeInterval: 0.25, repeats: true) { [weak self] _ in
+        guard let self else { return }
+        self.ticks += 1
+        if self.task.active || self.ticks % 4 == 0 { self.send("status") }
+      }
+      RunLoop.main.add(poll, forMode: .common)
+      timer = poll
+    } catch { offline() }
+  }
+  private func offline() {
+    timer?.invalidate()
+    available = false
+    warning = tr(
+      "Desktop engine unavailable. Check the Python installation and reopen the app.",
+      "无法连接本地引擎。请检查 Python 运行环境后重新打开应用。")
+  }
+  private func read(_ chunk: Data) {
+    buffer.append(chunk)
+    while let end = buffer.firstIndex(of: 10) {
+      let row = Data(buffer[..<end])
+      buffer.removeSubrange(...end)
+      guard let incoming = try? decoder.decode(Snapshot.self, from: row) else {
+        warning = tr("Invalid reply from the local engine.", "本地引擎返回了无效数据。")
+        continue
+      }
+      if !available { available = true }
+      if let rejected = incoming.rejected {
+        warning = rejected
+      } else if incoming != task {
+        let new = incoming.id != task.id
+        task = incoming
+        if new { warning = "" }
+        changed?(incoming)
+      }
+    }
+  }
+  func send(_ method: String) {
+    guard let input, process?.isRunning == true else { return }
+    var req = ["method": method]
+    if method == "run" {
+      req["goal"] = text
+      warning = ""
+    }
+    if method != "status" && method != "run" {
+      guard let id = task.id, task.active else { return }
+      req["task_id"] = id
+    }
+    do {
+      var data = try JSONSerialization.data(withJSONObject: req)
+      data.append(10)
+      try input.write(contentsOf: data)
+    } catch { offline() }
+  }
+  func togglePause() { send(task.paused ? "resume" : "pause") }
+  func close() {
+    ending = true
+    timer?.invalidate()
+    if task.active { send("stop") }
+    try? input?.close()
+  }
+}

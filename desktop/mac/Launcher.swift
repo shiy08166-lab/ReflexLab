@@ -1,0 +1,141 @@
+import AppKit
+import Carbon.HIToolbox
+import SwiftUI
+
+extension Notification.Name {
+  static let reflexFocus = Notification.Name("ReflexLab.focus")
+}
+final class TaskPanel: NSPanel {
+  override var canBecomeKey: Bool { true }
+}
+
+final class AppController: NSObject, NSApplicationDelegate {
+  private let engine = Bridge()
+  private var panel: TaskPanel!
+  private var item: NSStatusItem!
+  private var keys: [UInt32: EventHotKeyRef] = [:]
+  private var handler: EventHandlerRef?
+  private var monitor: Any?
+
+  func applicationDidFinishLaunching(_ note: Notification) {
+    item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+    item.button?.target = self
+    item.button?.action = #selector(toggle)
+    item.button?.toolTip = "ReflexLab  ⌃⌥R"
+    setIcon("bolt.horizontal.fill")
+    let view = NSHostingView(rootView: Dashboard(engine: engine))
+    view.safeAreaRegions = []
+    panel = TaskPanel(
+      contentRect: CGRect(origin: .zero, size: view.fittingSize),
+      styleMask: [.titled, .fullSizeContentView, .nonactivatingPanel], backing: .buffered,
+      defer: false)
+    panel.title = "ReflexLab"
+    panel.titleVisibility = .hidden
+    panel.titlebarAppearsTransparent = true
+    panel.titlebarSeparatorStyle = .none
+    panel.isReleasedWhenClosed = false
+    panel.isMovableByWindowBackground = true
+    panel.hidesOnDeactivate = false
+    panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+    panel.level = .floating
+    panel.contentView = view
+    panel.center()
+    engine.dismiss = { [weak self] in self?.panel.orderOut(nil) }
+    engine.changed = { [weak self] snapshot in self?.refresh(snapshot) }
+    bindKeys()
+    monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+      guard let self, self.panel.isKeyWindow, event.keyCode == 53 else { return event }
+      if self.engine.task.active { self.engine.send("stop") } else { self.panel.orderOut(nil) }
+      return nil
+    }
+    engine.start()
+    show()
+  }
+  private func setIcon(_ name: String) {
+    let image = NSImage(systemSymbolName: name, accessibilityDescription: "ReflexLab")
+    image?.isTemplate = true
+    item.button?.image = image
+  }
+  private func refresh(_ s: Snapshot) {
+    setIcon(s.paused ? "pause.circle.fill" : s.active ? "bolt.circle.fill" : "bolt.horizontal.fill")
+    if s.active {
+      let pause = register(kVK_ANSI_P, id: 2)
+      let stop = register(kVK_ANSI_S, id: 3)
+      engine.controlKeys = pause && stop
+    } else {
+      for id in [UInt32(2), UInt32(3)] {
+        if let ref = keys.removeValue(forKey: id) { UnregisterEventHotKey(ref) }
+      }
+    }
+  }
+  private func register(_ code: Int, id: UInt32) -> Bool {
+    if keys[id] != nil { return true }
+    var ref: EventHotKeyRef?
+    let hotKey = EventHotKeyID(signature: 0x5246_4C58, id: id)
+    let status = RegisterEventHotKey(
+      UInt32(code), UInt32(controlKey | optionKey), hotKey,
+      GetApplicationEventTarget(), 0, &ref)
+    if status == noErr, let ref {
+      keys[id] = ref
+      return true
+    }
+    return false
+  }
+  private func bindKeys() {
+    var type = EventTypeSpec(
+      eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
+    let result = InstallEventHandler(
+      GetApplicationEventTarget(),
+      { _, event, pointer in
+        guard let pointer, let event else { return OSStatus(eventNotHandledErr) }
+        var key = EventHotKeyID()
+        let err = GetEventParameter(
+          event, EventParamName(kEventParamDirectObject),
+          EventParamType(typeEventHotKeyID), nil,
+          MemoryLayout<EventHotKeyID>.size, nil, &key)
+        guard err == noErr && key.signature == 0x5246_4C58 else {
+          return OSStatus(eventNotHandledErr)
+        }
+        let owner = Unmanaged<AppController>.fromOpaque(pointer).takeUnretainedValue()
+        switch key.id {
+        case 1: owner.toggle()
+        case 2: owner.engine.togglePause()
+        case 3: owner.engine.send("stop")
+        default: return OSStatus(eventNotHandledErr)
+        }
+        return noErr
+      }, 1, &type, Unmanaged.passUnretained(self).toOpaque(), &handler)
+    engine.shortcut = result == noErr && register(kVK_ANSI_R, id: 1)
+  }
+  @objc func toggle() {
+    if panel.isVisible && panel.isKeyWindow { panel.orderOut(nil) } else { show() }
+  }
+  func show() {
+    NSApp.activate(ignoringOtherApps: true)
+    panel.makeKeyAndOrderFront(nil)
+    panel.orderFrontRegardless()
+    NotificationCenter.default.post(name: .reflexFocus, object: nil)
+  }
+  func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+    show()
+    return true
+  }
+  func applicationWillTerminate(_ note: Notification) {
+    engine.close()
+    for ref in keys.values { UnregisterEventHotKey(ref) }
+    if let handler { RemoveEventHandler(handler) }
+    if let monitor { NSEvent.removeMonitor(monitor) }
+    NSStatusBar.system.removeStatusItem(item)
+  }
+}
+
+@main struct DesktopApp {
+  static func main() {
+    signal(SIGPIPE, SIG_IGN)
+    let app = NSApplication.shared
+    app.setActivationPolicy(.accessory)
+    let controller = AppController()
+    app.delegate = controller
+    withExtendedLifetime(controller) { app.run() }
+  }
+}
