@@ -18,7 +18,7 @@ struct Snapshot: Decodable, Equatable {
   var phase: String?
   var id, error, rejected, source: String?
   var connected, catalogAvailable: Bool?
-  var engine: String?
+  var engine, pointerSpeed, pauseReason: String?
   var plan: Plan?
   var steps: [Step]?
   var totalMs, created: Double?
@@ -29,6 +29,7 @@ struct Snapshot: Decodable, Equatable {
 final class Bridge: ObservableObject {
   @Published var task = Snapshot()
   @Published var text = ""
+  @Published var pointerSpeed = "browser"
   @Published var warning = ""
   @Published var available = false
   @Published var shortcut = true
@@ -112,7 +113,11 @@ final class Bridge: ObservableObject {
         warning = rejected
       } else if incoming != task {
         let new = incoming.id != task.id
+        let enteringNative = new || task.paused || task.pointerSpeed == nil
         task = incoming
+        if incoming.pointerSpeed != nil && incoming.phase == "running" && enteringNative {
+          dismiss()
+        }
         if new { warning = "" }
         changed?(incoming)
       }
@@ -123,6 +128,7 @@ final class Bridge: ObservableObject {
     var req = ["method": method]
     if method == "run" {
       req["goal"] = text
+      if pointerSpeed != "browser" { req["pointer_speed"] = pointerSpeed }
       warning = ""
     }
     if method != "status" && method != "run" {

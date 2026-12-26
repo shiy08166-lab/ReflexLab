@@ -108,15 +108,19 @@ def same_product(url, expected):
     )
 
 
-async def confirmed(page, origin, predicate, timeout_ms=38000, *, readiness=None):
+async def confirmed(
+    page, origin, predicate, timeout_ms=38000, *, readiness=None, native=None
+):
     from playwright.async_api import Error
 
     deadline = now() + timeout_ms
     while now() < deadline:
         url = page.url
-        if not on_origin(url, origin):
-            raise Stopped("Left the selected store.")
         try:
+            if native:
+                deadline += await native.wait_safe()
+            if not on_origin(page.url, origin):
+                raise Stopped("Left the selected store.")
             if await predicate():
                 return
         except Error:
@@ -133,7 +137,8 @@ async def run(page, goal, vision=None, limit=120, *, control=None, adaptive=Fals
     """One attempt on a dedicated page. No access to the benchmark's expected URLs."""
     origin = goal.validate()
     readiness = Readiness(page, origin) if adaptive else None
-    locator = Locator(page, origin, vision, readiness=readiness)
+    native = getattr(control, "native", None)
+    locator = Locator(page, origin, vision, readiness=readiness, native=native)
     steps = []
     report = dict(goal=asdict(goal), steps=steps, lookups=locator.trace, ok=False)
     begin = now()
@@ -150,9 +155,14 @@ async def run(page, goal, vision=None, limit=120, *, control=None, adaptive=Fals
             if not on_origin(page.url, origin):
                 raise Stopped("Unexpected tab location.")
             if kind == "search":
+                if native:
+                    await native.click(node, kind, metadata, locator)
+                    await native.check_focus(node)
                 await node.fill(goal.query, timeout=4000)
                 await checkpoint()
                 await locator.verify_input(node, metadata["href"], goal.query)
+                if native:
+                    await native.check_focus(node)
                 await node.press("Enter", timeout=4000, no_wait_after=True)
             elif kind in ("group", "filter") and metadata["selected"]:
                 if kind == "filter":
@@ -162,7 +172,10 @@ async def run(page, goal, vision=None, limit=120, *, control=None, adaptive=Fals
                     await readiness.preload(goal.title)
                     await checkpoint()
                     await locator.verify_control(node, kind, metadata)
-                await node.click(timeout=5000, no_wait_after=True)
+                if native:
+                    await native.click(node, kind, metadata, locator)
+                else:
+                    await node.click(timeout=5000, no_wait_after=True)
             return metadata
         finally:
             await node.dispose()
@@ -184,7 +197,9 @@ async def run(page, goal, vision=None, limit=120, *, control=None, adaptive=Fals
                     if query_seen(previous, goal.query):
                         raise Stopped("Start with a different query.")
                     await activate(kind, goal.query)
-                    await confirmed(page, origin, wait_results, readiness=readiness)
+                    await confirmed(
+                        page, origin, wait_results, readiness=readiness, native=native
+                    )
                 elif kind == "filter":
                     if goal.group:
                         await activate("group", goal.group)
@@ -209,7 +224,9 @@ async def run(page, goal, vision=None, limit=120, *, control=None, adaptive=Fals
                             target=("detail", goal.title),
                         )
 
-                    await confirmed(page, origin, filtered, readiness=readiness)
+                    await confirmed(
+                        page, origin, filtered, readiness=readiness, native=native
+                    )
                 else:
                     product = await activate(kind, goal.title)
 
@@ -226,7 +243,9 @@ async def run(page, goal, vision=None, limit=120, *, control=None, adaptive=Fals
                             for t in titles
                         )
 
-                    await confirmed(page, origin, detail, readiness=readiness)
+                    await confirmed(
+                        page, origin, detail, readiness=readiness, native=native
+                    )
                 if control:
                     await control.verified(kind, page.url, locator.trace[-1])
                 record.update(ok=True, path=urlsplit(page.url).path)

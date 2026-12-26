@@ -45,8 +45,21 @@ struct Dashboard: View {
       "在 Project Gutenberg 搜索“austen”，筛选“Authors”，打开“Austen, Jane”，确认标题为“Books by Austen, Jane”")
   }
   var message: String {
+    if task.paused && task.pauseReason == "verification" {
+      return t(
+        "Complete the website check yourself, then resume. No input will be sent while paused.",
+        "请手动完成网页验证，再点继续。暂停期间不会发送输入。")
+    }
+    if task.paused && task.pauseReason == "takeover" {
+      return t(
+        "You have control. Bring the task window forward and resume when ready.",
+        "已交给你操作。请把任务窗口切回前台，准备好后再继续。")
+    }
     let error = engine.warning.isEmpty ? task.error ?? "" : engine.warning
     guard engine.zh && !error.isEmpty else { return error }
+    if error.contains("Input Monitoring") { return "原生鼠标需要辅助功能与输入监控权限。" }
+    if error.contains("mac extra") { return "请在网页运行环境中安装 mac 依赖。" }
+    if error.contains("native pointer speed") { return "原生鼠标支持按名称打开的目录任务，请选择网站示例。" }
     if error.hasPrefix("Try a named result") { return "请指定网站、搜索词、筛选项和完整标题。可在「网站」菜单选择示例。" }
     if error.contains("catalog browser") { return "请检查独立测试浏览器和 Playwright 运行环境。" }
     if error.contains("catalog") || error.contains("No unique")
@@ -78,7 +91,8 @@ struct Dashboard: View {
   }
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
-      header.padding(.bottom, 18)
+      header.padding(.bottom, 14)
+      if task.catalogAvailable == true { pointerControls.padding(.bottom, 12) }
       editor
       if !message.isEmpty {
         HStack(spacing: 6) {
@@ -95,7 +109,7 @@ struct Dashboard: View {
       Spacer(minLength: 6)
       footer
     }
-    .padding(22).frame(width: 502, height: 514, alignment: .topLeading)
+    .padding(22).frame(width: 502, height: 596, alignment: .topLeading)
     .background(wash).foregroundColor(ink).preferredColorScheme(.light)
     .onAppear { focus = true }
     .onReceive(NotificationCenter.default.publisher(for: .reflexFocus)) { _ in focus = !task.active
@@ -139,6 +153,38 @@ struct Dashboard: View {
           width: 24, height: 24)
       }.buttonStyle(.plain).help(t("Hide panel", "隐藏面板")).accessibilityLabel(
         t("Hide panel", "隐藏面板"))
+    }
+  }
+  var pointerControls: some View {
+    VStack(alignment: .leading, spacing: 5) {
+      HStack(spacing: 12) {
+        Label(t("Pointer", "鼠标"), systemImage: "cursorarrow.motionlines")
+          .font(.system(size: 13, weight: .semibold)).foregroundColor(teal)
+        Picker(
+          t("Catalog pointer", "目录鼠标模式"),
+          selection: Binding(
+            get: { task.active ? task.pointerSpeed ?? "browser" : engine.pointerSpeed },
+            set: { engine.pointerSpeed = $0 }
+          )
+        ) {
+          Text(t("Browser", "浏览器")).tag("browser")
+          Text(t("Slow", "慢速")).tag("slow")
+          Text(t("Normal", "标准")).tag("normal")
+          Text(t("Fast", "快速")).tag("fast")
+        }
+        .labelsHidden().pickerStyle(.segmented).disabled(task.active)
+        .accessibilityIdentifier("pointerSpeed")
+      }
+      Text(
+        (task.active ? task.pointerSpeed == nil : engine.pointerSpeed == "browser")
+          ? t(
+            "Choose a speed for native mouse control on named catalogs.",
+            "选择速度即可在目录任务中使用原生鼠标。")
+          : t(
+            "Move the mouse or type to take over. Resume with ⌃⌥P.",
+            "移动鼠标或输入即可接管。按 ⌃⌥P 继续。")
+      )
+      .font(.system(size: 12)).foregroundColor(muted)
     }
   }
   var editor: some View {
