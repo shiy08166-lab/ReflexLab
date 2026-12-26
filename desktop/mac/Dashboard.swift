@@ -1,0 +1,347 @@
+import AppKit
+import SwiftUI
+
+private let ink = Color(red: 0.055, green: 0.12, blue: 0.16)
+private let teal = Color(red: 0.01, green: 0.425, blue: 0.38)
+private let pale = Color(red: 0.92, green: 0.967, blue: 0.956)
+private let muted = Color(red: 0.34, green: 0.41, blue: 0.45)
+private let edge = Color(red: 0.85, green: 0.89, blue: 0.90)
+private let wash = Color(red: 0.958, green: 0.97, blue: 0.975)
+
+struct Dashboard: View {
+  @ObservedObject var engine: Bridge
+  @FocusState private var focus: Bool
+  @State private var copied = false
+  var task: Snapshot { engine.task }
+  var canRun: Bool {
+    engine.available && !task.active
+      && !engine.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+  }
+  func t(_ en: String, _ cn: String) -> String { engine.tr(en, cn) }
+  var apple: String {
+    t(
+      "Search Apple for iPhone, filter Accessories and open the first result",
+      "在苹果官网搜索 iPhone，筛选配件，打开第一项")
+  }
+  var books: String {
+    t(
+      "Find Python on Sanmin, filter Traditional Chinese books and open the second result",
+      "在三民书局搜索 Python，筛选繁体书，打开第二本")
+  }
+  var message: String {
+    let error = engine.warning.isEmpty ? task.error ?? "" : engine.warning
+    guard engine.zh && !error.isEmpty else { return error }
+    if error.hasPrefix("Try ") { return "请指定店铺、关键词和操作。例如「在三民书局搜索 Python，筛选繁体书，打开第二本」。" }
+    if error.contains("timeout") || error.contains("Timed out") {
+      return "网页或扩展响应超时。请检查 Chrome 中的任务标签页，再重新运行。"
+    }
+    if error.contains("Choose a result") { return "请在前 10 个搜索结果中选择一项。" }
+    if error.contains("Choose Apple") { return "目前只支持 Apple 美国官网和三民书局。" }
+    if error.contains("Only search") { return "仅支持搜索、分类筛选和查看详情。无法购买、登录或提交信息。" }
+    if error.contains("filter") || error.contains("categor") || error.hasPrefix("Specify ") {
+      return "筛选条件不可用。Apple 支持配件，三民书局支持繁体书、简体书和外文书。"
+    }
+    if error.contains("enough matching") { return "符合条件的商品不足，请选择更靠前的结果。" }
+    if error.contains("did not connect") || error.contains("extension enabled") {
+      return "未连接扩展。请打开 Chrome，确认已启用 ReflexLab 扩展后重试。"
+    }
+    if error.contains("tab closed") || error.contains("selection changed") {
+      return "任务页面或选中商品已变化。请检查 Chrome 后重新运行。"
+    }
+    if error.contains("disconnected") || error.contains("restarted") {
+      return "Chrome 连接已中断。请检查任务标签页后重新运行。"
+    }
+    return error
+  }
+  var body: some View {
+    VStack(alignment: .leading, spacing: 0) {
+      header.padding(.bottom, 18)
+      editor
+      if !message.isEmpty {
+        HStack(spacing: 6) {
+          Image(systemName: "exclamationmark.triangle.fill")
+          Text(message).lineLimit(3).font(.system(size: 12)).fixedSize(
+            horizontal: false, vertical: true)
+        }.foregroundStyle(Color(red: 0.68, green: 0.22, blue: 0.10)).padding(.top, 10)
+      }
+      if let plan = task.plan {
+        timeline(plan)
+      } else {
+        quickStart
+      }
+      Spacer(minLength: 6)
+      footer
+    }
+    .padding(22).frame(width: 470, height: 468, alignment: .topLeading)
+    .background(wash).foregroundColor(ink).preferredColorScheme(.light)
+    .onAppear { focus = true }
+    .onReceive(NotificationCenter.default.publisher(for: .reflexFocus)) { _ in focus = !task.active
+    }
+    .onChange(of: task.id) {
+      copied = false
+      if task.active { focus = false }
+    }
+  }
+  var header: some View {
+    HStack(spacing: 10) {
+      ZStack {
+        RoundedRectangle(cornerRadius: 10).fill(ink)
+        Image(systemName: "bolt.horizontal.fill").font(.system(size: 21, weight: .semibold))
+          .foregroundColor(Color(red: 0.42, green: 0.98, blue: 0.78))
+      }.frame(width: 36, height: 36)
+      Text("ReflexLab").font(.system(size: 20, weight: .bold, design: .rounded))
+      Text("α 0.3").font(.system(size: 11, weight: .semibold, design: .monospaced))
+        .padding(.horizontal, 7).padding(.vertical, 3).background(edge.opacity(0.65), in: Capsule())
+      Spacer()
+      Menu {
+        Button(engine.zh ? "English" : "简体中文") { engine.switchLanguage() }
+        Button(t("Show local reports", "查看本地报告")) {
+          let base = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(
+            "Library/Application Support/ReflexLab")
+          let folder = base.appendingPathComponent("runs")
+          NSWorkspace.shared.open(
+            FileManager.default.fileExists(atPath: folder.path) ? folder : base)
+        }
+        Divider()
+        Button(t("Quit ReflexLab", "退出 ReflexLab")) { NSApplication.shared.terminate(nil) }
+          .keyboardShortcut("q")
+      } label: {
+        Image(systemName: "ellipsis.circle").font(.system(size: 17))
+      }.menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().accessibilityLabel(
+        t("Settings", "设置"))
+      Button {
+        engine.dismiss()
+      } label: {
+        Image(systemName: "xmark").font(.system(size: 13, weight: .semibold)).frame(
+          width: 24, height: 24)
+      }.buttonStyle(.plain).help(t("Hide panel", "隐藏面板")).accessibilityLabel(
+        t("Hide panel", "隐藏面板"))
+    }
+  }
+  var editor: some View {
+    VStack(alignment: .leading, spacing: 8) {
+      TextField(
+        "",
+        text: Binding(
+          get: {
+            guard task.active, task.source == "mcp", let p = task.plan else { return engine.text }
+            var label = (p.site == "apple-us" ? "Apple US" : "Sanmin") + "   ·   " + p.query
+            if p.count > 1 { label += "   ·   " + p.category }
+            if p.count > 2 { label += "   ·   #" + String(p.position) }
+            return label
+          },
+          set: {
+            if !task.active {
+              engine.text = $0
+              engine.warning = ""
+            }
+          }),
+        prompt: Text(t("What would you like to find?", "想在哪个网站查找什么商品？")).foregroundColor(muted),
+        axis: .vertical
+      )
+      .textFieldStyle(.plain).font(.system(size: 16, weight: .medium))
+      .lineLimit(2...3).focused($focus).disabled(task.active)
+      .accessibilityLabel(t("Task", "操作指令")).accessibilityIdentifier("goal")
+      .frame(height: 62, alignment: .topLeading)
+      HStack(spacing: 8) {
+        if task.active {
+          if task.source == "mcp" { badge("MCP") }
+          Text(
+            task.paused
+              ? t("Paused", "已暂停")
+              : task.connected == true
+                ? t("Waiting for page", "正在等待网页") : t("Opening Chrome", "正在启动 Chrome")
+          )
+          .font(.system(size: 13, weight: .semibold)).foregroundColor(teal)
+          Spacer()
+          Button {
+            engine.togglePause()
+          } label: {
+            Label(
+              task.paused ? t("Resume", "继续") : t("Pause", "暂停"),
+              systemImage: task.paused ? "play.fill" : "pause.fill")
+          }.buttonStyle(Pill(background: pale, foreground: teal)).help("⌃⌥P")
+            .accessibilityIdentifier("pause")
+          Button {
+            engine.send("stop")
+          } label: {
+            Label(t("Stop", "停止"), systemImage: "stop.fill")
+          }.buttonStyle(
+            Pill(background: Color(red: 0.73, green: 0.21, blue: 0.18), foreground: .white)
+          ).help("⌃⌥S · Esc")
+            .accessibilityIdentifier("stop")
+        } else {
+          sample("Apple US", "apple.logo", apple)
+          sample(t("Sanmin", "三民书局"), "book.closed", books)
+          Spacer()
+          Button {
+            if canRun {
+              focus = false
+              engine.send("run")
+            }
+          } label: {
+            HStack(spacing: 8) {
+              Text(t("Run", "运行"))
+              Text("⌘↩").font(.system(size: 12, weight: .medium)).opacity(0.8)
+            }
+          }.buttonStyle(Pill(background: canRun ? teal : edge, foreground: canRun ? .white : muted))
+            .disabled(!canRun).keyboardShortcut(.return, modifiers: .command).accessibilityLabel(
+              t("Run", "运行")
+            )
+            .accessibilityIdentifier("run")
+        }
+      }
+    }
+    .padding(14)
+    .background(Color.white, in: RoundedRectangle(cornerRadius: 15))
+    .overlay(
+      RoundedRectangle(cornerRadius: 15).stroke(focus ? teal.opacity(0.65) : edge, lineWidth: 1.2))
+  }
+  func sample(_ title: String, _ icon: String, _ goal: String) -> some View {
+    Button {
+      engine.text = goal
+      engine.warning = ""
+      focus = true
+    } label: {
+      Label(title, systemImage: icon)
+    }.buttonStyle(Pill(background: wash, foreground: ink)).help(goal)
+  }
+  func badge(_ text: String) -> some View {
+    Text(text).font(.system(size: 11, weight: .semibold)).foregroundStyle(teal)
+      .padding(.horizontal, 8).padding(.vertical, 4).background(pale, in: Capsule())
+  }
+  var quickStart: some View {
+    VStack(alignment: .leading, spacing: 11) {
+      Text(t("Try a task", "示例任务")).font(.system(size: 13, weight: .semibold)).foregroundStyle(
+        muted)
+      example(apple, symbol: "headphones")
+      example(books, symbol: "books.vertical")
+    }.padding(.top, 18)
+  }
+  func example(_ label: String, symbol: String) -> some View {
+    Button {
+      engine.warning = ""
+      engine.text = label
+      focus = true
+    } label: {
+      HStack(spacing: 12) {
+        Image(systemName: symbol).font(.system(size: 17, weight: .medium)).foregroundStyle(teal)
+          .frame(width: 32, height: 32).background(pale, in: RoundedRectangle(cornerRadius: 9))
+        Text(label).font(.system(size: 13)).lineLimit(2).multilineTextAlignment(.leading)
+        Spacer(minLength: 0)
+        Image(systemName: "arrow.up.left").font(.system(size: 12, weight: .semibold))
+          .foregroundStyle(muted)
+      }.padding(.horizontal, 12).frame(height: 57).background(
+        .white, in: RoundedRectangle(cornerRadius: 12))
+    }.buttonStyle(.plain)
+  }
+  var stateTitle: String {
+    switch task.phase {
+    case "paused": return t("Paused", "已暂停")
+    case "done": return t("Verified", "已核验")
+    case "stopped": return t("Stopped", "已停止")
+    case "failed": return t("Needs attention", "未完成")
+    default: return t("In progress", "执行中")
+    }
+  }
+  func timeline(_ plan: Plan) -> some View {
+    let steps = task.steps ?? []
+    let names = [t("Search", "搜索"), t("Filter", "筛选"), t("Open", "打开")]
+    let labels = [
+      plan.query, plan.category,
+      t("Result #", "第 ") + String(plan.position) + (engine.zh ? " 项" : ""),
+    ]
+    return VStack(alignment: .leading, spacing: 7) {
+      HStack {
+        Text(plan.site == "apple-us" ? "Apple US" : t("Sanmin", "三民书局")).fontWeight(.semibold)
+        badge(stateTitle)
+        if task.source == "mcp" && !task.active { badge("MCP") }
+        Spacer()
+        if let time = task.totalMs {
+          Text(String(format: "%.2f s", time / 1000)).monospacedDigit().foregroundStyle(muted)
+        } else {
+          if let created = task.created {
+            TimelineView(.periodic(from: .now, by: 1)) { context in
+              let elapsed = max(0, context.date.timeIntervalSince1970 - created)
+              Text(String(format: "%.0f s", elapsed)).monospacedDigit().foregroundStyle(muted)
+            }
+          }
+          Text("·  \(steps.count) / \(plan.count)").monospacedDigit().foregroundStyle(muted)
+        }
+      }.font(.system(size: 13))
+      ForEach(0..<plan.count, id: \.self) { i in
+        let step = i < steps.count ? steps[i] : nil
+        let current = i == steps.count && task.active
+        let failed = i == steps.count && task.phase == "failed"
+        HStack(spacing: 9) {
+          if current && !task.paused {
+            ProgressView().controlSize(.small).frame(width: 18)
+          } else if failed {
+            Image(systemName: "exclamationmark.circle.fill")
+              .foregroundStyle(Color(red: 0.68, green: 0.22, blue: 0.10)).frame(width: 18)
+          } else {
+            Image(
+              systemName: step != nil
+                ? "checkmark.circle.fill" : current ? "pause.circle" : "circle"
+            )
+            .foregroundColor(step != nil || current ? teal : muted).frame(width: 18)
+          }
+          Text(names[i]).foregroundStyle(muted).frame(width: 51, alignment: .leading)
+          Text(step?.label ?? labels[i]).lineLimit(1).help(step?.label ?? labels[i])
+          Spacer(minLength: 0)
+          if let step {
+            Text(String(format: "%.2f s", step.elapsedMs / 1000)).monospacedDigit()
+              .foregroundStyle(muted)
+          }
+        }.font(.system(size: 13)).frame(height: 25)
+      }
+      if task.phase == "done", let url = steps.last?.url {
+        Button {
+          NSPasteboard.general.clearContents()
+          NSPasteboard.general.setString(url, forType: .string)
+          copied = true
+        } label: {
+          Label(
+            copied ? t("Copied", "已复制") : t("Copy link", "复制链接"),
+            systemImage: copied ? "checkmark" : "link"
+          )
+          .font(.system(size: 12, weight: .medium)).foregroundColor(teal)
+        }.buttonStyle(.plain).help(url)
+      } else if task.active {
+        Text(
+          engine.controlKeys
+            ? t("⌃⌥P  Pause / resume     ⌃⌥S  Stop", "⌃⌥P  暂停或继续     ⌃⌥S  停止")
+            : t("Use the panel controls. A shortcut is busy.", "快捷键被占用，请使用面板按钮。")
+        )
+        .font(.system(size: 11)).foregroundStyle(muted)
+      }
+    }.padding(.top, 16)
+  }
+  var footer: some View {
+    VStack(spacing: 10) {
+      Divider()
+      HStack(spacing: 6) {
+        Circle().fill(task.connected == true ? teal : muted.opacity(0.5)).frame(width: 6, height: 6)
+        Text(
+          task.connected == true
+            ? t("Chrome connected", "Chrome 已连接") : t("Chrome opens on run", "运行时打开 Chrome"))
+        Text("·")
+        Text(t("Read-only", "只读浏览"))
+        Spacer()
+        Text(engine.shortcut ? t("Show  ⌃⌥R", "唤醒  ⌃⌥R") : t("Use menu bar", "使用菜单栏"))
+      }.font(.system(size: 11, weight: .medium)).foregroundStyle(muted)
+    }
+  }
+}
+
+struct Pill: ButtonStyle {
+  var background: Color
+  var foreground: Color
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label.font(.system(size: 13, weight: .semibold)).foregroundColor(foreground)
+      .padding(.horizontal, 12).frame(height: 33).background(
+        background, in: RoundedRectangle(cornerRadius: 9)
+      )
+      .opacity(configuration.isPressed ? 0.65 : 1)
+  }
+}

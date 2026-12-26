@@ -1,0 +1,196 @@
+"""Build and install the alpha for this Mac. Nothing is published. Requires macOS 14+."""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import platform
+import plistlib
+import shlex
+import shutil
+import subprocess
+import sys
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from reflexlab.desktop import EXTENSION, HOME, HOST  # noqa: E402
+
+APP_ID = "lab.reflexlab.desktop"
+APP_NAME = "ReflexLab.app"
+COMPONENTS = ["__init__", "models", "metrics", "shopping", "desktop", "desktop_bridge"]
+
+
+def run(*args):
+    subprocess.run(list(map(str, args)), check=True)
+
+
+def build(app, python, browser):
+    resources = app / "Contents/Resources"
+    mac = app / "Contents/MacOS"
+    mac.mkdir(parents=True)
+    (resources / "reflexlab").mkdir(parents=True)
+    for name in COMPONENTS:
+        shutil.copyfile(
+            ROOT / "reflexlab" / (name + ".py"),
+            resources / "reflexlab" / (name + ".py"),
+        )
+    source = ROOT / "desktop"
+    shutil.copyfile(source / "dispatch.py", resources / "dispatch.py")
+    # Give new workers distinct URLs even when a local rebuild keeps the same version.
+    ext = resources / "extension"
+    ext.mkdir()
+    manifest = json.loads((source / "extension/manifest.json").read_text())
+    code = (source / "extension/worker.js").read_bytes()
+    name = "worker-" + hashlib.sha256(code).hexdigest()[:12] + ".js"
+    manifest["background"]["service_worker"] = name
+    (ext / name).write_bytes(code)
+    (ext / "manifest.json").write_text(json.dumps(manifest, indent=2))
+    (resources / "settings.json").write_text(
+        json.dumps({"browser": str(browser) if browser else None})
+    )
+    for mode in ("ui", "host", "mcp"):
+        handler = resources / ("reflexlab-" + mode)
+        handler.write_text(
+            "#!/bin/sh\nset -eu\n"
+            'here="$(cd "$(dirname "$0")" && pwd)"\n'
+            "exec "
+            + shlex.quote(str(python))
+            + ' -I -S -B "$here/dispatch.py" '
+            + mode
+            + ' "$@"\n'
+        )
+        handler.chmod(0o755)
+    info = dict(
+        CFBundleDisplayName="ReflexLab",
+        CFBundleIdentifier=APP_ID,
+        CFBundleExecutable="ReflexLab",
+        CFBundleIconFile="ReflexLab.icns",
+        CFBundlePackageType="APPL",
+        CFBundleName="ReflexLab",
+        CFBundleShortVersionString="0.3.0",
+        CFBundleVersion="1",
+        NSHighResolutionCapable=True,
+        LSMinimumSystemVersion="14.0",
+        LSUIElement=True,
+        LSMultipleInstancesProhibited=True,
+    )
+    (app / "Contents/Info.plist").write_bytes(plistlib.dumps(info))
+    icons = app.parent / "ReflexLab.iconset"
+    icons.mkdir()
+    run("xcrun", "swift", source / "icon.swift", icons)
+    run("iconutil", "-c", "icns", icons, "-o", resources / "ReflexLab.icns")
+    run(
+        "xcrun",
+        "swiftc",
+        "-swift-version",
+        "5",
+        "-target",
+        platform.machine() + "-apple-macos14.0",
+        "-parse-as-library",
+        *sorted((source / "mac").glob("*.swift")),
+        "-o",
+        mac / "ReflexLab",
+    )
+    run("codesign", "--force", "--sign", "-", app)
+    run("codesign", "--verify", "--strict", app)
+
+
+def install(args):
+    if sys.platform != "darwin" or int(platform.mac_ver()[0].split(".")[0]) < 14:
+        raise SystemExit("ReflexLab Desktop requires macOS 14+.")
+    python = Path(sys.executable).resolve()
+    if sys.version_info < (3, 11):
+        raise SystemExit("Run this with Python 3.11+.")
+    if args.chrome:
+        browser = None
+        profile = Path.home() / "Library/Application Support/Google/Chrome"
+    else:
+        browser = (
+            Path(args.browser).expanduser().resolve()
+            if args.browser
+            else HOME / "Runtimes/Google Chrome for Testing.app"
+        )
+        if browser.suffix == ".app":
+            browser = browser / "Contents/MacOS" / browser.stem
+        if not browser.is_file() or browser.name not in (
+            "Google Chrome for Testing",
+            "Chromium",
+        ):
+            raise SystemExit(
+                "Pass --browser '/path/to/Google Chrome for Testing.app' or --chrome. See docs/desktop.md."
+            )
+        profile = HOME / "Browser"
+    parent = Path.home() / "Applications"
+    parent.mkdir(exist_ok=True)
+    dest = parent / APP_NAME
+    if dest.is_symlink() or (
+        dest.exists()
+        and (
+            not args.replace
+            or plistlib.loads((dest / "Contents/Info.plist").read_bytes()).get(
+                "CFBundleIdentifier"
+            )
+            != APP_ID
+        )
+    ):
+        raise SystemExit(
+            "App already exists. Quit ReflexLab and its test browser, then use --replace for an upgrade."
+        )
+    manifest = profile / "NativeMessagingHosts" / (HOST + ".json")
+    resources = dest / "Contents/Resources"
+    descriptor = {
+        "name": HOST,
+        "type": "stdio",
+        "path": str(resources / "reflexlab-host"),
+        "description": "ReflexLab read-only shopping adapter",
+        "allowed_origins": ["chrome-extension://" + EXTENSION + "/"],
+    }
+    if manifest.is_symlink() or (
+        manifest.exists() and json.loads(manifest.read_text()) != descriptor
+    ):
+        raise SystemExit("A different native host is installed. No changes made.")
+    with tempfile.TemporaryDirectory(prefix=".reflexlab-", dir=parent) as staging:
+        stage = Path(staging) / APP_NAME
+        build(stage, python, browser)
+        profile.mkdir(exist_ok=True, parents=True, mode=0o700)
+        manifest.parent.mkdir(exist_ok=True, mode=0o700)
+        prior = stage.parent / "Previous.app"
+        if dest.exists():
+            dest.rename(prior)
+        try:
+            stage.rename(dest)
+            if not manifest.exists():
+                with manifest.open("x") as f:
+                    json.dump(descriptor, f, indent=2)
+        except BaseException:
+            if dest.exists() and not stage.exists():
+                dest.rename(stage)
+            if prior.exists():
+                prior.rename(dest)
+            raise
+    print("Installed", dest)
+    if args.chrome:
+        print("Load unpacked in Chrome:", resources / "extension")
+    print("MCP command:", resources / "reflexlab-mcp")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--browser", help="Path to Chrome for Testing or Chromium")
+    modes.add_argument(
+        "--chrome",
+        action="store_true",
+        help="Register host for manual extension loading in Google Chrome",
+    )
+    parser.add_argument(
+        "--replace",
+        action="store_true",
+        help="Upgrade this user's existing ReflexLab app",
+    )
+    os.umask(0o077)
+    install(parser.parse_args())

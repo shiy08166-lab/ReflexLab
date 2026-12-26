@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "ReflexLab Desktop",
+  "description": "Verify search results, filters and product pages in a dedicated shopping tab.",
+  "version": "0.3.0.1",
+  "version_name": "0.3.0 Alpha 1",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAyStfeBdTDggK0Rc/gQvD6sfVvm49jL/Qow6ZgO4laO57rUaLCUt4neOZ6yJOlxPssQdtNU21bMECWZMjHTCgkCzi1/4IkwK2Vb3xXiGu6bID0WYhGkYKLpbQIWgKH0Vp3Mdf2ovHaiwvZwrMvzI7SninEo+FLzFDCTFXtNUNY6McCTmHhAhAeFXzI++VcdD9oG0pvH2f7L9rIy0KkMx5d65BUG76sg8YtNXdIkASKOshFrnvNnOYGZPMc/MNkX2gGZNxv74bt3CMbQnc98oQosRkIm3TDOvOWp0AGf+KemovPadPQi1cE54fW7GYuNJ4GDBhf0OQtv8o4+GeZV6CYQIDAQAB",
+  "permissions": [
+    "nativeMessaging",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://www.apple.com/*",
+    "https://www.sanmin.com.tw/*"
+  ],
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "action": {
+    "default_title": "ReflexLab · reconnect to Desktop"
+  }
+}

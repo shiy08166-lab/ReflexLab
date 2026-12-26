@@ -11,6 +11,7 @@ results/
 outputs/
 logs/
 *.json
+!desktop/extension/manifest.json
 *.db*
 *.pem
 *.key

@@ -2,6 +2,10 @@
 
 Start with the virtual environment in the [quick start](../README.md). Run the commands below from the repository root. Reinstall after source edits or use `python -m pip install -e .` during development.
 
+## Desktop alpha
+
+For the macOS menu bar app, visible Chrome tasks and MCP setup, follow the [Desktop guide](desktop.md). The instructions below cover the benchmark CLI.
+
 ## Local mode
 
 Run `reflexlab bench` first. JSON reports go to a timestamped file in `reports/`. Pass a new path with `--out`. Existing files are never overwritten. Use `reflexlab bench --help` for supported flags.
