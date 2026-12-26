@@ -68,9 +68,39 @@ class ColdSummaryTests(unittest.TestCase):
             with self.subTest(change=change), self.assertRaises(ValueError):
                 summarize([*good[:2], good[2] | change])
 
+    def test_target_includes_page_time_and_excludes_launch(self):
+        rows = [example(c) for c in CLIENTS]
+        for row in rows:
+            row.update(
+                browser_ms="750",
+                search_operation_ms="2.125",
+                search_page_ms="175.875",
+                filter_operation_ms="178",
+                filter_page_ms="0.001",
+                total_ms="1146.001",
+            )
+        result = summarize(rows)["main"]["clients"]["swift"]["matched"]
+        self.assertEqual(result["page_per_step"]["p95_ms"], 175.875)
+        self.assertEqual(result["full_step"]["p95_ms"], 178.001)
+        self.assertEqual(result["full_step"]["at_most_178_ms"], 2)
+        self.assertEqual(result["full_step"]["n"], 3)
+
     def test_p95_nearest_rank(self):
         self.assertEqual(stats(range(1, 21))["p95_ms"], 19)
         self.assertEqual(stats([5, 1, 3])["p95_ms"], 5)
+
+    def test_adaptive_series(self):
+        path = DEFAULT.with_name("catalog-readiness.csv")
+        with path.open(encoding="utf-8", newline="") as f:
+            series = summarize(csv.DictReader(f))["primary"]
+        self.assertEqual(series["matched_groups"], 6)
+        for name, expected_mean in zip(CLIENTS, [1280.922, 1261.189, 5425.743]):
+            client = series["clients"][name]
+            self.assertEqual((client["attempts"], client["verified"]), (6, 6))
+            full = client["matched"]["full_step"]
+            self.assertEqual(full["n"], 18)
+            self.assertEqual(full["at_most_178_ms"], 0)
+            self.assertAlmostEqual(full["mean_ms"], expected_mean, delta=0.002)
 
     def test_published_series(self):
         with DEFAULT.open(encoding="utf-8", newline="") as f:

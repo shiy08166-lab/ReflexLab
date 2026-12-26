@@ -28,6 +28,16 @@ The tool fills in a real search field and presses Enter, selects a facet and cli
 
 All routes recheck the element before acting. The browser driver receives a starting URL and visible labels. There are no store-specific selectors, route tables or product URLs in the locator. Reports include step times, lookup attempts, selected routes and outcomes. They exclude page dumps, accessibility trees, cookies and screenshots.
 
+## Adaptive waits
+
+Add `--adaptive` to a catalog command to try the experimental path. Both the CLI and [prepared Desktop worker](desktop.md#named-catalog-results) keep the original behavior by default.
+
+- While a page is changing, a temporary `MutationObserver` watches added or removed nodes, text and selected attributes. It batches wakeups on an animation frame. Navigation, DOM readiness and bounded timers also wake the worker. Each wakeup runs the usual checks again.
+- During HTML parsing the worker can proceed when the next control is unambiguous, visible, enabled and unobstructed. A busy container blocks this shortcut. The URL, query and any required wildcard echo must still match. The actual interaction uses the normal DOM, AX and Vision lookup and browser actionability checks.
+- Before selecting the filter, the worker can request one matching public item in parallel with the next action. It must find a unique link in the current results. Only simple same-origin HTTPS content paths qualify. Query strings, fragments, credentials, redirects and links with inline click handlers are excluded. The extra GET omits cookies and referrer and has a four-second timeout. It can consume bandwidth and may finish after a pause or cancellation. Use this option only on trusted public catalogs.
+
+The worker checks the filter again before clicking. It locates the requested item afresh on the filtered page, clicks it and verifies the heading. The preview never supplies a destination or a substitute response. `lookup.readiness` records wake counts, early checks and the prefetch decision. A request alone cannot establish that the browser used cached data.
+
 ## Repeat the comparison tasks
 
 The following structured commands supply the other two goals from the [original paired trials](benchmark.md#generic-catalog-comparison). Their results depend on live catalogs and may change. The CLI measures its own verification times. The comparison used a separate observer for both tools.
@@ -51,4 +61,4 @@ After installing the dependencies above, run this check on a Mac.
 python scripts/smoke_catalog.py
 ~~~
 
-The test intercepts all requests locally. It checks that a hidden field cannot confirm a wildcard and that a changed form or submit override blocks the search. Its search field has a DOM label, the facet has an accessible name and the last link contains a picture of text drawn on a canvas. A pass requires all three routes and the expected detail heading. The same check sends a natural-language goal through the MCP request handler and reads the desktop receipt from temporary storage. It leaves the installed app and user history untouched. The fixture is separate from the live comparison.
+The test intercepts all requests locally. It checks that a hidden field cannot confirm a wildcard and that a changed form or submit override blocks the search. Its search field has a DOM label, the facet has an accessible name and the last link contains a picture of text drawn on a canvas. A pass requires all three routes and the expected detail heading. The same check sends a natural-language goal through the MCP request handler and reads the desktop receipt from temporary storage. It leaves the installed app and user history untouched. The adaptive fixture holds the HTML parser open, covers a facet, changes a link and delays a speculative response until the filter request arrives. It checks that the preview omits cookies and referrer, and that the filtered link wins even if it changes. The fixture is separate from the live comparison.

@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1050" height="687" viewBox="0 0 1050 687" role="img" aria-labelledby="title description">
+  <title id="title">How long does a complete step take?</title>
+  <desc id="description">One step includes the action and the wait for visible page evidence. ReflexLab · SwiftUI completed 6/6 cold starts and averaged 1,281 ms per step. ReflexLab · Codex MCP completed 6/6 cold starts and averaged 1,261 ms per step. Skydive completed 6/6 cold starts and averaged 5,426 ms per step.</desc>
+  <g font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif" style="font-variant-numeric:tabular-nums">
+  <rect x="0" y="0" width="1050" height="687" rx="18" fill="#F6FAFA"/>
+  <rect x="36" y="32" width="38" height="38" rx="10" fill="#132D39"/>
+  <path d="M42 56 51 43l10 6 7-5 2 2-9 13-10-6-7 5Z" fill="#83F8D0"/>
+  <text x="87" y="58" text-anchor="start" font-size="17" font-weight="800" fill="#132D39" letter-spacing="2">REFLEXLAB</text>
+  <text x="1012" y="58" text-anchor="end" font-size="16" font-weight="700" fill="#496372" letter-spacing="1.5">BROWSER   /   ADAPTIVE WAITS</text>
+  <text x="36" y="122" text-anchor="start" font-size="37" font-weight="740" fill="#132D39" >How long does a complete step take?</text>
+  <text x="37" y="159" text-anchor="start" font-size="20" font-weight="480" fill="#496372" >Each fresh browser ran the same search, filter and open sequence. The target is 178 ms per step.</text>
+  <text x="37" y="213" text-anchor="start" font-size="15" font-weight="760" fill="#496372" letter-spacing="1">MEAN STEP TIME</text>
+  <rect x="301" y="199" width="13" height="13" rx="3" fill="#654AA7"/>
+  <text x="322" y="212" text-anchor="start" font-size="17" font-weight="550" fill="#496372" >Action</text>
+  <rect x="480" y="199" width="13" height="13" rx="3" fill="#068773"/>
+  <text x="501" y="212" text-anchor="start" font-size="17" font-weight="550" fill="#496372" >Page wait</text>
+  <path d="M665 197 L665 216" stroke="#AB4A19" stroke-width="1.4"/>
+  <text x="675" y="212" text-anchor="start" font-size="17" font-weight="640" fill="#9D4214" >178 ms</text>
+  <text x="894" y="213" text-anchor="end" font-size="14" font-weight="720" fill="#496372" >MEAN</text>
+  <text x="1013" y="213" text-anchor="end" font-size="14" font-weight="720" fill="#496372" >P95</text>
+  <path d="M36 233 L1014 233" stroke="#C8D8DB" stroke-width="1.4"/>
+  <text x="38" y="277" text-anchor="start" font-size="20" font-weight="670" fill="#132D39" >ReflexLab · SwiftUI</text>
+  <rect x="301" y="258" width="448" height="21" rx="0" fill="#E4ECEF"/>
+  <rect x="301" y="258" width="7.422" height="21" rx="0" fill="#654AA7"/>
+  <rect x="308.422" y="258" width="96.915" height="21" rx="0" fill="#068773"/>
+  <text x="894" y="277" text-anchor="end" font-size="20" font-weight="720" fill="#132D39" >1,281 ms</text>
+  <text x="1013" y="277" text-anchor="end" font-size="18" font-weight="620" fill="#496372" >6,135 ms</text>
+  <text x="38" y="336" text-anchor="start" font-size="20" font-weight="670" fill="#132D39" >ReflexLab · Codex MCP</text>
+  <rect x="301" y="317" width="448" height="21" rx="0" fill="#E4ECEF"/>
+  <rect x="301" y="317" width="7.929" height="21" rx="0" fill="#654AA7"/>
+  <rect x="308.929" y="317" width="94.8" height="21" rx="0" fill="#068773"/>
+  <text x="894" y="336" text-anchor="end" font-size="20" font-weight="720" fill="#132D39" >1,261 ms</text>
+  <text x="1013" y="336" text-anchor="end" font-size="18" font-weight="620" fill="#496372" >5,766 ms</text>
+  <text x="38" y="395" text-anchor="start" font-size="20" font-weight="670" fill="#132D39" >Skydive</text>
+  <rect x="301" y="376" width="448" height="21" rx="0" fill="#E4ECEF"/>
+  <rect x="301" y="376" width="383.487" height="21" rx="0" fill="#654AA7"/>
+  <rect x="684.487" y="376" width="58.464" height="21" rx="0" fill="#068773"/>
+  <text x="894" y="395" text-anchor="end" font-size="20" font-weight="720" fill="#132D39" >5,426 ms</text>
+  <text x="1013" y="395" text-anchor="end" font-size="18" font-weight="620" fill="#496372" >22,891 ms</text>
+  <path d="M315.5 245 V409" stroke="#AB4A19" stroke-width="2.4" stroke-dasharray="5 3"/>
+  <path d="M36 425 L1014 425" stroke="#C8D8DB" stroke-width="1.4"/>
+  <text x="37" y="462" text-anchor="start" font-size="14" font-weight="740" fill="#496372" >CLIENT</text>
+  <text x="412" y="462" text-anchor="end" font-size="14" font-weight="760" fill="#496372" >AVG ACTION</text>
+  <text x="566" y="462" text-anchor="end" font-size="14" font-weight="760" fill="#496372" >AVG PAGE</text>
+  <text x="698" y="462" text-anchor="end" font-size="14" font-weight="760" fill="#496372" >≤ 178 MS</text>
+  <text x="865" y="462" text-anchor="end" font-size="14" font-weight="760" fill="#496372" >AVG TASK</text>
+  <text x="1010" y="462" text-anchor="end" font-size="14" font-weight="760" fill="#496372" >VERIFIED</text>
+  <text x="37" y="500" text-anchor="start" font-size="18" font-weight="660" fill="#132D39" >ReflexLab · SwiftUI</text>
+  <text x="412" y="500" text-anchor="end" font-size="18" font-weight="550" fill="#132D39" >91 ms</text>
+  <text x="566" y="500" text-anchor="end" font-size="18" font-weight="550" fill="#132D39" >1,190 ms</text>
+  <text x="698" y="500" text-anchor="end" font-size="18" font-weight="620" fill="#132D39" >0 / 18</text>
+  <text x="865" y="500" text-anchor="end" font-size="18" font-weight="650" fill="#132D39" >8.71 s</text>
+  <text x="1010" y="500" text-anchor="end" font-size="18" font-weight="675" fill="#027464" >6 / 6</text>
+  <text x="37" y="539" text-anchor="start" font-size="18" font-weight="660" fill="#132D39" >ReflexLab · Codex MCP</text>
+  <text x="412" y="539" text-anchor="end" font-size="18" font-weight="550" fill="#132D39" >97 ms</text>
+  <text x="566" y="539" text-anchor="end" font-size="18" font-weight="550" fill="#132D39" >1,164 ms</text>
+  <text x="698" y="539" text-anchor="end" font-size="18" font-weight="620" fill="#132D39" >0 / 18</text>
+  <text x="865" y="539" text-anchor="end" font-size="18" font-weight="650" fill="#132D39" >7.55 s</text>
+  <text x="1010" y="539" text-anchor="end" font-size="18" font-weight="675" fill="#027464" >6 / 6</text>
+  <text x="37" y="578" text-anchor="start" font-size="18" font-weight="660" fill="#132D39" >Skydive</text>
+  <text x="412" y="578" text-anchor="end" font-size="18" font-weight="550" fill="#132D39" >4,708 ms</text>
+  <text x="566" y="578" text-anchor="end" font-size="18" font-weight="550" fill="#132D39" >718 ms</text>
+  <text x="698" y="578" text-anchor="end" font-size="18" font-weight="620" fill="#132D39" >0 / 18</text>
+  <text x="865" y="578" text-anchor="end" font-size="18" font-weight="650" fill="#132D39" >20.17 s</text>
+  <text x="1010" y="578" text-anchor="end" font-size="18" font-weight="675" fill="#027464" >6 / 6</text>
+  <path d="M36 600 L1014 600" stroke="#C8D8DB" stroke-width="1.4"/>
+  <text x="37" y="632" text-anchor="start" font-size="17" font-weight="520" fill="#496372" >Timings cover 6 matched groups on three sites. Task totals also include launch, landing and handoff.</text>
+  <text x="37" y="660" text-anchor="start" font-size="17" font-weight="520" fill="#496372" >All 18 starts count toward completion. One Skydive pause is included. P95 is the slowest observed step.</text>
+  </g>
+</svg>
