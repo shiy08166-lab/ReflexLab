@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1050" height="724" viewBox="0 0 1050 724" role="img" aria-labelledby="title description">
+  <title id="title">A generic locator on three new sites</title>
+  <desc id="description">ReflexLab verified 4 of 6 tasks. Skydive verified 4 of 6 tasks. In 4 pairs verified by both, mean completion times were 3.06 s for ReflexLab and 11.00 s for Skydive.</desc>
+  <g font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif" style="font-variant-numeric:tabular-nums">
+  <rect x="0" y="0" width="1050" height="724" rx="18" fill="#F6FAFA"/>
+  <rect x="36" y="32" width="38" height="38" rx="10" fill="#132D39"/>
+  <path d="M42 56 51 43l10 6 7-5 2 2-9 13-10-6-7 5Z" fill="#83F8D0"/>
+  <text x="87" y="58" text-anchor="start" font-size="17" font-weight="800" fill="#132D39" letter-spacing="2">REFLEXLAB</text>
+  <text x="1012" y="58" text-anchor="end" font-size="16" font-weight="700" fill="#496372" letter-spacing="1.5">INITIAL TEST   /   03 CATALOGS</text>
+  <text x="36" y="122" text-anchor="start" font-size="37" font-weight="740" fill="#132D39" >A generic locator on three new sites</text>
+  <text x="37" y="159" text-anchor="start" font-size="20" font-weight="480" fill="#496372" >Same search, filter and detail check for both tools. The second pass reversed the order.</text>
+  <rect x="38" y="186" width="477" height="91" rx="13" fill="#E6F4F0"/>
+  <text x="60" y="221" text-anchor="start" font-size="23" font-weight="740" fill="#027464" >ReflexLab</text>
+  <text x="492" y="223" text-anchor="end" font-size="28" font-weight="750" fill="#027464" >3.06 s</text>
+  <text x="60" y="254" text-anchor="start" font-size="18" font-weight="570" fill="#132D39" >4 / 6 verified</text>
+  <text x="492" y="254" text-anchor="end" font-size="17" font-weight="470" fill="#496372" >Mean of 4 matched runs</text>
+  <rect x="538" y="186" width="477" height="91" rx="13" fill="#ECEAF7"/>
+  <text x="560" y="221" text-anchor="start" font-size="23" font-weight="740" fill="#6853AE" >Skydive</text>
+  <text x="992" y="223" text-anchor="end" font-size="28" font-weight="750" fill="#6853AE" >11.00 s</text>
+  <text x="560" y="254" text-anchor="start" font-size="18" font-weight="570" fill="#132D39" >4 / 6 verified</text>
+  <text x="992" y="254" text-anchor="end" font-size="17" font-weight="470" fill="#496372" >Mean of 4 matched runs</text>
+  <text x="38" y="324" text-anchor="start" font-size="15" font-weight="750" fill="#496372" letter-spacing="1">SITE</text>
+  <text x="213" y="324" text-anchor="start" font-size="15" font-weight="750" fill="#496372" letter-spacing="1">TOOL</text>
+  <text x="368" y="324" text-anchor="start" font-size="15" font-weight="750" fill="#496372" letter-spacing="1">PASS 1</text>
+  <text x="646" y="324" text-anchor="start" font-size="15" font-weight="750" fill="#496372" letter-spacing="1">PASS 2</text>
+  <text x="930" y="324" text-anchor="start" font-size="15" font-weight="750" fill="#496372" letter-spacing="1">PASSED</text>
+  <path d="M36 338 L1014 338" stroke="#C8D8DB" stroke-width="1.4"/>
+  <text x="38" y="384" text-anchor="start" font-size="22" font-weight="710" fill="#132D39" >Adafruit</text>
+  <text x="38" y="411" text-anchor="start" font-size="17" font-weight="490" fill="#496372" >Keyboards</text>
+  <text x="213" y="374" text-anchor="start" font-size="19" font-weight="675" fill="#027464" >ReflexLab</text>
+  <text x="989" y="374" text-anchor="end" font-size="19" font-weight="610" fill="#132D39" >2 / 2</text>
+  <rect x="368" y="359" width="153" height="16" rx="5" fill="#E3EBEE"/>
+  <rect x="368" y="359" width="16.94" height="16" rx="5" fill="#027464"/>
+  <text x="610" y="374" text-anchor="end" font-size="19" font-weight="660" fill="#132D39" >1.66 s</text>
+  <rect x="646" y="359" width="153" height="16" rx="5" fill="#E3EBEE"/>
+  <rect x="646" y="359" width="16.09" height="16" rx="5" fill="#027464"/>
+  <text x="888" y="374" text-anchor="end" font-size="19" font-weight="660" fill="#132D39" >1.58 s</text>
+  <text x="213" y="413" text-anchor="start" font-size="19" font-weight="675" fill="#6853AE" >Skydive</text>
+  <text x="989" y="413" text-anchor="end" font-size="19" font-weight="610" fill="#132D39" >2 / 2</text>
+  <rect x="368" y="398" width="153" height="16" rx="5" fill="#E3EBEE"/>
+  <rect x="368" y="398" width="115.88" height="16" rx="5" fill="#6853AE"/>
+  <text x="610" y="413" text-anchor="end" font-size="19" font-weight="660" fill="#132D39" >11.36 s</text>
+  <rect x="646" y="398" width="153" height="16" rx="5" fill="#E3EBEE"/>
+  <rect x="646" y="398" width="81.02" height="16" rx="5" fill="#6853AE"/>
+  <text x="888" y="413" text-anchor="end" font-size="19" font-weight="660" fill="#132D39" >7.94 s</text>
+  <path d="M36 440 L1014 440" stroke="#C8D8DB" stroke-width="1.4"/>
+  <text x="38" y="487" text-anchor="start" font-size="22" font-weight="710" fill="#132D39" >Gutenberg</text>
+  <text x="38" y="514" text-anchor="start" font-size="17" font-weight="490" fill="#496372" >Authors</text>
+  <text x="213" y="477" text-anchor="start" font-size="19" font-weight="675" fill="#027464" >ReflexLab</text>
+  <text x="989" y="477" text-anchor="end" font-size="19" font-weight="610" fill="#132D39" >2 / 2</text>
+  <rect x="368" y="462" width="153" height="16" rx="5" fill="#E3EBEE"/>
+  <rect x="368" y="462" width="19.58" height="16" rx="5" fill="#027464"/>
+  <text x="610" y="477" text-anchor="end" font-size="19" font-weight="660" fill="#132D39" >1.92 s</text>
+  <rect x="646" y="462" width="153" height="16" rx="5" fill="#E3EBEE"/>
+  <rect x="646" y="462" width="72.32" height="16" rx="5" fill="#027464"/>
+  <text x="888" y="477" text-anchor="end" font-size="19" font-weight="660" fill="#132D39" >7.09 s</text>
+  <text x="213" y="516" text-anchor="start" font-size="19" font-weight="675" fill="#6853AE" >Skydive</text>
+  <text x="989" y="516" text-anchor="end" font-size="19" font-weight="610" fill="#132D39" >2 / 2</text>
+  <rect x="368" y="501" width="153" height="16" rx="5" fill="#E3EBEE"/>
+  <rect x="368" y="501" width="144.5" height="16" rx="5" fill="#6853AE"/>
+  <text x="610" y="516" text-anchor="end" font-size="19" font-weight="660" fill="#132D39" >14.17 s</text>
+  <rect x="646" y="501" width="153" height="16" rx="5" fill="#E3EBEE"/>
+  <rect x="646" y="501" width="107.36" height="16" rx="5" fill="#6853AE"/>
+  <text x="888" y="516" text-anchor="end" font-size="19" font-weight="660" fill="#132D39" >10.53 s</text>
+  <path d="M36 543 L1014 543" stroke="#C8D8DB" stroke-width="1.4"/>
+  <text x="38" y="590" text-anchor="start" font-size="22" font-weight="710" fill="#132D39" >Arduino</text>
+  <text x="38" y="617" text-anchor="start" font-size="17" font-weight="490" fill="#496372" >Boards</text>
+  <text x="213" y="580" text-anchor="start" font-size="19" font-weight="675" fill="#027464" >ReflexLab</text>
+  <text x="989" y="580" text-anchor="end" font-size="19" font-weight="610" fill="#132D39" >0 / 2</text>
+  <rect x="368" y="567" width="12" height="12" rx="3" fill="#B25A2D"/>
+  <text x="392" y="580" text-anchor="start" font-size="18" font-weight="570" fill="#974421" >Not verified</text>
+  <rect x="646" y="567" width="12" height="12" rx="3" fill="#B25A2D"/>
+  <text x="670" y="580" text-anchor="start" font-size="18" font-weight="570" fill="#974421" >Not verified</text>
+  <text x="213" y="619" text-anchor="start" font-size="19" font-weight="675" fill="#6853AE" >Skydive</text>
+  <text x="989" y="619" text-anchor="end" font-size="19" font-weight="610" fill="#132D39" >0 / 2</text>
+  <rect x="368" y="606" width="12" height="12" rx="3" fill="#B25A2D"/>
+  <text x="392" y="619" text-anchor="start" font-size="18" font-weight="570" fill="#974421" >Not verified</text>
+  <rect x="646" y="606" width="12" height="12" rx="3" fill="#B25A2D"/>
+  <text x="670" y="619" text-anchor="start" font-size="18" font-weight="570" fill="#974421" >Not verified</text>
+  <path d="M36 646 L1014 646" stroke="#C8D8DB" stroke-width="1.4"/>
+  <text x="38" y="680" text-anchor="start" font-size="17" font-weight="490" fill="#496372" >Only pairs completed by both tools count toward the means. All submitted tasks count toward success.</text>
+  <text x="38" y="704" text-anchor="start" font-size="17" font-weight="490" fill="#496372" >Bars share a 0–15 s scale. Lower times are faster. These results cover three public catalogs on one Mac.</text>
+  </g>
+</svg>

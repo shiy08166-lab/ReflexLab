@@ -22,6 +22,96 @@ The four synthetic tasks each contain three stages with six choices. The test st
 - Browser time starts after setup. The bookstore starts planning and preparation at the first step. Consecutive verification timestamps count overlap once. Use `including_warmup_ms` to charge the optional HEAD request to the first step. Other page loads can overlap. Do not add all navigation durations together.
 - P95 is the observation at rank ceil(0.95 × n) after sorting. With 12 or fewer steps it equals the maximum. One run is a diagnostic, not evidence of stable tail performance.
 
+## Generic catalog comparison
+
+We tested the [generic locator](catalog.md) on three public sites without dedicated adapters. Each pair used the same search text, filter and named result. Each tool ran twice per site, once first and once second. Pass one visited Arduino, Adafruit and Project Gutenberg in that order. Pass two reversed both site and tool order.
+
+| Site | Search | Filter | Required result |
+| --- | --- | --- | --- |
+| Arduino Official Store | `uno` | Board | Arduino Uno Rev3 |
+| Adafruit | `keyboard` | Mechanical Keyboards | Anodized Aluminum Metal Keyboard Plate for 60% / GH60 Cases |
+| Project Gutenberg | `austen` | Authors | Austen, Jane, with the heading “Books by Austen, Jane” |
+
+### What counted as a completed task
+
+A separate observer required three events in order on the same origin. It had to see a rendered search page with the submitted query, a filtered URL with the intended result link, then the correct detail URL with the visible heading. The observer knew the expected routes. The locator received only the starting page and labels. Seeing a product URL alone earned no credit.
+
+Each trial used a fresh Chrome for Testing 161.0.8219.4 profile on the same Mac, with a 1390 × 776 viewport and US English locale. The websites were live. The start page was ready before timing began. ReflexLab ran a structured goal through the Python browser driver. Skydive received a natural-language request through its Mac interface. Timing began at driver invocation or Return and ended at the first verified heading. Browser startup, initial page load, preparing the instruction and final narration were excluded. The observer sampled about every 43 ms plus browser overhead, with a 120 s deadline. A tool could stop sooner.
+
+### Original paired observations
+
+![The original check verified four of six tasks per tool. Both Arduino passes lacked complete evidence.](images/generic-catalogs.svg)
+
+| Site | Pass | First tool | ReflexLab | Skydive |
+| --- | ---: | --- | ---: | ---: |
+| Arduino | 1 | ReflexLab | Unverified | Unverified |
+| Adafruit | 1 | Skydive | 1.661 s | 11.361 s |
+| Project Gutenberg | 1 | ReflexLab | 1.920 s | 14.167 s |
+| Project Gutenberg | 2 | Skydive | 7.090 s | 10.525 s |
+| Adafruit | 2 | ReflexLab | 1.578 s | 7.943 s |
+| Arduino | 2 | Skydive | Unverified | Unverified |
+
+| Measure | ReflexLab | Skydive |
+| --- | ---: | ---: |
+| Verified tasks among all submissions | 4/6 (66.7%) | 4/6 (66.7%) |
+| Mean elapsed time across the four mutually verified pairs | 3.062 s | 10.999 s |
+| Task P95 across the same four pairs | 7.090 s | 14.167 s |
+| Mean step time across 12 verified steps per tool | 1.021 s | 3.666 s |
+| Step P95 across those 12 steps | 5.891 s | 8.287 s |
+
+Step times are differences between consecutive observations, including page waits. Each P95 here equals the largest observation. One Gutenberg detail page accounted for 5.89 s of the 7.09 s ReflexLab run. Four matched completions give little information about tail performance or general computer use. The two input formats also require different amounts of interpretation.
+
+Across all attempts, ReflexLab selected 12 controls by DOM text and two by Chromium accessibility name. These counts include the two Arduino search fields. Both accessibility matches located Adafruit's search field. No original run used vision. A separate forced OCR check on the public Gutenberg page found “Austen, Jane” and verified the author heading. Recognition and hit testing took 0.93 s in that single check. The offline fixture also exercised all three routes.
+
+### Arduino and the query check
+
+The original locator and observer required the exact query value. ReflexLab found the search field twice and stopped after about 38 s each time without confirming search. Skydive reached the correct product URL at 10.48 s and 11.68 s. The observer lacked evidence for the preceding search and filter in both attempts and waited until the 120 s deadline. These deadlines are excluded from completion times. The observations cannot establish which controls Skydive used.
+
+A later search diagnostic showed the site appending a wildcard (`uno*`) to the URL while its visible field still read `uno`. The original reports do not retain every URL, so this is a plausible explanation for missed observations. The revised locator accepts one trailing wildcard only when a visible search input still contains the exact submitted text. The target link, filter and heading checks remain in place.
+
+### Retest on all three sites
+
+We repeated all 12 submissions with the revised query check. The Arduino pairs ran first. We then repeated Adafruit and Project Gutenberg with the same code and observer. The two blocks had identical source hashes, timing boundaries and browser settings. Each tool went first once per site. The order below is chronological. These sites had already been observed during the initial experiment.
+
+| Site | Pass | First tool | ReflexLab | Skydive |
+| --- | ---: | --- | ---: | ---: |
+| Arduino | 1 | ReflexLab | 4.203 s | 12.621 s |
+| Arduino | 2 | Skydive | 3.908 s | 10.895 s |
+| Adafruit | 1 | Skydive | 1.673 s | 8.500 s |
+| Project Gutenberg | 1 | ReflexLab | 2.736 s | 10.555 s |
+| Project Gutenberg | 2 | Skydive | 1.893 s | 8.680 s |
+| Adafruit | 2 | ReflexLab | 1.524 s | 8.583 s |
+
+| Measure | ReflexLab | Skydive |
+| --- | ---: | ---: |
+| Tasks with all three steps verified | 6/6 | 6/6 |
+| Mean elapsed time per task | 2.656 s | 9.972 s |
+| Task P95 | 4.203 s | 12.621 s |
+| Mean step time across 18 steps per tool | 0.885 s | 3.324 s |
+| Step P95 | 2.096 s | 9.452 s |
+| Mean time to search results | 0.882 s | 5.410 s |
+| Mean time from search to verified filter | 0.743 s | 2.799 s |
+| Mean time from filter to detail heading | 1.031 s | 1.763 s |
+
+ReflexLab used DOM text 16 times and the browser accessibility tree twice. Neither pass needed OCR. All four Arduino submissions provided the original search text in a visible field alongside the wildcard in both the search and filter URLs. Both tools also reached the required filtered result and heading.
+
+The mean elapsed time was 73.4% lower for ReflexLab on these six pairs. Most of the difference arose before the first verified search result. Each P95 still equals the largest observation. The small sample, prior exposure to these pages, live network and different input formats limit generalization. The trials do not isolate the cost of reasoning, measure arbitrary desktop automation or establish a 178 ms step time.
+
+The [locator guide](catalog.md) includes all three commands. The initial run used source revision `005491d` and the retest used `0f7ec58`. The retest also rechecked the search form before submission and simplified selection when only one exact candidate remained. All published tables use rounded seconds. Means and percentiles use the original millisecond samples.
+
+## Desktop shopping comparison
+
+This earlier experiment used the [Desktop alpha](desktop.md) and its store-specific Chrome extension. Each run started from a neutral page with a single link to the store search. Skydive used the visible link and page controls. ReflexLab opened the same search URL in the extension's own tab. Observations began on Run or Return and ended when the selected link and visible detail heading matched. App startup, preparing the instruction and any final narration were excluded.
+
+| Site and target | Pass | First tool | ReflexLab | Skydive |
+| --- | ---: | --- | ---: | ---: |
+| Apple US, second iPad accessory | 1 | Skydive | 5.68 s | 8.97 s |
+| Apple US, second iPad accessory | 2 | ReflexLab | 1.40 s | 5.99 s |
+| Sanmin, second Traditional Chinese Python book | 1 | ReflexLab | 16.54 s | 16.24 s |
+| Sanmin, second Traditional Chinese Python book | 2 | Skydive | 12.14 s | 15.02 s |
+
+Both systems verified the same iPad keyboard and *Head First Python*. Each pair shared one browser profile. The second system could benefit from the first system's cache. The second pass reversed the order on a new profile. Each tool verified four tasks. One unpaired ReflexLab preflight, three unsubmitted Skydive composer setups, two development timeouts on Sanmin and separate control checks were outside these four pairs. The small sample and website variability limit comparisons beyond these tasks.
+
 ## Blue-square reaction test
 
 **The 24.2× ratio applies only to this blue-square reaction test.** It
