@@ -1,4 +1,4 @@
-"""Build the README comparison from the four published CSVs with Python 3.11+."""
+"""Build the README comparison from the published CSVs with Python 3.11+."""
 
 import csv
 from html import escape
@@ -9,7 +9,8 @@ from scripts import summarize_cold, summarize_drag
 DOCS = Path(__file__).resolve().parents[1] / "docs"
 CHART = DOCS / "images/benchmark-results.svg"
 DATASETS = (
-    ("Finder → TextEdit", "desktop-drag-rematch", "Three ordered drops"),
+    ("Drag · Ordered paths", "desktop-drag-ordered", "Corrections allowed"),
+    ("Drag · Strict placement", "desktop-drag-rematch", "Stop on first error"),
     ("Cold browser · Native pointer", "catalog-pointer", "Visible clicks"),
     ("Cold browser · Adaptive waits", "catalog-readiness", "Early page checks"),
     ("Cold browser · Standard input", "cold-catalog", "Default page waits"),
@@ -20,7 +21,7 @@ LABELS = ("Tasks completed", "Mean full step", "P95 full step", "Mean task")
 
 def sections():
     for name, stem, note in DATASETS:
-        drag = stem == "desktop-drag-rematch"
+        drag = stem.startswith("desktop-drag-")
         with (DOCS / f"data/{stem}.csv").open(encoding="utf-8", newline="") as f:
             rows = csv.DictReader(f)
             if drag:
@@ -150,7 +151,7 @@ def render():
     text(
         32,
         bottom + 72,
-        "Drag times cover each client’s finishes. Browser times use matched tasks only. A dash means no data.",
+        "Times use matched groups. Where none matched, individual finishes appear without a ranking.",
         18,
         400,
         muted,

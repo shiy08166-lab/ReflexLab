@@ -24,6 +24,8 @@ The four synthetic tasks each contain three stages with six choices. The test st
 
 ## Finder to TextEdit
 
+See the [ordered-path comparison](ordered-drag.md) for nine new trials allowing corrections. Below are the earlier tests with exact placement and immediate stops.
+
 ### Drag comparison after the fix
 
 We repeated all nine first attempts on the merged revision `65b99cf` with the [original instructions and timing rules](#nine-first-attempts). The three clients received identical Chinese instructions within each group. The order of clients, order of files, window sizes, observer and 75-second limit stayed the same. Each attempt used new samples. All figures below are in milliseconds.
