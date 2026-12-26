@@ -4,7 +4,49 @@ Where does a computer agent spend its time? ReflexLab measures the path from an 
 
 This is a small experiment with DeepSeek Flash, a decision model and Freefall. The research question is whether inexpensive components can support responsive computer use. **178 ms is a project target.** We have no cost study or OSWorld score.
 
-[First run](#first-run) · [Desktop setup](docs/desktop.md) · [Browser comparisons](#browser-comparisons) · [Benchmark protocol](docs/benchmark.md)
+[First run](#first-run) · [Desktop setup](docs/desktop.md) · [Benchmark results](#benchmark-results) · [Browser comparisons](#browser-comparisons) · [Benchmark protocol](docs/benchmark.md)
+
+## Benchmark results
+
+![Completion and latency on macOS. Both ReflexLab clients finished all three drag tasks. Skydive finished none. All three clients finished every native pointer and adaptive browser task.](docs/images/benchmark-results.svg)
+
+All attempts count toward completion. For browser timings, each group covers the same site and round, and all three clients must finish. For the drag test, only the two ReflexLab clients finished, so their times are shown without a speed ranking. **A dash means no completed sample.**
+
+<details>
+<summary>Read the results as text and check the timing rules</summary>
+
+<!-- benchmark-table:start -->
+
+| Experiment | Metric | SwiftUI | Codex MCP | Skydive |
+| --- | --- | ---: | ---: | ---: |
+| Finder → TextEdit | Tasks completed | 3 / 3 | 3 / 3 | 0 / 3 |
+| Finder → TextEdit | Mean full step | 1,638 ms | 1,654 ms | — |
+| Finder → TextEdit | P95 full step | 1,741 ms | 1,693 ms | — |
+| Finder → TextEdit | Mean task | 4.91 s | 4.96 s | — |
+| Cold browser · Native pointer | Tasks completed | 6 / 6 | 6 / 6 | 6 / 6 |
+| Cold browser · Native pointer | Mean full step | 1,470 ms | 1,405 ms | 4,880 ms |
+| Cold browser · Native pointer | P95 full step | 3,142 ms | 2,278 ms | 16,665 ms |
+| Cold browser · Native pointer | Mean task | 9.60 s | 9.34 s | 20.39 s |
+| Cold browser · Adaptive waits | Tasks completed | 6 / 6 | 6 / 6 | 6 / 6 |
+| Cold browser · Adaptive waits | Mean full step | 1,281 ms | 1,261 ms | 5,426 ms |
+| Cold browser · Adaptive waits | P95 full step | 6,135 ms | 5,766 ms | 22,891 ms |
+| Cold browser · Adaptive waits | Mean task | 8.71 s | 7.55 s | 20.17 s |
+| Cold browser · Standard input | Tasks completed | 5 / 6 | 6 / 6 | 5 / 6 |
+| Cold browser · Standard input | Mean full step | 873 ms | 878 ms | 6,464 ms |
+| Cold browser · Standard input | P95 full step | 1,677 ms | 2,246 ms | 25,117 ms |
+| Cold browser · Standard input | Mean task | 5.76 s | 6.86 s | 23.72 s |
+
+<!-- benchmark-table:end -->
+
+A full step ends at observable evidence, including the wait for a page change or an inserted path. Cold browser task totals also include launching the browser and loading the first page. Drag tasks start with prepared windows. Codex MCP timing starts at tool invocation and excludes model deliberation. P95 is the largest step in each of these small samples.
+
+The browser rows come from three earlier experiments. Compare clients within a row. The site conditions and matched groups can differ across runs.
+
+[Drag tasks](docs/benchmark.md#drag-comparison-after-the-fix) · [Native pointer](docs/benchmark.md#native-pointer-comparison) · [Adaptive waits](docs/benchmark.md#adaptive-catalog-waits) · [Standard input](docs/benchmark.md#cold-browser-comparison)
+
+Run `python3 -m scripts.benchmark_table` from the repository root to rebuild both versions of the table from the [four source CSVs](docs/data).
+
+</details>
 
 ## ReflexLab Desktop 0.3.0 Alpha
 
@@ -21,13 +63,22 @@ The local parser recognizes a limited set of search, filter, open and drag instr
 
 ## Finder to TextEdit
 
+In the new nine-attempt comparison, **SwiftUI and Codex MCP each completed 3/3**. Each task required three separate drops at the end of a TextEdit document. Mean task time was **4.91 s** for SwiftUI and **4.96 s** for MCP. Skydive selected the correct first file each time but inserted its path before the header’s newline. The observer stopped on that edit in **3/3** attempts. There was no completed Skydive task to time.
+
+[All nine attempts and timing rules](docs/benchmark.md#drag-comparison-after-the-fix) · [Anonymous CSV](docs/data/desktop-drag-rematch.csv)
+
+<details>
+<summary>Original nine attempts and the separate six-run validation</summary>
+
 Each client had to drag three sample files into TextEdit, one at a time. **Skydive finished 1 of 3 tasks** in the first comparison. Both ReflexLab clients stopped mid-drag on all three attempts. No file order produced a complete set of timings for a speed comparison.
 
 ![Correctly appended paths in nine first attempts and six separate follow-up trials. Only Skydive finished one original task. Both ReflexLab clients completed all three tasks in the follow-up.](docs/images/desktop-drag.svg)
 
-A separate diagnostic showed that macOS can report the Finder window itself at its edge. After correcting that check, SwiftUI and Codex MCP each finished **3/3** in a ReflexLab-only follow-up. Mean task times were **4.90 s** and **4.98 s**. Skydive did not repeat this test.
+A separate diagnostic showed that macOS can report the Finder window itself at its edge. After correcting that check, SwiftUI and Codex MCP each finished **3/3** in a ReflexLab-only follow-up. Mean task times were **4.90 s** and **4.98 s**. Skydive was absent from that six-run check.
 
 [Read the protocol, failure analysis and timings](docs/benchmark.md#finder-to-textedit) · [First-attempt CSV](docs/data/desktop-drag.csv)
+
+</details>
 
 ## Browser comparisons
 
