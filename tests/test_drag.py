@@ -59,6 +59,32 @@ class Commands(unittest.TestCase):
             with self.assertRaises(Stopped):
                 drag_plan(goal)
 
+    def test_crossing_either_prepared_window_edge(self):
+        pair = SimpleNamespace(finder=object(), target=object())
+        device = SimpleNamespace(pair=pair)
+        for window in (pair.finder, pair.target):
+            with (
+                patch("reflexlab.mac_drag.hit", return_value=window),
+                patch("reflexlab.mac_drag.attr") as attr,
+            ):
+                DragInput._check_drag(device, (800, 300))
+                attr.assert_not_called()
+            with (
+                patch("reflexlab.mac_drag.hit", return_value=object()),
+                patch("reflexlab.mac_drag.attr", return_value=window),
+            ):
+                DragInput._check_drag(device, (800, 300))
+
+    def test_an_unrelated_window_or_missing_owner_still_stops_drag(self):
+        device = SimpleNamespace(pair=SimpleNamespace(finder=object(), target=object()))
+        for owner in (None, object()):
+            with (
+                patch("reflexlab.mac_drag.hit", return_value=object()),
+                patch("reflexlab.mac_drag.attr", return_value=owner),
+                self.assertRaises(Takeover),
+            ):
+                DragInput._check_drag(device, (800, 300))
+
     def test_path_overlay_detected_before_down(self):
         class Device:
             pair = SimpleNamespace(drop=(900, 100))

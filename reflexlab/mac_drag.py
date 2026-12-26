@@ -236,7 +236,10 @@ class DragInput(MacInput):
             )
 
     def _check_drag(self, point):
-        if attr(hit(point), "Window") not in (self.pair.finder, self.pair.target):
+        # At a window edge, AX can return the window itself without AXWindow.
+        element = hit(point)
+        allowed = (self.pair.finder, self.pair.target)
+        if element not in allowed and attr(element, "Window") not in allowed:
             raise Takeover("The drag path is covered.")
 
     def confirm(self, point):
