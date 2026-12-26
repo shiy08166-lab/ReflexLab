@@ -11,6 +11,7 @@ This is a small experiment with DeepSeek Flash, a decision model and Freefall. T
 Press **Control + Option + R** on a Mac and try `On Arduino, search for "uno", filter by "Board" and open "Arduino Uno Rev3"`. The SwiftUI panel and Codex MCP accept the same English and Chinese instructions. Watch each verified step, pause, resume or stop from either client.
 
 - **Named results** on Arduino, Adafruit and Project Gutenberg use the optional catalog runtime. It reads DOM labels first, checks Chromium accessibility names next and falls back to local Vision OCR in a dedicated browser.
+- **Native pointer** is optional on a single-display Mac. Choose a movement speed in the panel to watch clicks on named results. Move the mouse or type to take over. A detected verification prompt pauses the task for you. The [local gesture API](docs/desktop.md#use-the-gesture-api) also supports dragging.
 - **Numbered results** on Apple US and Sanmin use the Chrome extension. Try “在三民书局搜索 Python，筛选繁体书，打开第二本”.
 
 The local parser recognizes a limited set of search, filter and open instructions. The app needs no API key, model download or macOS screen recording permission.
@@ -18,6 +19,19 @@ The local parser recognizes a limited set of search, filter and open instruction
 [Build the local Mac app, set up Chrome and connect Codex](docs/desktop.md). The benchmark CLI below runs independently.
 
 ## Browser comparisons
+
+### Cold starts with the native pointer
+
+All three clients completed **6/6** tasks on Arduino, Adafruit and Project Gutenberg. Both ReflexLab entry points finished ahead of Skydive in each matched group. Cold tasks averaged **9.60 s** for SwiftUI, **9.34 s** for Codex MCP and **20.39 s** for Skydive.
+
+![Mean step time including the page wait. SwiftUI took 1,470 ms, Codex MCP 1,405 ms and Skydive 4,880 ms.](docs/images/catalog-pointer.svg)
+
+ReflexLab moved the Mac pointer and clicked 36 controls at normal speed. Its mean full steps were slower than in the previous browser experiment. **All 54 steps exceeded 178 ms.** This small comparison covers three read-only instructions with a local parser and direct MCP calls. Skydive's first run includes a client prompt. No website challenge appeared.
+
+[Per-task results and timing rules](docs/benchmark.md#native-pointer-comparison) · [Try the native pointer](docs/desktop.md#native-pointer-on-macos) · [Recalculate from CSV](docs/data/catalog-pointer.csv)
+
+<details>
+<summary>Earlier comparisons with adaptive waits, standard browser input and open pages</summary>
 
 ### Cold starts with adaptive waits
 
@@ -28,9 +42,6 @@ All three clients completed **6/6** tasks across Arduino, Adafruit and Project G
 The experimental worker watched DOM changes, checked controls during parsing and requested eligible detail pages while filtering. Page waits still consumed over 92% of ReflexLab's post-submission time. On the four groups shared with the earlier run, both ReflexLab clients had a **higher** mean step time. The experiment remains opt-in.
 
 [Results, timing rules and the earlier baseline](docs/benchmark.md#adaptive-catalog-waits) · [Run the experiment](docs/catalog.md#adaptive-waits) · [Timing data](docs/data/catalog-readiness.csv)
-
-<details>
-<summary>Earlier browser comparisons and open-page timings</summary>
 
 ### Starting with Chrome closed
 

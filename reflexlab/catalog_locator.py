@@ -99,7 +99,8 @@ class Vision:
 
 
 class Locator:
-    def __init__(self, page, origin, vision=None, *, readiness=None):
+    def __init__(self, page, origin, vision=None, *, readiness=None, native=None):
+        self.native = native
         self.readiness = readiness
         self.page = page
         self.origin = origin
@@ -167,6 +168,8 @@ class Locator:
         last = None
         try:
             while now() - started < timeout_ms:
+                if self.native:
+                    timeout_ms += await self.native.wait_safe()
                 if await self.page.evaluate("location.origin") != self.origin:
                     raise Stopped("The task left the selected store.")
                 for route in ("dom", "ax", "vision"):

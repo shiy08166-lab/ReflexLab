@@ -19,7 +19,7 @@ The Apple US filter is Accessories. Sanmin supports Traditional Chinese books (�
 
 The last three examples need the optional catalog runtime. Open **Catalogs** in the panel to try one. Give the exact visible filter and link text. Quote names containing commas. If the heading differs from the link, add “with heading” or “确认标题为” and the expected text. The three catalog entries define public starting pages. The locator shares the same code across all three sites.
 
-A small local parser recognizes these English and Chinese patterns. Review the store, search term and selected result in the panel. This alpha cannot navigate arbitrary sites, rank by price, sign in, use a cart or check out. No Glance weights, paid model endpoint, screen recording or Accessibility permission is required by the app.
+A small local parser recognizes these English and Chinese patterns. Review the store, search term and selected result in the panel. This alpha cannot navigate arbitrary sites, rank by price, sign in, use a cart or check out. The default browser mode requires no model weights, paid endpoint, screen recording or macOS Accessibility access. The [native pointer](#native-pointer-on-macos) is optional and requires two additional permissions.
 
 ## Install on a Mac
 
@@ -63,6 +63,56 @@ This option still uses a new tab. The website can see your normal Chrome profile
 | Escape in the panel | Stop an active task, otherwise hide the panel. |
 
 Choose an example, edit the query and press **Run**. Use the menu for language, local reports or Quit. Hiding the panel keeps a task running. If a shortcut is taken, use the buttons. An already dispatched navigation may finish during pause or stop. Pause holds its receipt before the next action. Stop prevents subsequent steps and leaves the tab available for inspection. The app does not close unrelated tabs.
+
+## Native pointer on macOS
+
+Choose this mode to watch the Mac cursor travel to each control. **Browser** is the default for ordinary launches. The SwiftUI panel offers native clicks for named results on Arduino, Adafruit and Project Gutenberg. Apple US and Sanmin use the extension. The [Python gesture API](#use-the-gesture-api) also supports dragging inside a foreground window.
+
+1. Follow [Dedicated Chrome for Testing](#dedicated-chrome-for-testing). From the repository root, install the optional dependencies with `"$py" -m pip install '.[web,mac]'` in the same environment you pass to `--catalog-python`. Build the app from this revision.
+2. Check **System Settings → Privacy & Security → Accessibility** and **Input Monitoring** for the process running the catalog worker. Enable access only for a launcher you trust. Quit and relaunch it if macOS requests this. The worker checks both permissions before sending mouse input. Use one display and keep the test window fully visible.
+3. In the panel, choose **Slow**, **Normal** or **Fast** before starting a named task. These aim for 650, 1,500 and 3,000 screen points per second, respectively, with a minimum travel time of 35 ms. They leave the system tracking speed unchanged. The panel hides during control. The search field, filter and result each get a native click. The worker scrolls controls into view and uses the browser to enter and submit the query after checking focus.
+4. Move the mouse, click, scroll or press a key to take over. The worker pauses when it sees external input or loses its foreground window. A navigation already in flight can finish. To resume, return to the task window and use **Control + Option + P**. To stop, use **Control + Option + S**. A changed page, moved target or unexpected window can end the task.
+
+The worker looks for visible verification text, frames and common challenge controls at checkpoints and before a click. A match pauses the task. Handle the site check yourself, then resume explicitly. If the check remains, the task pauses again. Detection is heuristic and can miss a custom challenge or pause on a false match. Stop if the page looks unfamiliar. The app never attempts to solve a challenge.
+
+### Prepare a native task for Codex
+
+Run this command locally and submit the matching instruction through `reflexlab_shop` within five minutes. Pick `arduino`, `adafruit` or `gutenberg` and `slow`, `normal` or `fast`. Leave the browser in front for input. A prepared native window opts the next matching task into its speed, including one started from the panel. Close it to cancel the preparation. The adaptive experiment uses a different preparation mode.
+
+~~~sh
+"$HOME/Applications/ReflexLab.app/Contents/Resources/reflexlab-catalog" --prepare-native arduino normal
+~~~
+
+The MCP tool accepts the same goal as before. It cannot turn on native mode by passing a speed or send arbitrary coordinates. Poll `reflexlab_status` for `phase` and `pause_reason`. On `verification` or `takeover`, leave control with the user until they choose to resume. Each completed step includes `lookup.native` with speed, event counts and movement time. The event listener checks for external input without storing keystrokes.
+
+### Use the gesture API
+
+A local Python caller can use `Pointer` with a known foreground process ID and a rectangle in its focused window. Coordinates are absolute macOS screen points from the top left. Use a dedicated test surface. The caller must validate the intended controls, decide whether a drop is safe and handle site checks outside the catalog integration. This API has no natural-language drag command.
+
+~~~python
+from reflexlab.mac_pointer import MacInput
+from reflexlab.pointer import Pointer, Region
+
+async def drag_in_test_window(pid, bounds, start, end):
+    device = MacInput(pid, Region(*bounds))
+    try:
+        pointer = Pointer(device, speed="slow")
+        await pointer.move(start)
+        await pointer.drag(start, end)
+        # Use await pointer.click(point) for a separate single click.
+    finally:
+        device.close()
+~~~
+
+The driver checks window identity and bounds, watches for takeover and releases a held button when interrupted. A release can still cause a drop where the gesture stopped. Treat interruptions as a reason to inspect the window before starting another gesture.
+
+For an offline check, use the executable path returned by Playwright above. This check takes over the pointer in a temporary test window and exercises five drops, all speeds and two pauses on a simulated verification page. Run it when the desktop is idle.
+
+~~~sh
+"$py" scripts/smoke_pointer.py --browser "$browser"
+~~~
+
+[Review the cold-start measurements](benchmark.md#native-pointer-comparison).
 
 ## Connect Codex or another agent
 

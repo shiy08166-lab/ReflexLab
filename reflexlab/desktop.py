@@ -14,6 +14,7 @@ from pathlib import Path
 from .catalog_commands import catalog_plan
 from .metrics import describe
 from .models import Stopped, now
+from .pointer import SPEEDS
 from .shopping import ACTIONS, FILTERS, need, parse_goal, search_url, verified_step
 
 LIVE = {"running", "paused"}
@@ -148,6 +149,8 @@ class Desktop:
             "parse_ms",
             "prepared",
             "failed_step",
+            "pointer_speed",
+            "pause_reason",
         )
         connected = self.online()
         if task.get("engine") == "catalog" and task["phase"] in LIVE:
@@ -157,7 +160,9 @@ class Desktop:
             "catalog_available": self.launch_catalog is not None,
         }
 
-    def request(self, method, *, goal=None, task_id=None, source="desktop"):
+    def request(
+        self, method, *, goal=None, task_id=None, source="desktop", pointer_speed=None
+    ):
         with self._lock():
             task = self._load()
             if method == "status":
@@ -187,6 +192,14 @@ class Desktop:
                     )
                 else:
                     plan = parse_goal(goal)
+                if pointer_speed is not None:
+                    need(
+                        generic
+                        and source == "desktop"
+                        and isinstance(pointer_speed, str)
+                        and pointer_speed in SPEEDS,
+                        "Choose a named catalog and a valid native pointer speed.",
+                    )
                 parse_ms = round(now() - start, 3)
                 task = dict(
                     id=secrets.token_hex(8),
@@ -202,6 +215,17 @@ class Desktop:
                 if generic:
                     ready = self.online("ready-" + plan["site"])
                     task.update(engine="catalog", parse_ms=parse_ms, prepared=ready)
+                    if ready:
+                        for speed in SPEEDS:
+                            if self.online("pointer-" + plan["site"] + "-" + speed):
+                                need(
+                                    pointer_speed in (None, speed),
+                                    "Choose the prepared window's pointer speed.",
+                                )
+                                pointer_speed = speed
+                                break
+                    if pointer_speed:
+                        task["pointer_speed"] = pointer_speed
                     if not ready:
                         self.launch_catalog(task["id"])
                 elif not self.online() and self.launch:
@@ -216,6 +240,7 @@ class Desktop:
                 if method == "pause" and phase == "running":
                     task.update(phase="paused", paused_at=stamp)
                 elif method == "resume" and phase == "paused":
+                    task.pop("pause_reason", None)
                     task["stage_begin"] += stamp - task.pop("paused_at")
                     task["phase"] = "running"
                 elif method == "stop":

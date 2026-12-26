@@ -31,6 +31,9 @@ COMPONENTS = [
     "catalog",
     "catalog_locator",
     "catalog_readiness",
+    "pointer",
+    "mac_pointer",
+    "catalog_pointer",
     "catalog_commands",
     "desktop_catalog",
 ]

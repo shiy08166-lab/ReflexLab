@@ -192,7 +192,8 @@ def rpc(engine, msg, show=None):
         op = spec["name"].removeprefix("reflexlab_")
         try:
             state = engine.request("run" if op == "shop" else op, source="mcp", **args)
-            if op == "shop" and show:
+            # A floating panel could intercept the first native click.
+            if op == "shop" and show and not state.get("pointer_speed"):
                 show()
             text = json.dumps(state, ensure_ascii=False)
             failed = False
@@ -215,7 +216,10 @@ def serve(engine, mcp=False, show=None):
                 out = rpc(engine, msg, show)
             else:
                 out = engine.request(
-                    msg.get("method"), goal=msg.get("goal"), task_id=msg.get("task_id")
+                    msg.get("method"),
+                    goal=msg.get("goal"),
+                    task_id=msg.get("task_id"),
+                    pointer_speed=msg.get("pointer_speed"),
                 )
         except Stopped as e:
             out = {"rejected": str(e)}

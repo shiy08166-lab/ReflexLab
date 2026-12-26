@@ -6,7 +6,7 @@ from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import AsyncMock, Mock, patch
 
 from reflexlab.catalog_commands import as_goal, catalog_plan
 from reflexlab.models import Stopped
@@ -165,6 +165,99 @@ class DesktopCatalog(unittest.IsolatedAsyncioTestCase):
             standalone.request("run", goal=AUTHOR)
         self.chrome.assert_not_called()
         self.assertEqual(standalone.request("status")["phase"], "idle")
+
+    async def test_pointer_is_local_opt_in(self):
+        for speed, goal, source in (
+            ("fast", BOARD, "mcp"),
+            ("instant", BOARD, "desktop"),
+            ("fast", "Search Apple for iPhone", "desktop"),
+        ):
+            with self.assertRaises(Stopped):
+                self.engine.request(
+                    "run", goal=goal, source=source, pointer_speed=speed
+                )
+        request = {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "tools/call",
+            "params": {
+                "name": "reflexlab_shop",
+                "arguments": {"goal": BOARD, "pointer_speed": "fast"},
+            },
+        }
+        self.assertEqual(rpc(self.engine, request)["error"]["code"], -32602)
+        self.launch.assert_not_called()
+        task = self.engine.request("run", goal=BOARD, pointer_speed="slow")
+        self.assertEqual(task["pointer_speed"], "slow")
+        self.engine.request("stop", task_id=task["id"])
+
+    async def test_native_preparation_does_not_show_panel_over_task(self):
+        show = Mock()
+        with (
+            host_lock(self.root, "ready-arduino"),
+            host_lock(self.root, "pointer-arduino-normal"),
+        ):
+            with self.assertRaises(Stopped):
+                self.engine.request("run", goal=BOARD, pointer_speed="fast")
+            req = {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "tools/call",
+                "params": {"name": "reflexlab_shop", "arguments": {"goal": BOARD}},
+            }
+            answer = rpc(self.engine, req, show)["result"]
+            self.assertFalse(answer["isError"])
+            self.assertEqual(self.engine.request("status")["pointer_speed"], "normal")
+            show.assert_not_called()
+            self.engine.request("stop", task_id=self.engine.request("status")["id"])
+        task = self.engine.request("run", goal=BOARD)
+        self.assertNotIn("pointer_speed", task)
+        self.engine.request("stop", task_id=task["id"])
+
+    async def test_challenge_cannot_resume_itself(self):
+        from reflexlab.catalog_pointer import Verification
+        from reflexlab.pointer import Takeover
+
+        t = self.engine.request("run", goal=BOARD, pointer_speed="normal")
+        tid = t["id"]
+        with host_lock(self.root, "job-" + tid):
+            job = CatalogJob(self.engine, tid, self.page)
+            job.claim()
+            job.native.inspect = AsyncMock(
+                side_effect=[Verification("Check"), Takeover("Input"), None]
+            )
+            waiting = asyncio.create_task(job.checkpoint())
+            await asyncio.sleep(0.12)
+            self.assertEqual(
+                self.engine.request("status")["pause_reason"], "verification"
+            )
+            self.assertEqual(job.native.inspect.await_count, 1)
+            self.assertFalse(waiting.done())
+            self.engine.request("resume", task_id=tid)
+            await asyncio.sleep(0.12)
+            self.assertEqual(self.engine.request("status")["pause_reason"], "takeover")
+            self.assertEqual(job.native.inspect.await_count, 2)
+            self.assertFalse(waiting.done())
+            self.engine.request("resume", task_id=tid)
+            await asyncio.wait_for(waiting, 1)
+            self.assertNotIn("pause_reason", self.engine.request("status"))
+            self.assertEqual(self.engine.request("status")["steps"], [])
+            self.engine.request("stop", task_id=tid)
+
+    async def test_stop_wins_during_verification_pause(self):
+        from reflexlab.catalog_pointer import Verification
+
+        t = self.engine.request("run", goal=BOARD)
+        with host_lock(self.root, "job-" + t["id"]):
+            job = CatalogJob(self.engine, t["id"], self.page)
+            job.claim("normal")
+            job.hold(Verification("Check"))
+            waiting = asyncio.create_task(job.checkpoint())
+            await asyncio.sleep(0.02)
+            self.engine.request("stop", task_id=t["id"])
+            with self.assertRaises(Stopped):
+                await asyncio.wait_for(waiting, 1)
+            self.assertEqual(self.engine.request("status")["phase"], "stopped")
 
     async def test_disconnected_worker_is_reported(self):
         task = self.engine.request("run", goal=BOARD)

@@ -16,6 +16,7 @@ final class AppController: NSObject, NSApplicationDelegate {
   private var keys: [UInt32: EventHotKeyRef] = [:]
   private var handler: EventHandlerRef?
   private var monitor: Any?
+  private var shownPause: String?
 
   func applicationDidFinishLaunching(_ note: Notification) {
     item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
@@ -58,6 +59,15 @@ final class AppController: NSObject, NSApplicationDelegate {
   }
   private func refresh(_ s: Snapshot) {
     setIcon(s.paused ? "pause.circle.fill" : s.active ? "bolt.circle.fill" : "bolt.horizontal.fill")
+    if s.paused && s.pointerSpeed != nil {
+      if shownPause != s.id {
+        shownPause = s.id
+        // Explain the pause without taking focus from a website check.
+        panel.orderFrontRegardless()
+      }
+    } else {
+      shownPause = nil
+    }
     if s.active {
       let pause = register(kVK_ANSI_P, id: 2)
       let stop = register(kVK_ANSI_S, id: 3)
