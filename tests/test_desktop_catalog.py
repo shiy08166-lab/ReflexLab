@@ -196,7 +196,8 @@ class DesktopCatalog(unittest.IsolatedAsyncioTestCase):
             self.assertFalse(task["prepared"])
             self.engine.request("stop", task_id=task["id"])
 
-        async def no_match(page, goal, vision, *, limit, control):
+        async def no_match(page, goal, vision, *, limit, control, adaptive):
+            self.assertFalse(adaptive)
             self.assertEqual(goal, as_goal(catalog_plan(BOARD)))
             return dict(ok=False, error="No unique result.", lookups=[dict(via=None)])
 

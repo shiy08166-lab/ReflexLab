@@ -19,6 +19,19 @@ The local parser recognizes a limited set of search, filter and open instruction
 
 ## Browser comparisons
 
+### Cold starts with adaptive waits
+
+All three clients completed **6/6** tasks across Arduino, Adafruit and Project Gutenberg. The two ReflexLab entry points finished ahead of Skydive in every group. **None of the 54 steps met the 178 ms target** once we included the wait for visible page evidence.
+
+![Mean step including the page wait. SwiftUI took 1,281 ms, Codex MCP 1,261 ms and Skydive 5,426 ms. All three verified six of six tasks.](docs/images/catalog-readiness.svg)
+
+The experimental worker watched DOM changes, checked controls during parsing and requested eligible detail pages while filtering. Page waits still consumed over 92% of ReflexLab's post-submission time. On the four groups shared with the earlier run, both ReflexLab clients had a **higher** mean step time. The experiment remains opt-in.
+
+[Results, timing rules and the earlier baseline](docs/benchmark.md#adaptive-catalog-waits) · [Run the experiment](docs/catalog.md#adaptive-waits) · [Timing data](docs/data/catalog-readiness.csv)
+
+<details>
+<summary>Earlier browser comparisons and open-page timings</summary>
+
 ### Starting with Chrome closed
 
 We ran the same three catalog requests from a fresh browser process each time. A common launcher opened the starting page before submitting the original Chinese instruction to each client. The clock covered launch, page loads and all three actions.
@@ -30,9 +43,6 @@ MCP completed **6/6** attempts. SwiftUI had one landing failure and Skydive had 
 In a separate check each client completed **3/3** tasks. SwiftUI averaged **6.27 s**, MCP **6.97 s** and Skydive **15.48 s**. These numbers cover a constrained parser, a direct MCP tool call and three read-only tasks on one Mac.
 
 [See the timing breakdown and failures](docs/benchmark.md#cold-browser-comparison) · [Recalculate the tables offline](docs/benchmark.md#recalculate-the-cold-browser-results)
-
-<details>
-<summary>Earlier browser comparisons and open-page timings</summary>
 
 ### Identical natural-language instructions
 

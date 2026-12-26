@@ -101,11 +101,19 @@ def summarize(rows):
             comparison["operation_step"] = stats(
                 s[f"{step}_operation_ms"] for s in samples for step in STAGES
             )
-            comparison["full_step"] = stats(
-                s[f"{step}_operation_ms"] + s[f"{step}_page_ms"]
+            comparison["page_per_step"] = stats(
+                s[f"{step}_page_ms"] for s in samples for step in STAGES
+            )
+            # Combine the two segments of each step before taking any percentile.
+            full = [
+                round(s[f"{step}_operation_ms"] + s[f"{step}_page_ms"], 3)
                 for s in samples
                 for step in STAGES
-            )
+            ]
+            comparison["full_step"] = {
+                **stats(full),
+                "at_most_178_ms": sum(value <= 178 for value in full),
+            }
             clients[client] = {
                 "attempts": len(series),
                 "verified": successes,

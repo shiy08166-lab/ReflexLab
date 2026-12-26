@@ -55,6 +55,18 @@ function inspect(request, source) {
     return {index, text, href, tag:e.localName, selected:!!selected, firstLine};
   }
   if (mode === "list") return pool.map(describe).filter(Boolean);
+  if (mode === "ready") {
+    // Preserve all matches for ambiguity detection, including controls still busy or covered.
+    return pool.map(describe).filter(Boolean).map(row => {
+      const e = pool[row.index], b = e.getBoundingClientRect();
+      const x = (Math.max(0,b.left) + Math.min(innerWidth,b.right)) / 2;
+      const y = (Math.max(0,b.top) + Math.min(innerHeight,b.bottom)) / 2;
+      const hit = document.elementFromPoint(x,y);
+      row.actionable = !!hit && e.contains(hit) && !e.closest('[aria-busy="true"]') &&
+        getComputedStyle(e).pointerEvents !== "none";
+      return row;
+    });
+  }
   if (mode === "filled") {
     const current = describe(source, pool.indexOf(source));
     return !!current && current.href === request.action && source.value === request.query;

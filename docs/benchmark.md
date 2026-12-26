@@ -22,6 +22,49 @@ The four synthetic tasks each contain three stages with six choices. The test st
 - Browser time starts after setup. The bookstore starts planning and preparation at the first step. Consecutive verification timestamps count overlap once. Use `including_warmup_ms` to charge the optional HEAD request to the first step. Other page loads can overlap. Do not add all navigation durations together.
 - P95 is the observation at rank ceil(0.95 × n) after sorting. With 12 or fewer steps it equals the maximum. One run is a diagnostic, not evidence of stable tail performance.
 
+## Adaptive catalog waits
+
+All three clients verified **6 of 6** cold tasks. Both ReflexLab entry points finished ahead of Skydive in every group. The fastest complete ReflexLab step took **398.7 ms**. None of the 54 steps reached 178 ms.
+
+![Action and page intervals per step for SwiftUI, Codex MCP and Skydive.](images/catalog-readiness.svg)
+
+We repeated the [same three Chinese requests](#desktop-and-mcp-with-identical-instructions) and [cold-start protocol](#the-timing-boundaries) twice per site. Each client went first, second and third twice. All 18 attempts counted, with a 120 s budget per attempt and no retries. A fresh Chrome for Testing process and profile started inside the clock. A common launcher opened only the landing page. The installed SwiftUI app and registered MCP client used an isolated build of the [adaptive worker](catalog.md#adaptive-waits) at `c3f67db`. MCP timing starts at direct tool invocation for the first action and excludes model deliberation. Skydive received the same request in its Mac app. This measures three constrained browsing tasks on one machine.
+
+### Complete steps and cold tasks
+
+Each step starts at instruction submission or the preceding independent page check. It includes the time to trigger the matching navigation and the wait for visible evidence. The observer required the rendered search with the right query, the filtered URL and visible named link, then the expected URL and visible main heading in order. Both ReflexLab clients also needed three verified receipts. Startup, the initial page and client handoff count toward the cold task total. P95 uses nearest rank on 18 individual steps per client, so it is the maximum here.
+
+| Client | Verified | Action mean / P95 (ms) | Mean page wait (ms) | Full step mean / P95 (ms) | Mean cold task | Cold task P95 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| SwiftUI | 6/6 | 91.1 / 316.9 | 1,189.8 | 1,280.9 / 6,135.1 | 8.711 s | 15.748 s |
+| Codex MCP | 6/6 | 97.3 / 369.4 | 1,163.8 | 1,261.2 / 5,766.0 | 7.553 s | 11.951 s |
+| Skydive | 6/6 | 4,708.0 / 22,315.3 | 717.8 | 5,425.7 / 22,891.2 | 20.174 s | 33.115 s |
+
+| Site | Pass | Client order | SwiftUI (s) | Codex MCP (s) | Skydive (s) |
+| --- | ---: | --- | ---: | ---: | ---: |
+| Arduino | 1 | SwiftUI, Skydive, MCP | 10.296 | 8.941 | 33.115 |
+| Adafruit | 1 | Skydive, MCP, SwiftUI | 6.947 | 6.522 | 14.701 |
+| Project Gutenberg | 1 | MCP, SwiftUI, Skydive | 9.984 | 4.609 | 16.389 |
+| Project Gutenberg | 2 | Skydive, SwiftUI, MCP | 3.537 | 8.516 | 14.357 |
+| Adafruit | 2 | SwiftUI, MCP, Skydive | 5.753 | 4.781 | 24.561 |
+| Arduino | 2 | MCP, Skydive, SwiftUI | 15.748 | 11.951 | 17.923 |
+
+The first Arduino group includes a Skydive client pause. Excluding that **entire group** as a sensitivity check gives mean cold times of 8.39 s for SwiftUI, 7.28 s for MCP and 17.59 s for Skydive. The main results retain that pause. All 74 observed top-level document responses returned HTTP 200. The observer detected no verification challenge. It did not inspect every background request or infer how Skydive moved the pointer.
+
+### What changed during loading
+
+- A DOM observer prompted 11 rechecks across seven ReflexLab tasks. In two tasks, three checks found the next control actionable before parsing ended. Normal query, filter and heading checks still applied.
+- Four anonymous Adafruit item requests began before filter verification. Other searches had no qualifying early link. The browser reported no explicit cache delivery on the detail navigations. The requests show overlap, with no proof that a later navigation reused the response.
+- The mean interval from the first matching navigation request to the last successful main-document response headers was 1,095.5 ms for SwiftUI and 1,034.4 ms for MCP. The remaining time to visible evidence averaged 94.3 and 129.4 ms. That remainder includes body transfer, script execution, layout and observer delay. The two largest ReflexLab waits occurred on Project Gutenberg. The browser reported 6,068 ms to first byte on one detail and 5,687 ms on one search.
+
+Only four site and pass groups had complete results in both this run and the [previous primary run](#primary-cold-starts). Across those same groups, SwiftUI's mean action time fell from 95.7 to 69.7 ms and MCP's from 96.5 to 92.9 ms. **Mean full steps rose** from 872.7 to 1,375.7 ms and from 878.3 to 1,369.2 ms, respectively. The two versions ran at different times. Network variation and the small sample prevent attributing these changes to any one optimization.
+
+Recalculate the [18 anonymous timing rows](data/catalog-readiness.csv) offline. Each step percentile uses the sum of action and page time for that step. Rounding the two intervals separately can change the last decimal place.
+
+~~~sh
+python3 scripts/summarize_cold.py docs/data/catalog-readiness.csv
+~~~
+
 ## Cold browser comparison
 
 How much time does a user spend waiting for the browser, each page and the client? We reused the [exact Chinese requests](#desktop-and-mcp-with-identical-instructions) from the open-page experiment on Arduino, Adafruit and Project Gutenberg. Each request instructs the client to work on the current test page. A shared launcher therefore opened the starting page and handed the request to the client. The clock started **before** launch. Choosing a browser or finding a site unaided falls outside this test.

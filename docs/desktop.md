@@ -113,6 +113,14 @@ A prepared page is optional. To measure a task once the catalog is already open,
 
 Once the starting page is visible, leave it untouched and submit the matching instruction from the panel or MCP. The prepared window waits for one matching request for up to five minutes. The ordinary path launches its own browser and includes startup in task timing. Stop cancels remaining actions. A page already navigating may finish. User interaction, a changed tab or an ambiguous target can interrupt verification.
 
+To try [adaptive waits](catalog.md#adaptive-waits) from SwiftUI or Codex MCP, build the catalog-enabled app from this revision and use the following command in place of `--prepare`. This experiment can issue one extra anonymous GET for a visible, uniquely matched item during filtering. The same request and verification rules apply to both clients.
+
+~~~sh
+"$HOME/Applications/ReflexLab.app/Contents/Resources/reflexlab-catalog" --prepare-adaptive arduino
+~~~
+
+The experiment applies to that one prepared window. Plain `--prepare` and normal launches retain their prior defaults.
+
 ### Reports and timing
 
 The engine retains local task records under `~/Library/Application Support/ReflexLab/runs/`. They contain search terms, product titles, URLs, task IDs and times. An authorized local MCP client can read task status. Do not enter sensitive data or commit the records. Requests go to the selected store, which may load other page resources. The extension does not send full pages, screenshots or browsing history to a model.
