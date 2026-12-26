@@ -22,6 +22,67 @@ The four synthetic tasks each contain three stages with six choices. The test st
 - Browser time starts after setup. The bookstore starts planning and preparation at the first step. Consecutive verification timestamps count overlap once. Use `including_warmup_ms` to charge the optional HEAD request to the first step. Other page loads can overlap. Do not add all navigation durations together.
 - P95 is the observation at rank ceil(0.95 × n) after sorting. With 12 or fewer steps it equals the maximum. One run is a diagnostic, not evidence of stable tail performance.
 
+## Blue-square reaction test
+
+**The 24.2× ratio applies only to this blue-square reaction test.** It
+compares mean latency per hit (727.016 ms for Skydive divided by 30.006 ms
+for ReflexLab). This comparison does not establish an advantage
+in general cross-application tasks such as planning a workflow, reading a
+web page or switching apps.
+
+### Results over three minutes per system
+
+| System | Mean (ms) | P95 (ms) | Hits / clicks | Click accuracy | Clicks/min | Hits / targets |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| ReflexLab | 30.006 | 33.610 | 5,985 / 5,985 | 100% | 1,995 | 5,985 / 5,988 (99.95%) |
+| Skydive | 727.016 | 880.640 | 246 / 246 | 100% | 82 | 246 / 249 (98.80%) |
+
+Click accuracy divides hits by clicks. Each round ended with one square
+still on screen. Those six unfinished targets count toward the total shown
+but contribute no clicks or latency samples.
+
+### Six rounds in execution order
+
+| Round | System | Mean (ms) | P95 (ms) | Hits / clicks | Click accuracy | Clicks/min |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| 1 | ReflexLab | 29.276 | 32.477 | 2,045 / 2,045 | 100% | 2,045 |
+| 2 | Skydive | 747.984 | 879.207 | 80 / 80 | 100% | 80 |
+| 3 | ReflexLab | 29.909 | 33.331 | 2,001 / 2,001 | 100% | 2,001 |
+| 4 | Skydive | 748.373 | 949.513 | 80 / 80 | 100% | 80 |
+| 5 | ReflexLab | 30.877 | 34.159 | 1,939 / 1,939 | 100% | 1,939 |
+| 6 | Skydive | 687.644 | 841.238 | 86 / 86 | 100% | 86 |
+
+### How the test worked
+
+The two systems alternated in the same AppKit window on one Mac, with
+ReflexLab first in every pair. Each 60-second round started with the same
+sequence of blue squares on a 16 × 16 grid of 36-point cells. At the start
+of each round, the window reset Python's random generator to seed 1729.
+It drew cell IDs with `randrange(256)`, skipped consecutive repeats and
+advanced one target per click.
+
+ReflexLab captured the grid with ScreenCaptureKit. Its local `ColorDecision`
+classifier chose a cell from the pixels, excluding the last prediction.
+Quartz delivered the click. The classifier had no access to the target
+sequence. Skydive used its desktop app with the existing settings. The
+test did not record its model speed setting. This separate experiment
+used a dedicated test window outside the public `reflexlab bench` modes.
+
+The window timed each hit from submitting the draw command to receiving
+the left mouse button release. It recorded the source process and checked
+the release coordinates against the target cell. Timing excluded setup,
+including a retry to send the first Skydive instruction before its clock
+started. We pooled individual hits for each system and took P95 at rank
+`ceil(0.95 × hits)`. Clicks per minute use the full 180 seconds per system.
+
+### Same-target comparison
+
+The faster system reached more targets. To compare identical positions,
+we also used only the first 80 clicks in every round, the length of the
+shortest run. Across 240 hits per system, mean latency was 30.251 ms for
+ReflexLab and 726.899 ms for Skydive (24.0×). P95 was 33.663 ms and
+880.640 ms, respectively.
+
 ## Live GitHub stability results
 
 **10/10 workflows completed on the first attempt.** Each PR passed both
