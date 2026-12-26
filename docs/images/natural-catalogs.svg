@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1050" height="670" viewBox="0 0 1050 670" role="img" aria-labelledby="title description">
+  <title id="title">From one instruction to a verified page</title>
+  <desc id="description">Each client received the same Chinese task on Arduino, Adafruit and Project Gutenberg. In the primary series, ReflexLab · SwiftUI verified 6 of 6 and averaged 2.24 s for matched tasks, ReflexLab · Codex MCP verified 5 of 6 and averaged 2.87 s for matched tasks, Skydive verified 4 of 6 and averaged 13.63 s for matched tasks.</desc>
+  <g font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif" style="font-variant-numeric:tabular-nums">
+  <rect x="0" y="0" width="1050" height="670" rx="18" fill="#F6FAFA"/>
+  <rect x="36" y="32" width="38" height="38" rx="10" fill="#132D39"/>
+  <path d="M42 56 51 43l10 6 7-5 2 2-9 13-10-6-7 5Z" fill="#83F8D0"/>
+  <text x="87" y="58" text-anchor="start" font-size="17" font-weight="800" fill="#132D39" letter-spacing="2">REFLEXLAB</text>
+  <text x="1012" y="58" text-anchor="end" font-size="16" font-weight="700" fill="#496372" letter-spacing="1.5">DESKTOP ALPHA  /  THREE PUBLIC CATALOGS</text>
+  <text x="36" y="122" text-anchor="start" font-size="37" font-weight="740" fill="#132D39" >From one instruction to a verified page</text>
+  <text x="37" y="159" text-anchor="start" font-size="20" font-weight="480" fill="#496372" >Search, filter, then open the named result. Each client started on a fresh, loaded catalog page.</text>
+  <text x="38" y="211" text-anchor="start" font-size="15" font-weight="760" fill="#496372" >PRIMARY SERIES</text>
+  <text x="322" y="211" text-anchor="start" font-size="15" font-weight="720" fill="#496372" >MEAN TIME   /   3 MATCHED TASKS</text>
+  <text x="882" y="211" text-anchor="end" font-size="15" font-weight="720" fill="#496372" >P95</text>
+  <text x="1010" y="211" text-anchor="end" font-size="15" font-weight="720" fill="#496372" >VERIFIED</text>
+  <path d="M36 228 L1014 228" stroke="#C8D8DB" stroke-width="1.4"/>
+  <text x="38" y="275" text-anchor="start" font-size="21" font-weight="680" fill="#027464" >ReflexLab · SwiftUI</text>
+  <rect x="322" y="258" width="347" height="18" rx="5" fill="#E2EBEF"/>
+  <rect x="322" y="258" width="51.74" height="18" rx="5" fill="#027464"/>
+  <text x="771" y="275" text-anchor="end" font-size="21" font-weight="700" fill="#132D39" >2.24 s</text>
+  <text x="882" y="275" text-anchor="end" font-size="20" font-weight="650" fill="#496372" >3.14 s</text>
+  <text x="1007" y="275" text-anchor="end" font-size="21" font-weight="700" fill="#132D39" >6 / 6</text>
+  <text x="38" y="337" text-anchor="start" font-size="21" font-weight="680" fill="#235F96" >ReflexLab · Codex MCP</text>
+  <rect x="322" y="320" width="347" height="18" rx="5" fill="#E2EBEF"/>
+  <rect x="322" y="320" width="66.44" height="18" rx="5" fill="#235F96"/>
+  <text x="771" y="337" text-anchor="end" font-size="21" font-weight="700" fill="#132D39" >2.87 s</text>
+  <text x="882" y="337" text-anchor="end" font-size="20" font-weight="650" fill="#496372" >4.43 s</text>
+  <text x="1007" y="337" text-anchor="end" font-size="21" font-weight="700" fill="#132D39" >5 / 6</text>
+  <text x="38" y="399" text-anchor="start" font-size="21" font-weight="680" fill="#6853AE" >Skydive</text>
+  <rect x="322" y="382" width="347" height="18" rx="5" fill="#E2EBEF"/>
+  <rect x="322" y="382" width="315.29" height="18" rx="5" fill="#6853AE"/>
+  <text x="771" y="399" text-anchor="end" font-size="21" font-weight="700" fill="#132D39" >13.63 s</text>
+  <text x="882" y="399" text-anchor="end" font-size="20" font-weight="650" fill="#496372" >16.48 s</text>
+  <text x="1007" y="399" text-anchor="end" font-size="21" font-weight="700" fill="#132D39" >4 / 6</text>
+  <path d="M36 427 L1014 427" stroke="#C8D8DB" stroke-width="1.4"/>
+  <text x="37" y="460" text-anchor="start" font-size="19" font-weight="500" fill="#496372" >We counted all 18 submissions. Times include only groups where all three clients passed.</text>
+  <text x="37" y="489" text-anchor="start" font-size="19" font-weight="500" fill="#496372" >Two Skydive attempts timed out. One MCP attempt lacked a visible filter match in the log.</text>
+  <rect x="34" y="514" width="982" height="126" rx="12" fill="#E5EFEE"/>
+  <text x="55" y="546" text-anchor="start" font-size="15" font-weight="760" fill="#027464" >SEPARATE CHECK</text>
+  <text x="995" y="546" text-anchor="end" font-size="16" font-weight="630" fill="#496372" >Faster sampling   /   3 matched tasks per client</text>
+  <text x="55" y="581" text-anchor="start" font-size="19" font-weight="650" fill="#027464" >ReflexLab · SwiftUI</text>
+  <text x="55" y="616" text-anchor="start" font-size="25" font-weight="715" fill="#132D39" >2.55 s</text>
+  <text x="172" y="615" text-anchor="start" font-size="17" font-weight="500" fill="#496372" >mean  ·  3/3 verified</text>
+  <text x="369" y="581" text-anchor="start" font-size="19" font-weight="650" fill="#235F96" >ReflexLab · Codex MCP</text>
+  <text x="369" y="616" text-anchor="start" font-size="25" font-weight="715" fill="#132D39" >2.56 s</text>
+  <text x="486" y="615" text-anchor="start" font-size="17" font-weight="500" fill="#496372" >mean  ·  3/3 verified</text>
+  <text x="714" y="581" text-anchor="start" font-size="19" font-weight="650" fill="#6853AE" >Skydive</text>
+  <text x="714" y="616" text-anchor="start" font-size="25" font-weight="715" fill="#132D39" >11.01 s</text>
+  <text x="831" y="615" text-anchor="start" font-size="17" font-weight="500" fill="#496372" >mean  ·  3/3 verified</text>
+  </g>
+</svg>
