@@ -22,8 +22,14 @@ function inspect(request, source) {
     if (kind === "search") {
       const form = e.form;
       if (e.readOnly || e.autocomplete === "one-time-code" || !form || form.method !== "get" ||
-          new URL(form.action).origin !== origin || unsafe.test(new URL(form.action).pathname) ||
-          form.querySelector('input[type="password"],input[type="file"]')) return null;
+          (form.target && form.target !== "_self")) return null;
+      const endpoint = new URL(form.action);
+      if (endpoint.origin !== origin || endpoint.protocol !== "https:" || endpoint.username ||
+          endpoint.password || unsafe.test(endpoint.pathname.replace(/[-_]/g, " "))) return null;
+      // Enter may activate a submit control whose overrides take precedence over the form.
+      for (const control of form.elements) {
+        if (control.matches('input[type="password"],input[type="file"],[formaction],[formmethod],[formtarget]')) return null;
+      }
       text = plain(e.placeholder);
       const hints = [e.type, text, e.name, e.id, e.getAttribute("aria-label"), form.getAttribute("role"),
         new URL(form.action).pathname, ...Array.from(e.labels || [], x => x.innerText)].join(" ");
@@ -31,6 +37,7 @@ function inspect(request, source) {
       href = form.action;
     } else {
       if (e.matches("a[href]")) {
+        if (!(e instanceof HTMLAnchorElement)) return null;
         const u = new URL(e.href);
         if (u.origin !== origin || u.protocol !== "https:" || u.username || u.password ||
             unsafe.test(u.pathname.replace(/[-_]/g, " ")) || e.target && e.target !== "_self") return null;
@@ -48,6 +55,10 @@ function inspect(request, source) {
     return {index, text, href, tag:e.localName, selected:!!selected, firstLine};
   }
   if (mode === "list") return pool.map(describe).filter(Boolean);
+  if (mode === "filled") {
+    const current = describe(source, pool.indexOf(source));
+    return !!current && current.href === request.action && source.value === request.query;
+  }
   if (mode === "element") {
     const e = pool[request.index];
     const meta = describe(e,request.index);

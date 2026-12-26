@@ -61,16 +61,43 @@ def on_origin(url, origin):
     return u.scheme == "https" and "https://" + u.netloc == origin
 
 
-def query_seen(url, query):
+def query_seen(url, query, *, displayed=False):
+    """A suffix wildcard also needs the original text in a visible search field."""
     u = urlsplit(url)
-    return any(normalize(v) == normalize(query) for _, v in parse_qsl(u.query)) or (
-        normalize(query) in [normalize(unquote(v)) for v in u.path.split("/")]
+    needle = normalize(query)
+    values = {normalize(v) for _, v in parse_qsl(u.query)}
+    if needle in values or needle in {normalize(unquote(v)) for v in u.path.split("/")}:
+        return True
+    return displayed and "*" not in needle and needle + "*" in values
+
+
+async def search_ready(page, query):
+    url = page.url
+    if not query_seen(url, query, displayed=True):
+        return False
+    if not await page.evaluate(
+        "() => document.readyState !== 'loading' && !!document.body?.getClientRects().length"
+    ):
+        return False
+    if query_seen(url, query):
+        return page.url == url
+    echoed = await page.evaluate(
+        """query => Array.from(document.querySelectorAll(
+          'input[type="search"],input[type="text"],input:not([type])'
+        )).some(e => e.form?.method === 'get' && e.getClientRects().length &&
+          getComputedStyle(e).visibility === 'visible' && e.value === query)""",
+        query,
     )
+    return echoed and page.url == url
 
 
 def same_product(url, expected):
     left, right = urlsplit(url), urlsplit(expected)
-    return left[:2] == right[:2] and left.path.rstrip("/") == right.path.rstrip("/")
+    return (
+        left[:2] == right[:2]
+        and left.path.rstrip("/") == right.path.rstrip("/")
+        and set(parse_qsl(right.query)).issubset(parse_qsl(left.query))
+    )
 
 
 async def confirmed(page, origin, predicate, timeout_ms=38000):
@@ -105,6 +132,7 @@ async def run(page, goal, vision=None, limit=120):
                 raise Stopped("Unexpected tab location.")
             if kind == "search":
                 await node.fill(goal.query, timeout=4000)
+                await locator.verify_input(node, metadata["href"], goal.query)
                 await node.press("Enter", timeout=4000, no_wait_after=True)
             elif kind in ("group", "filter") and metadata["selected"]:
                 if kind == "filter":
@@ -116,9 +144,7 @@ async def run(page, goal, vision=None, limit=120):
             await node.dispose()
 
     async def wait_results():
-        return query_seen(page.url, goal.query) and await page.evaluate(
-            "() => document.readyState !== 'loading' && !!document.body?.getClientRects().length"
-        )
+        return await search_ready(page, goal.query)
 
     async def perform():
         for kind in ("search", "filter", "detail"):
@@ -223,6 +249,7 @@ async def benchmark(args, goal, vision):
                 locale="en-US",
                 viewport={"width": 1390, "height": 776},
                 accept_downloads=False,
+                service_workers="block",
             )
             await page.goto(goal.start, wait_until="domcontentloaded", timeout=45000)
             return await run(page, goal, vision)

@@ -8,7 +8,7 @@ from pathlib import Path
 import re
 import unicodedata
 
-from .models import Candidate, LocalRanker, Stopped, now, validate
+from .models import Stopped, now
 
 INSPECT = Path(__file__).with_name("catalog_dom.js").read_text(encoding="utf-8")
 EVAL = "(args) => (" + INSPECT + ")(args)"
@@ -46,7 +46,7 @@ def matches(kind, label, expected):
 
 
 def unique(kind, goal, rows):
-    """Rank only exact matches. Ties must identify the same node or detail URL."""
+    """Accept exact matches only when they identify one control or one detail URL."""
     candidates = {}
     for row in rows:
         if row and (
@@ -59,17 +59,7 @@ def unique(kind, goal, rows):
         ):
             key = row["href"] if kind == "detail" else row["index"]
             candidates.setdefault(key, row)
-    if len(candidates) != 1:
-        return None
-    entries = [Candidate(str(r["index"]), r["label"]) for r in candidates.values()]
-    proposed = LocalRanker().choose(goal, entries)
-    decision = validate(
-        {"id": proposed.id, "confidence": proposed.confidence},
-        entries,
-        proposed.model,
-        proposed.milliseconds,
-    )
-    return next(r for r in candidates.values() if str(r["index"]) == decision.id)
+    return next(iter(candidates.values())) if len(candidates) == 1 else None
 
 
 class Vision:
@@ -223,6 +213,20 @@ class Locator:
             raise Stopped(f"No unique, safe {kind} control before the deadline.")
         finally:
             record["elapsed_ms"] = round(now() - started, 3)
+
+    async def verify_input(self, node, action, query):
+        valid = await node.evaluate(
+            "(node,args) => (" + INSPECT + ")(args,node)",
+            dict(
+                mode="filled",
+                kind="search",
+                origin=self.origin,
+                action=action,
+                query=query,
+            ),
+        )
+        if not valid:
+            raise Stopped("The search field or form changed after entry.")
 
     async def close(self):
         if self.session:

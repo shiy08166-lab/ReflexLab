@@ -47,6 +47,21 @@ class CatalogChecks(unittest.TestCase):
         self.assertTrue(query_seen(SITE + "/search/C%2B%2B", "C++"))
         self.assertFalse(query_seen(SITE + "/search?query=robots", "robot"))
 
+    def test_single_wildcard_needs_confirmation(self):
+        url = SITE + "/results?q=robot%2A"
+        self.assertFalse(query_seen(url, "robot"))
+        self.assertTrue(query_seen(url, "robot", displayed=True))
+        for query in ("rob", "robotics", "robot**"):
+            self.assertFalse(query_seen(url, query, displayed=True))
+        self.assertFalse(query_seen(url + "*", "robot", displayed=True))
+        self.assertFalse(query_seen(SITE + "/results/robot*", "robot", displayed=True))
+
+    def test_detail_query_must_identify_the_chosen_item(self):
+        item = SITE + "/detail?id=5"
+        self.assertTrue(same_product(item + "&lang=en", item))
+        self.assertFalse(same_product(SITE + "/detail?id=6", item))
+        self.assertFalse(same_product(SITE + "/detail", item))
+
     def test_detail_needs_its_original_host_and_path(self):
         self.assertTrue(same_product(SITE + "/item/?view=1", SITE + "/item"))
         for wrong in (
