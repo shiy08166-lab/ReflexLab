@@ -99,7 +99,8 @@ class Vision:
 
 
 class Locator:
-    def __init__(self, page, origin, vision=None):
+    def __init__(self, page, origin, vision=None, *, readiness=None):
+        self.readiness = readiness
         self.page = page
         self.origin = origin
         self.vision = vision
@@ -159,6 +160,8 @@ class Locator:
         started = now()
         req = dict(kind=kind, origin=self.origin)
         record = dict(kind=kind, via=None, attempts={}, work_ms={})
+        if self.readiness:
+            record["readiness"] = self.readiness.stats
         self.trace.append(record)
         next_ax = next_vision = 0
         last = None
@@ -207,12 +210,29 @@ class Locator:
                         raise Stopped("The selected control changed.")
                     record["via"] = route
                     return handle.as_element(), pick
-                await asyncio.sleep(0.12)
+                if self.readiness:
+                    await self.readiness.wait(self.page.url, 120)
+                else:
+                    await asyncio.sleep(0.12)
             if last:
                 record["last_read_error"] = last
             raise Stopped(f"No unique, safe {kind} control before the deadline.")
         finally:
             record["elapsed_ms"] = round(now() - started, 3)
+
+    async def verify_control(self, node, kind, expected):
+        valid = await node.evaluate(
+            "(node,args) => (" + INSPECT + ")(args) === node",
+            dict(
+                mode="element",
+                kind=kind,
+                origin=self.origin,
+                index=expected["index"],
+                expected=expected,
+            ),
+        )
+        if not valid:
+            raise Stopped("The selected control changed before the click.")
 
     async def verify_input(self, node, action, query):
         valid = await node.evaluate(

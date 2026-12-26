@@ -30,6 +30,7 @@ COMPONENTS = [
     "desktop_bridge",
     "catalog",
     "catalog_locator",
+    "catalog_readiness",
     "catalog_commands",
     "desktop_catalog",
 ]

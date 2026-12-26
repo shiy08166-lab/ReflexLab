@@ -14,6 +14,7 @@ import tempfile
 from urllib.parse import parse_qsl, unquote, urlsplit
 
 from .catalog_locator import Locator, Vision, normalize
+from .catalog_readiness import Readiness
 from .metrics import describe
 from .models import Stopped, now
 
@@ -71,24 +72,31 @@ def query_seen(url, query, *, displayed=False):
     return displayed and "*" not in needle and needle + "*" in values
 
 
-async def search_ready(page, query):
+async def search_ready(page, query, *, readiness=None, target=None):
     url = page.url
     if not query_seen(url, query, displayed=True):
         return False
-    if not await page.evaluate(
-        "() => document.readyState !== 'loading' && !!document.body?.getClientRects().length"
+    state = await page.evaluate(
+        "() => document.body?.getClientRects().length && document.readyState"
+    )
+    if not state:
+        return False
+    if state == "loading" and not (
+        readiness and target and await readiness.actionable(*target)
     ):
         return False
-    if query_seen(url, query):
-        return page.url == url
-    echoed = await page.evaluate(
+    echoed = query_seen(url, query) or await page.evaluate(
         """query => Array.from(document.querySelectorAll(
           'input[type="search"],input[type="text"],input:not([type])'
         )).some(e => e.form?.method === 'get' && e.getClientRects().length &&
           getComputedStyle(e).visibility === 'visible' && e.value === query)""",
         query,
     )
-    return echoed and page.url == url
+    if not echoed or page.url != url:
+        return False
+    if state == "loading":
+        readiness.stats["early"] = True
+    return True
 
 
 def same_product(url, expected):
@@ -100,12 +108,13 @@ def same_product(url, expected):
     )
 
 
-async def confirmed(page, origin, predicate, timeout_ms=38000):
+async def confirmed(page, origin, predicate, timeout_ms=38000, *, readiness=None):
     from playwright.async_api import Error
 
     deadline = now() + timeout_ms
     while now() < deadline:
-        if not on_origin(page.url, origin):
+        url = page.url
+        if not on_origin(url, origin):
             raise Stopped("Left the selected store.")
         try:
             if await predicate():
@@ -113,14 +122,18 @@ async def confirmed(page, origin, predicate, timeout_ms=38000):
         except Error:
             if page.is_closed():
                 raise Stopped("The task tab closed.") from None
-        await asyncio.sleep(0.065)
+        if readiness:
+            await readiness.wait(url, 65)
+        else:
+            await asyncio.sleep(0.065)
     raise Stopped("The page did not confirm the requested step.")
 
 
-async def run(page, goal, vision=None, limit=120, *, control=None):
+async def run(page, goal, vision=None, limit=120, *, control=None, adaptive=False):
     """One attempt on a dedicated page. No access to the benchmark's expected URLs."""
     origin = goal.validate()
-    locator = Locator(page, origin, vision)
+    readiness = Readiness(page, origin) if adaptive else None
+    locator = Locator(page, origin, vision, readiness=readiness)
     steps = []
     report = dict(goal=asdict(goal), steps=steps, lookups=locator.trace, ok=False)
     begin = now()
@@ -145,17 +158,24 @@ async def run(page, goal, vision=None, limit=120, *, control=None):
                 if kind == "filter":
                     raise Stopped("The filter was already selected at the start.")
             else:
+                if kind == "filter" and readiness:
+                    await readiness.preload(goal.title)
+                    await checkpoint()
+                    await locator.verify_control(node, kind, metadata)
                 await node.click(timeout=5000, no_wait_after=True)
             return metadata
         finally:
             await node.dispose()
 
     async def wait_results():
-        return await search_ready(page, goal.query)
+        target = ("group", goal.group) if goal.group else ("filter", goal.facet)
+        return await search_ready(page, goal.query, readiness=readiness, target=target)
 
     async def perform():
         for kind in ("search", "filter", "detail"):
             start = now()
+            if readiness:
+                readiness.begin()
             record = dict(action=kind, ok=False)
             steps.append(record)
             try:
@@ -164,14 +184,14 @@ async def run(page, goal, vision=None, limit=120, *, control=None):
                     if query_seen(previous, goal.query):
                         raise Stopped("Start with a different query.")
                     await activate(kind, goal.query)
-                    await confirmed(page, origin, wait_results)
+                    await confirmed(page, origin, wait_results, readiness=readiness)
                 elif kind == "filter":
                     if goal.group:
                         await activate("group", goal.group)
                     choice = await activate(kind, goal.facet)
 
                     async def filtered():
-                        if page.url == previous or not await wait_results():
+                        if page.url == previous:
                             return False
                         if choice["href"] and not choice["href"].endswith("#"):
                             target = urlsplit(choice["href"])
@@ -182,9 +202,14 @@ async def run(page, goal, vision=None, limit=120, *, control=None):
                                 parse_qsl(target.query)
                             ).issubset(parse_qsl(actual.query)):
                                 return False
-                        return True
+                        return await search_ready(
+                            page,
+                            goal.query,
+                            readiness=readiness,
+                            target=("detail", goal.title),
+                        )
 
-                    await confirmed(page, origin, filtered)
+                    await confirmed(page, origin, filtered, readiness=readiness)
                 else:
                     product = await activate(kind, goal.title)
 
@@ -201,7 +226,7 @@ async def run(page, goal, vision=None, limit=120, *, control=None):
                             for t in titles
                         )
 
-                    await confirmed(page, origin, detail)
+                    await confirmed(page, origin, detail, readiness=readiness)
                 if control:
                     await control.verified(kind, page.url, locator.trace[-1])
                 record.update(ok=True, path=urlsplit(page.url).path)
@@ -261,7 +286,7 @@ async def benchmark(args, goal, vision):
                 service_workers="block",
             )
             await page.goto(goal.start, wait_until="domcontentloaded", timeout=45000)
-            return await run(page, goal, vision)
+            return await run(page, goal, vision, adaptive=args.adaptive)
         finally:
             await browser.close()
 
@@ -287,6 +312,11 @@ def main():
         "--heading",
         default="",
         help="Expected heading if different from the link label",
+    )
+    parser.add_argument(
+        "--adaptive",
+        action="store_true",
+        help="Watch DOM changes and allow one anonymous same-origin item prefetch",
     )
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()

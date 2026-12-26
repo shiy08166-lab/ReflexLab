@@ -121,7 +121,7 @@ async def open_start(page, site):
     )
 
 
-async def execute(job, site, vision):
+async def execute(job, site, vision, *, adaptive=False):
     await job.checkpoint()
     if site is None:
         await open_start(job.page, job.site)
@@ -129,12 +129,14 @@ async def execute(job, site, vision):
         job.page.url.rstrip("/") == job.goal.start.rstrip("/"),
         "The prepared page changed.",
     )
-    result = await run(job.page, job.goal, vision, limit=None, control=job)
+    result = await run(
+        job.page, job.goal, vision, limit=None, control=job, adaptive=adaptive
+    )
     if not result["ok"]:
         job.fail(result["error"], result["lookups"][-1] if result["lookups"] else None)
 
 
-async def operate(engine, page, task_id, vision, *, prepared_site=None):
+async def operate(engine, page, task_id, vision, *, prepared_site=None, adaptive=False):
     """One worker claims a single ID. Detect stop even during a pending page load."""
     need(re.fullmatch("[0-9a-f]{16}", task_id), "Invalid task ID.")
     key = "job-" + task_id
@@ -145,7 +147,9 @@ async def operate(engine, page, task_id, vision, *, prepared_site=None):
             need(prepared == (prepared_site is not None), "Unexpected catalog session.")
             if prepared:
                 need(CATALOGS[prepared_site][1] == job.goal.start, "Wrong catalog.")
-            work = asyncio.create_task(execute(job, prepared_site, vision))
+            work = asyncio.create_task(
+                execute(job, prepared_site, vision, adaptive=adaptive)
+            )
             try:
                 while not work.done():
                     if (await asyncio.wait([work], timeout=0.10))[0]:
@@ -165,7 +169,7 @@ async def operate(engine, page, task_id, vision, *, prepared_site=None):
             (engine.root / (key + ".lock")).unlink(missing_ok=True)
 
 
-async def serve_prepared(engine, page, site, vision, *, seconds=300):
+async def serve_prepared(engine, page, site, vision, *, seconds=300, adaptive=False):
     """Offer an already visible catalog landing page for the next matching instruction."""
     start = CATALOGS[site][1]
     deadline = now() + seconds * 1000
@@ -185,7 +189,7 @@ async def serve_prepared(engine, page, site, vision, *, seconds=300):
             await asyncio.sleep(0.025)
         else:
             return
-    await operate(engine, page, t["id"], vision, prepared_site=site)
+    await operate(engine, page, t["id"], vision, prepared_site=site, adaptive=adaptive)
 
 
 @asynccontextmanager
@@ -215,15 +219,17 @@ async def session(engine, resources, browser, args):
         return 2
     mode, name = args
     if not (
-        (mode == "--prepare" and name in CATALOGS)
+        (mode in ("--prepare", "--prepare-adaptive") and name in CATALOGS)
         or (mode == "--task" and re.fullmatch("[a-f0-9]{16}", name))
     ):
         return 2
     vision = Vision(Path(resources).parent / "MacOS/ReflexLabVision")
     async with catalog_window(browser) as page:
-        if mode == "--prepare":
+        if mode in ("--prepare", "--prepare-adaptive"):
             await open_start(page, name)
-            await serve_prepared(engine, page, name, vision)
+            await serve_prepared(
+                engine, page, name, vision, adaptive=mode == "--prepare-adaptive"
+            )
         else:
             await operate(engine, page, name, vision)
         # Return control to the user without closing a successfully opened detail page.
