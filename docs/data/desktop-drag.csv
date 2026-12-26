@@ -1,0 +1,10 @@
+order,group,client,outcome,step1_ms,step2_ms,step3_ms,total_ms,observed_ms,crossings
+1,sea,swift,failed,,,,,1254.113,0
+2,sea,sky,unexpected_change,,,,,3770.483,1
+3,sea,codex,failed,1432.508,,,,2783.502,1
+4,tree,sky,unexpected_change,,,,,3434.802,1
+5,tree,codex,failed,1442.199,,,,2785.528,1
+6,tree,swift,failed,1446.830,1620.502,,,4433.414,2
+7,reef,codex,failed,,,,,1178.961,0
+8,reef,swift,failed,1472.846,1642.180,,,4512.162,2
+9,reef,sky,verified,6317.408,4257.124,3727.068,14301.600,14301.600,3

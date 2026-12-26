@@ -19,6 +19,16 @@ The local parser recognizes a limited set of search, filter, open and drag instr
 
 [Build the local Mac app, set up Chrome and connect Codex](docs/desktop.md). The benchmark CLI below runs independently.
 
+## Finder to TextEdit
+
+Each client had to drag three sample files into TextEdit, one at a time. **Skydive finished 1 of 3 tasks** in the first comparison. Both ReflexLab clients stopped mid-drag on all three attempts. No file order produced a complete set of timings for a speed comparison.
+
+![Correctly appended paths in nine first attempts and six separate follow-up trials. Only Skydive finished one original task. Both ReflexLab clients completed all three tasks in the follow-up.](docs/images/desktop-drag.svg)
+
+A separate diagnostic showed that macOS can report the Finder window itself at its edge. After correcting that check, SwiftUI and Codex MCP each finished **3/3** in a ReflexLab-only follow-up. Mean task times were **4.90 s** and **4.98 s**. Skydive did not repeat this test.
+
+[Read the protocol, failure analysis and timings](docs/benchmark.md#finder-to-textedit) · [First-attempt CSV](docs/data/desktop-drag.csv)
+
 ## Browser comparisons
 
 ### Cold starts with the native pointer

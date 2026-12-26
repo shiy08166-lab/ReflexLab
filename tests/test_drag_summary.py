@@ -1,6 +1,7 @@
+import csv
 import unittest
 
-from scripts.summarize_drag import CLIENTS, COLUMNS, summarize
+from scripts.summarize_drag import CLIENTS, COLUMNS, DEFAULT, summarize
 
 
 def rows():
@@ -43,6 +44,22 @@ class DragSummary(unittest.TestCase):
         for client in data["clients"].values():
             self.assertEqual(client["matched"]["full_step"]["p95_ms"], 8)
             self.assertEqual(client["matched"]["task"]["mean_ms"], 20)
+
+    def test_first_attempt_dataset(self):
+        with DEFAULT.open(newline="", encoding="utf-8") as file:
+            data = summarize(csv.DictReader(file))
+        self.assertEqual(data["attempts"], 9)
+        self.assertEqual(data["matched_groups"], 0)
+        for name, client in data["clients"].items():
+            self.assertEqual(client["attempts"], 3)
+            self.assertEqual(client["verified"], int(name == "sky"))
+            self.assertEqual(client["matched"]["task"]["n"], 0)
+            self.assertIsNone(client["matched"]["full_step"]["mean_ms"])
+            if name != "sky":
+                self.assertIsNone(client["all_verified"]["full_step"]["p95_ms"])
+        sky = data["clients"]["sky"]["all_verified"]
+        self.assertEqual(sky["full_step"], dict(n=3, mean_ms=4767.2, p95_ms=6317.408))
+        self.assertEqual(sky["task"]["mean_ms"], 14301.6)
 
     def test_no_complete_group(self):
         trials = rows()[:3]

@@ -22,6 +22,63 @@ The four synthetic tasks each contain three stages with six choices. The test st
 - Browser time starts after setup. The bookstore starts planning and preparation at the first step. Consecutive verification timestamps count overlap once. Use `including_warmup_ms` to charge the optional HEAD request to the first step. Other page loads can overlap. Do not add all navigation durations together.
 - P95 is the observation at rank ceil(0.95 × n) after sorting. With 12 or fewer steps it equals the maximum. One run is a diagnostic, not evidence of stable tail performance.
 
+## Finder to TextEdit
+
+### Nine first attempts
+
+Three clients received the same Chinese instruction for each file order on one Mac. They used real Finder and TextEdit windows with fresh, disposable files. The first instruction translated to English reads as follows.
+
+> In the Finder RL-Files window, drag Ocean.txt, Pine.txt and Coral.txt one by one to the end of the RL-List document in TextEdit on the right. Use only the mouse. Confirm each path appears before dragging the next file. Stop when done and leave other windows alone.
+
+The next orders started with Pine and Coral respectively, rotating the same list. Client order rotated too. We used a dedicated SwiftUI build, a session-specific Codex MCP connection and the Skydive Mac app. ReflexLab used its local parser at normal pointer speed. See [how to prepare the workspace](desktop.md#drag-files-from-finder-into-textedit).
+
+- Start just before pressing Run, invoking `reflexlab_drag` through Codex app-server, or pressing Return in Skydive. Exclude app launch, window preparation, prompt entry, Codex model deliberation, closing narration and cleanup.
+- Read TextEdit's accessibility value with a 10 ms sleep between checks. End each step when exactly one more expected path appears after the original header and all preceding paths. A step includes everything since submission or the previous confirmation. End the task at confirmation three.
+- Require intact source files, three correct changes in order and completion within 75 seconds. Stop on an unexpected edit or interruption. Keep the first result without retries. For ReflexLab also check the native drag receipt. Mouse events show window crossings but cannot identify who moved the pointer.
+- Compute step latency on completed tasks. Compare speeds only within orders completed by all three clients. P95 uses nearest rank and equals the maximum for each sample here.
+
+| Attempt | First file | Client | Paths verified | Task (ms) | Stopped after (ms) |
+| ---: | --- | --- | ---: | ---: | ---: |
+| 1 | Ocean | SwiftUI | 0 | — | 1,254.113 |
+| 2 | Ocean | Skydive | 0 | — | 3,770.483 |
+| 3 | Ocean | Codex MCP | 1 | — | 2,783.502 |
+| 4 | Pine | Skydive | 0 | — | 3,434.802 |
+| 5 | Pine | Codex MCP | 1 | — | 2,785.528 |
+| 6 | Pine | SwiftUI | 2 | — | 4,433.414 |
+| 7 | Coral | Codex MCP | 0 | — | 1,178.961 |
+| 8 | Coral | SwiftUI | 2 | — | 4,512.162 |
+| 9 | Coral | Skydive | 3 | 14,301.600 | — |
+
+**No order yielded a matched comparison.** Skydive completed 1/3 tasks. Its three steps took 6,317.408, 4,257.124 and 3,727.068 ms, with a mean of 4,767.200 ms and P95 of 6,317.408 ms. On attempts 2 and 4 the first filename was correct, but the path appeared before the header's newline. The observer stopped each attempt on that change.
+
+Both ReflexLab clients completed 0/3 tasks at revision `f5fcfd5`. Every failed receipt reported an interruption after pressing the mouse button. Partial progress appears in the [anonymous CSV](data/desktop-drag.csv). An early stop has no task duration and contributes no step times to the completed-task statistics. The CSV's `observed_ms` includes time up to the stop. Run this from the repository root to reproduce the first-attempt summary offline.
+
+~~~sh
+python3 scripts/summarize_drag.py docs/data/desktop-drag.csv
+~~~
+
+### Separate validation after the window-edge fix
+
+A separate diagnostic reproduced an interruption at the edge of Finder. macOS returned the window itself, with no enclosing window attribute. The driver now accepts either of the two prepared windows directly or an element belonging to one of them. Other windows still block the drag. The original receipts do not establish the exact cause of every interruption.
+
+Revision `6b84112` ran the same three instructions once per ReflexLab client with the same observer. All 18 paths matched, and all source files stayed intact. These six additional trials have no concurrent Skydive control and are excluded from the nine first attempts.
+
+| Client | First file | Step 1 (ms) | Step 2 (ms) | Step 3 (ms) | Task (ms) |
+| --- | --- | ---: | ---: | ---: | ---: |
+| SwiftUI | Ocean | 1,536.116 | 1,593.868 | 1,638.285 | 4,768.269 |
+| Codex MCP | Ocean | 1,695.684 | 1,653.441 | 1,666.451 | 5,015.576 |
+| Codex MCP | Pine | 1,762.354 | 1,645.697 | 1,607.461 | 5,015.513 |
+| SwiftUI | Pine | 1,692.398 | 1,636.523 | 1,626.202 | 4,955.123 |
+| Codex MCP | Coral | 1,698.867 | 1,610.657 | 1,608.915 | 4,918.438 |
+| SwiftUI | Coral | 1,709.615 | 1,633.622 | 1,639.441 | 4,982.678 |
+
+| Client | Tasks | Mean step (ms) | P95 step (ms) | Mean task (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| SwiftUI | 3/3 | 1,634.008 | 1,709.615 | 4,902.023 |
+| Codex MCP | 3/3 | 1,661.059 | 1,762.354 | 4,983.176 |
+
+All 18 steps exceeded 178 ms. This small sample covers one prepared drag workflow. It cannot establish a general speed ranking or long-run reliability.
+
 ## Native pointer comparison
 
 All **18 cold starts** passed on the first attempt. Both ReflexLab clients finished sooner than Skydive in all six site and pass combinations. The quickest complete step took **736.9 ms**. No step hit 178 ms.
