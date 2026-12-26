@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1050" height="668" viewBox="0 0 1050 668" role="img" aria-labelledby="title description">
+  <title id="title">From a closed browser to a verified page</title>
+  <desc id="description">Each task used a new Chrome process. ReflexLab · SwiftUI completed 5/6 cold starts and averaged 5.76 s in the matched comparison. ReflexLab · Codex MCP completed 6/6 cold starts and averaged 6.86 s in the matched comparison. Skydive completed 5/6 cold starts and averaged 23.72 s in the matched comparison.</desc>
+  <g font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif" style="font-variant-numeric:tabular-nums">
+  <rect x="0" y="0" width="1050" height="668" rx="18" fill="#F6FAFA"/>
+  <rect x="36" y="32" width="38" height="38" rx="10" fill="#132D39"/>
+  <path d="M42 56 51 43l10 6 7-5 2 2-9 13-10-6-7 5Z" fill="#83F8D0"/>
+  <text x="87" y="58" text-anchor="start" font-size="17" font-weight="800" fill="#132D39" letter-spacing="2">REFLEXLAB</text>
+  <text x="1012" y="58" text-anchor="end" font-size="16" font-weight="700" fill="#496372" letter-spacing="1.5">DESKTOP ALPHA   /   COLD BROWSER</text>
+  <text x="36" y="122" text-anchor="start" font-size="37" font-weight="740" fill="#132D39" >From a closed browser to a verified page</text>
+  <text x="37" y="159" text-anchor="start" font-size="20" font-weight="480" fill="#496372" >A common launcher opened the catalog. Each client then received the same Chinese request.</text>
+  <text x="38" y="210" text-anchor="start" font-size="15" font-weight="760" fill="#496372" letter-spacing=".8">MEAN TASK TIME</text>
+  <rect x="294" y="196" width="13" height="13" rx="3" fill="#385575"/>
+  <text x="315" y="209" text-anchor="start" font-size="17" font-weight="550" fill="#496372" >Browser start</text>
+  <rect x="475" y="196" width="13" height="13" rx="3" fill="#109886"/>
+  <text x="496" y="209" text-anchor="start" font-size="17" font-weight="550" fill="#496372" >Page waiting</text>
+  <rect x="667" y="196" width="13" height="13" rx="3" fill="#7354A5"/>
+  <text x="688" y="209" text-anchor="start" font-size="17" font-weight="550" fill="#496372" >Actions</text>
+  <rect x="820" y="196" width="13" height="13" rx="3" fill="#CA782A"/>
+  <text x="841" y="209" text-anchor="start" font-size="17" font-weight="550" fill="#496372" >Handoff</text>
+  <path d="M36 232 L1014 232" stroke="#C8D8DB" stroke-width="1.4"/>
+  <text x="38" y="273" text-anchor="start" font-size="20" font-weight="680" fill="#132D39" >ReflexLab · SwiftUI</text>
+  <rect x="294" y="255" width="578" height="19" rx="0" fill="#E4ECEF"/>
+  <rect x="294" y="255" width="9.942" height="19" rx="0" fill="#385575"/>
+  <rect x="303.942" y="255" width="115.177" height="19" rx="0" fill="#109886"/>
+  <rect x="419.119" y="255" width="6.64" height="19" rx="0" fill="#7354A5"/>
+  <rect x="425.759" y="255" width="1.317" height="19" rx="0" fill="#CA782A"/>
+  <text x="1009" y="273" text-anchor="end" font-size="24" font-weight="735" fill="#132D39" >5.76 s</text>
+  <text x="38" y="332" text-anchor="start" font-size="20" font-weight="680" fill="#132D39" >ReflexLab · Codex MCP</text>
+  <rect x="294" y="314" width="578" height="19" rx="0" fill="#E4ECEF"/>
+  <rect x="294" y="314" width="9.552" height="19" rx="0" fill="#385575"/>
+  <rect x="303.552" y="314" width="141.861" height="19" rx="0" fill="#109886"/>
+  <rect x="445.414" y="314" width="6.693" height="19" rx="0" fill="#7354A5"/>
+  <rect x="452.107" y="314" width="0.609" height="19" rx="0" fill="#CA782A"/>
+  <text x="1009" y="332" text-anchor="end" font-size="24" font-weight="735" fill="#132D39" >6.86 s</text>
+  <text x="38" y="391" text-anchor="start" font-size="20" font-weight="680" fill="#132D39" >Skydive</text>
+  <rect x="294" y="373" width="578" height="19" rx="0" fill="#E4ECEF"/>
+  <rect x="294" y="373" width="10.088" height="19" rx="0" fill="#385575"/>
+  <rect x="304.088" y="373" width="213.822" height="19" rx="0" fill="#109886"/>
+  <rect x="517.91" y="373" width="322.805" height="19" rx="0" fill="#7354A5"/>
+  <rect x="840.715" y="373" width="1.602" height="19" rx="0" fill="#CA782A"/>
+  <text x="1009" y="391" text-anchor="end" font-size="24" font-weight="735" fill="#132D39" >23.72 s</text>
+  <path d="M36 420 L1014 420" stroke="#C8D8DB" stroke-width="1.4"/>
+  <text x="38" y="459" text-anchor="start" font-size="14" font-weight="720" fill="#496372" >CLIENT</text>
+  <text x="371" y="459" text-anchor="end" font-size="14" font-weight="760" fill="#496372" >START</text>
+  <text x="502" y="459" text-anchor="end" font-size="14" font-weight="760" fill="#496372" >PAGES</text>
+  <text x="638" y="459" text-anchor="end" font-size="14" font-weight="760" fill="#496372" >ACTIONS</text>
+  <text x="756" y="459" text-anchor="end" font-size="14" font-weight="760" fill="#496372" >HANDOFF</text>
+  <text x="888" y="459" text-anchor="end" font-size="14" font-weight="760" fill="#496372" >TASK P95</text>
+  <text x="1007" y="459" text-anchor="end" font-size="14" font-weight="760" fill="#496372" >VERIFIED</text>
+  <text x="38" y="498" text-anchor="start" font-size="18" font-weight="630" fill="#132D39" >ReflexLab · SwiftUI</text>
+  <text x="371" y="498" text-anchor="end" font-size="18" font-weight="560" fill="#132D39" >0.43 s</text>
+  <text x="502" y="498" text-anchor="end" font-size="18" font-weight="560" fill="#132D39" >4.98 s</text>
+  <text x="638" y="498" text-anchor="end" font-size="18" font-weight="560" fill="#132D39" >0.29 s</text>
+  <text x="756" y="498" text-anchor="end" font-size="18" font-weight="560" fill="#132D39" >0.06 s</text>
+  <text x="888" y="498" text-anchor="end" font-size="18" font-weight="640" fill="#132D39" >8.23 s</text>
+  <text x="1007" y="498" text-anchor="end" font-size="18" font-weight="675" fill="#132D39" >5 / 6</text>
+  <text x="38" y="536" text-anchor="start" font-size="18" font-weight="630" fill="#132D39" >ReflexLab · Codex MCP</text>
+  <text x="371" y="536" text-anchor="end" font-size="18" font-weight="560" fill="#132D39" >0.41 s</text>
+  <text x="502" y="536" text-anchor="end" font-size="18" font-weight="560" fill="#132D39" >6.14 s</text>
+  <text x="638" y="536" text-anchor="end" font-size="18" font-weight="560" fill="#132D39" >0.29 s</text>
+  <text x="756" y="536" text-anchor="end" font-size="18" font-weight="560" fill="#132D39" >0.03 s</text>
+  <text x="888" y="536" text-anchor="end" font-size="18" font-weight="640" fill="#132D39" >16.00 s</text>
+  <text x="1007" y="536" text-anchor="end" font-size="18" font-weight="675" fill="#132D39" >6 / 6</text>
+  <text x="38" y="574" text-anchor="start" font-size="18" font-weight="630" fill="#132D39" >Skydive</text>
+  <text x="371" y="574" text-anchor="end" font-size="18" font-weight="560" fill="#132D39" >0.44 s</text>
+  <text x="502" y="574" text-anchor="end" font-size="18" font-weight="560" fill="#132D39" >9.25 s</text>
+  <text x="638" y="574" text-anchor="end" font-size="18" font-weight="560" fill="#132D39" >13.96 s</text>
+  <text x="756" y="574" text-anchor="end" font-size="18" font-weight="560" fill="#132D39" >0.07 s</text>
+  <text x="888" y="574" text-anchor="end" font-size="18" font-weight="640" fill="#132D39" >32.36 s</text>
+  <text x="1007" y="574" text-anchor="end" font-size="18" font-weight="675" fill="#132D39" >5 / 6</text>
+  <path d="M36 595 L1014 595" stroke="#C8D8DB" stroke-width="1.4"/>
+  <text x="37" y="625" text-anchor="start" font-size="17" font-weight="520" fill="#496372" >All 18 starts count toward completion. Timings use the four groups all three clients verified.</text>
+  <text x="37" y="650" text-anchor="start" font-size="17" font-weight="520" fill="#496372" >Actions include client processing and input. Pages include the landing page and three navigations.</text>
+  </g>
+</svg>

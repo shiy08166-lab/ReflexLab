@@ -19,6 +19,21 @@ The local parser recognizes a limited set of search, filter and open instruction
 
 ## Browser comparisons
 
+### Starting with Chrome closed
+
+We ran the same three catalog requests from a fresh browser process each time. A common launcher opened the starting page before submitting the original Chinese instruction to each client. The clock covered launch, page loads and all three actions.
+
+![Cold starts on three public catalogs. SwiftUI verified five of six tasks and averaged 5.76 seconds for matched runs. Codex MCP verified six of six and averaged 6.86 seconds. Skydive verified five of six and averaged 23.72 seconds.](docs/images/cold-catalog.svg)
+
+MCP completed **6/6** attempts. SwiftUI had one landing failure and Skydive had one client pause. Page waits took **87%** of SwiftUI time and **89%** of MCP time in the four groups where all three succeeded.
+
+In a separate check each client completed **3/3** tasks. SwiftUI averaged **6.27 s**, MCP **6.97 s** and Skydive **15.48 s**. These numbers cover a constrained parser, a direct MCP tool call and three read-only tasks on one Mac.
+
+[See the timing breakdown and failures](docs/benchmark.md#cold-browser-comparison) · [Recalculate the tables offline](docs/benchmark.md#recalculate-the-cold-browser-results)
+
+<details>
+<summary>Earlier browser comparisons and open-page timings</summary>
+
 ### Identical natural-language instructions
 
 We sent the same Chinese requests to SwiftUI, the registered Codex MCP tool and Skydive on Arduino, Adafruit and Project Gutenberg. SwiftUI verified **6/6** tasks, MCP **5/6** and Skydive **4/6**. In the three groups where all clients succeeded, SwiftUI finished first each time. Task times averaged **2.24 s**, **2.87 s** and **13.63 s**, respectively.
@@ -30,9 +45,6 @@ Two Skydive attempts timed out, one during a pause and one with uncertain delive
 These tasks started with the catalog open. ReflexLab parsed a limited instruction format locally. The MCP timer started at tool invocation and excluded any Codex reasoning. This small test covers three read-only tasks on one Mac.
 
 [See the exact instructions, every attempt and the scoring rules](docs/benchmark.md#desktop-and-mcp-with-identical-instructions) · [Try the app](docs/desktop.md)
-
-<details>
-<summary>Earlier CLI and site-specific comparisons</summary>
 
 ### Structured CLI input on three public sites
 
