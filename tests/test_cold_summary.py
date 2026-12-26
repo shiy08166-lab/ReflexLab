@@ -102,6 +102,26 @@ class ColdSummaryTests(unittest.TestCase):
             self.assertEqual(full["at_most_178_ms"], 0)
             self.assertAlmostEqual(full["mean_ms"], expected_mean, delta=0.002)
 
+    def test_native_pointer_series(self):
+        path = DEFAULT.with_name("catalog-pointer.csv")
+        with path.open(encoding="utf-8", newline="") as f:
+            series = summarize(csv.DictReader(f))["primary"]
+        self.assertEqual(series["matched_groups"], 6)
+        for name, mean, tail, total in [
+            ("swift", 1470.273, 3142.000, 9598.340),
+            ("codex", 1404.723, 2278.416, 9340.008),
+            ("sky", 4879.526, 16665.135, 20394.679),
+        ]:
+            with self.subTest(client=name):
+                client = series["clients"][name]
+                self.assertEqual((client["attempts"], client["verified"]), (6, 6))
+                matched = client["matched"]
+                full = matched["full_step"]
+                self.assertEqual((full["n"], full["at_most_178_ms"]), (18, 0))
+                self.assertAlmostEqual(full["mean_ms"], mean, delta=0.002)
+                self.assertAlmostEqual(full["p95_ms"], tail, delta=0.002)
+                self.assertAlmostEqual(matched["total_ms"]["mean_ms"], total, delta=0.002)
+
     def test_published_series(self):
         with DEFAULT.open(encoding="utf-8", newline="") as f:
             report = summarize(csv.DictReader(f))

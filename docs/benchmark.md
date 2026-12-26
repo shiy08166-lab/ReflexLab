@@ -22,6 +22,53 @@ The four synthetic tasks each contain three stages with six choices. The test st
 - Browser time starts after setup. The bookstore starts planning and preparation at the first step. Consecutive verification timestamps count overlap once. Use `including_warmup_ms` to charge the optional HEAD request to the first step. Other page loads can overlap. Do not add all navigation durations together.
 - P95 is the observation at rank ceil(0.95 × n) after sorting. With 12 or fewer steps it equals the maximum. One run is a diagnostic, not evidence of stable tail performance.
 
+## Native pointer comparison
+
+All **18 cold starts** passed on the first attempt. Both ReflexLab clients finished sooner than Skydive in all six site and pass combinations. The quickest complete step took **736.9 ms**. No step hit 178 ms.
+
+![Full step means of 1,470 ms for SwiftUI, 1,405 ms for Codex MCP and 4,880 ms for Skydive. Each client completed six cold tasks.](images/catalog-pointer.svg)
+
+### What the pointer did
+
+An isolated Mac build at `82e62c5` ran the [same Chinese instructions](#desktop-and-mcp-with-identical-instructions) through SwiftUI and a session-specific Codex MCP server. Both used the [native pointer](desktop.md#native-pointer-on-macos) at normal speed with speculative loading disabled. Skydive received each instruction in its Mac client. The three read-only tasks require search, filter and open. ReflexLab uses a constrained local parser. These results describe those tasks on one Mac.
+
+The ReflexLab worker sent three native clicks per task. Receipts recorded **36 button presses and 36 releases**, with 701 movement events. Movement averaged 338.8 ms per step in SwiftUI and 328.6 ms in MCP. The browser handled scrolling, text entry and Enter. The Adafruit search control used the browser accessibility tree four times. The remaining 32 controls used DOM labels. None required OCR or a drag. The observer did not measure Skydive's input mechanism.
+
+### Full steps and elapsed time
+
+We repeated the [cold-start timing boundaries](#the-timing-boundaries), alternating client order twice per site. For every attempt the dedicated browser was fully closed before starting a fresh process and profile. The clock covered browser launch, landing, handoff and three full steps, with a 120 s limit and no retries. The clients were ready with the instruction staged before the clock started. MCP used direct tool invocation without a model turn. The clock stopped at the verified detail heading, before any closing narration.
+
+A **full step** runs from submission or the last visible confirmation to the next visible confirmation. The first matching document request divides action time from page wait. An independent observer verified the search, filtered result and named detail in order. ReflexLab also had to produce three completed native click receipts. Every client had 18 individual steps and six task totals. At these sample sizes nearest-rank P95 is the maximum.
+
+| Client | First attempt | Action mean / P95 (ms) | Mean page wait (ms) | Full step mean / P95 (ms) | Mean cold task | Cold task P95 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| SwiftUI | 6/6 | 556.5 / 1,096.0 | 913.8 | 1,470.3 / 3,142.0 | 9.598 s | 17.608 s |
+| Codex MCP | 6/6 | 594.6 / 1,287.6 | 810.1 | 1,404.7 / 2,278.4 | 9.340 s | 15.312 s |
+| Skydive | 6/6 | 4,065.2 / 15,622.1 | 814.3 | 4,879.5 / 16,665.1 | 20.395 s | 28.183 s |
+
+| Site | Pass | Client order | SwiftUI (s) | Codex MCP (s) | Skydive (s) |
+| --- | ---: | --- | ---: | ---: | ---: |
+| Arduino | 1 | SwiftUI, Skydive, MCP | 13.514 | 13.138 | 28.183 |
+| Adafruit | 1 | Skydive, MCP, SwiftUI | 7.261 | 8.070 | 18.398 |
+| Project Gutenberg | 1 | MCP, SwiftUI, Skydive | 5.760 | 6.637 | 13.666 |
+| Project Gutenberg | 2 | Skydive, SwiftUI, MCP | 5.602 | 5.550 | 14.568 |
+| Adafruit | 2 | SwiftUI, MCP, Skydive | 7.845 | 7.333 | 20.604 |
+| Arduino | 2 | MCP, Skydive, SwiftUI | 17.608 | 15.312 | 26.949 |
+
+The primary result includes one acknowledged Skydive client prompt in the first Arduino pass. Removing that entire group for all three clients gives mean task times of **8.82 s**, **8.58 s** and **18.84 s**, respectively.
+
+### Cost of visible movement and limits
+
+The [previous adaptive run](#adaptive-catalog-waits) covered the same six groups. Mean full steps rose by 189.4 ms for SwiftUI and 143.5 ms for MCP. Mean action times rose while page waits fell. The runs used different loading strategies at different times, so the comparison cannot isolate cursor movement. Even the shortest ReflexLab page wait in this run took 388.9 ms.
+
+No website verification challenge was observed. This run cannot show whether pointer speed affects the chance of a challenge. In a **separate offline fixture**, five drops reached the target. External input interrupted three drags and each released its button. A simulated verification page paused twice, including a resume attempt while the prompt was still present. No clicks occurred while paused. Travel over 450 screen points took 694 ms on Slow, 302 ms on Normal and 152 ms on Fast.
+
+Recompute the timing table from the [anonymous intervals](data/catalog-pointer.csv) with Python 3.11 or newer. See the [offline gesture check](desktop.md#use-the-gesture-api) for local input testing.
+
+~~~sh
+python3 scripts/summarize_cold.py docs/data/catalog-pointer.csv
+~~~
+
 ## Adaptive catalog waits
 
 All three clients verified **6 of 6** cold tasks. Both ReflexLab entry points finished ahead of Skydive in every group. The fastest complete ReflexLab step took **398.7 ms**. None of the 54 steps reached 178 ms.
