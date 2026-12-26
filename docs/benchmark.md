@@ -24,6 +24,34 @@ The four synthetic tasks each contain three stages with six choices. The test st
 
 ## Finder to TextEdit
 
+### Drag comparison after the fix
+
+We repeated all nine first attempts on the merged revision `65b99cf` with the [original instructions and timing rules](#nine-first-attempts). The three clients received identical Chinese instructions within each group. The order of clients, order of files, window sizes, observer and 75-second limit stayed the same. Each attempt used new samples. All figures below are in milliseconds.
+
+| Client | Completed | Verified steps | Mean full step | P95 full step | Mean task |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| SwiftUI | 3/3 | 9 | 1,638.243 | 1,740.921 | 4,914.730 |
+| Codex MCP | 3/3 | 9 | 1,653.830 | 1,692.638 | 4,961.491 |
+| Skydive | 0/3 | 0 | — | — | — |
+
+Only completed tasks contribute to each client's timing. SwiftUI had a lower mean and MCP a lower observed P95. With nine steps per client, P95 is the maximum. Every verified step exceeded 178 ms.
+
+| Attempt | First file | Client | Step 1 | Step 2 | Step 3 | Task | Stopped after |
+| ---: | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 1 | Ocean | SwiftUI | 1,560.584 | 1,616.144 | 1,630.150 | 4,806.878 | — |
+| 2 | Ocean | Skydive | — | — | — | — | 8,497.897 |
+| 3 | Ocean | Codex MCP | 1,683.493 | 1,664.963 | 1,635.459 | 4,983.915 | — |
+| 4 | Pine | Skydive | — | — | — | — | 19,148.393 |
+| 5 | Pine | Codex MCP | 1,683.340 | 1,659.003 | 1,631.205 | 4,973.548 | — |
+| 6 | Pine | SwiftUI | 1,740.921 | 1,613.865 | 1,611.066 | 4,965.852 | — |
+| 7 | Coral | Codex MCP | 1,692.638 | 1,625.976 | 1,608.396 | 4,927.010 | — |
+| 8 | Coral | SwiftUI | 1,727.526 | 1,601.548 | 1,642.386 | 4,971.460 | — |
+| 9 | Coral | Skydive | — | — | — | — | 3,621.627 |
+
+Skydive dragged the correct first file in each group. The observer required `Drop list\n<path>` and saw `Drop list<path>\n`. It stopped on that change, leaving no opportunity to recover. The three stop times describe that first edit. **No three-way speed comparison is possible.** All source files remained intact.
+
+Recalculate from the [anonymous rows](data/desktop-drag-rematch.csv) with `python3 scripts/summarize_drag.py docs/data/desktop-drag-rematch.csv`. The `all_verified` field gives the times above. The `matched` field has zero observations.
+
 ### Nine first attempts
 
 Three clients received the same Chinese instruction for each file order on one Mac. They used real Finder and TextEdit windows with fresh, disposable files. The first instruction translated to English reads as follows.

@@ -1,0 +1,42 @@
+import csv
+import unittest
+from xml.etree import ElementTree
+
+from scripts import benchmark_table as table
+from scripts.summarize_drag import summarize
+
+
+class BenchmarkTableTests(unittest.TestCase):
+    def test_published_versions_match_data(self):
+        svg = table.render()
+        ElementTree.fromstring(svg)
+        self.assertEqual(table.CHART.read_text(encoding="utf-8"), svg)
+        readme = (table.DOCS.parent / "README.md").read_text(encoding="utf-8")
+        self.assertIn(table.text_table(), readme)
+
+    def test_first_attempts_and_stops(self):
+        path = table.DOCS / "data/desktop-drag-rematch.csv"
+        with path.open(newline="", encoding="utf-8") as source:
+            rows = list(csv.DictReader(source))
+        report = summarize(rows)
+        self.assertEqual(report["attempts"], 9)
+        self.assertEqual(report["matched_groups"], 0)
+        for name, r in report["clients"].items():
+            self.assertEqual(r["verified"], 0 if name == "sky" else 3)
+            self.assertIsNone(r["matched"]["task"]["mean_ms"])
+        self.assertEqual(report["clients"]["sky"]["all_verified"]["task"]["n"], 0)
+
+    def test_matched_browser_timings_and_unranked_drag(self):
+        drag, pointer, adaptive, standard = table.sections()
+        self.assertEqual(drag[4][1], (1638.243, 1653.83, None))
+        self.assertEqual(drag[4][2], (1740.921, 1692.638, None))
+        self.assertEqual(drag[4][3], (4914.73, 4961.491, None))
+        self.assertEqual([pointer[3], adaptive[3], standard[3]], [6, 6, 4])
+        self.assertEqual(standard[4][0], (5, 6, 5))
+        self.assertEqual(standard[4][3], (5755.87, 6864.868, 23716.154))
+
+    def test_ties_and_missing_times(self):
+        self.assertEqual(table.format_row(0, (3, 3, 0), 3)[1], {"3 / 3"})
+        self.assertEqual(table.format_row(1, (1, 2, None), 3)[1], set())
+        self.assertEqual(table.format_row(2, (100, 55, 102), 6)[1], {"55 ms"})
+        self.assertEqual(table.format_row(3, (2002, 2530, 2003), 6)[1], {"2.00 s"})
