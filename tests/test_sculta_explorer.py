@@ -3,6 +3,7 @@
 import csv
 from hashlib import sha256
 import json
+import re
 import unittest
 
 from scripts.build_sculta_explorer import END, PAGE, RUNS, START, refresh, unpack
@@ -59,7 +60,17 @@ class ExplorerTest(unittest.TestCase):
             self.assertIn(PAGE.name, (PAGE.parent / page).read_text(encoding="utf-8"))
         image = PAGE.parent / "images" / "sculta-explorer.png"
         self.assertEqual(image.read_bytes()[:8], b"\x89PNG\r\n\x1a\n")
-        self.assertIn(
-            f"](docs/images/{image.name})](docs/{PAGE.name})",
-            (PAGE.parents[1] / "README.md").read_text(encoding="utf-8"),
-        )
+        readme = (PAGE.parents[1] / "README.md").read_text(encoding="utf-8")
+        intro = readme.split("\n## ", 1)[0]
+        releases = "https://github.com/shiy08166-lab/ReflexLab/releases"
+        tag = re.search(re.escape(releases) + r"/tag/v([\w.-]+)\)", intro)
+        self.assertIsNotNone(tag, "Missing pre-release link above the first section")
+        version = tag.group(1)
+        downloads = f"{releases}/download/v{version}"
+        demo = f"{downloads}/ReflexLab-{version}-Explorer.html"
+        self.assertIn(f"]({downloads}/ReflexLab-{version}-macOS-arm64.dmg)", intro)
+        self.assertIn(f"]({downloads}/SHA256SUMS.txt)", intro)
+        self.assertIn(f"]({demo})", intro)
+        self.assertRegex(intro, rf'<a href="{re.escape(demo)}">\s*<img ')
+        self.assertIn(f"](docs/images/{image.name})]({demo})", readme)
+        self.assertIn(f"](docs/{PAGE.name})", readme)
