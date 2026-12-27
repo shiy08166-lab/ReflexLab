@@ -10,9 +10,14 @@ QWEN = "https://cn-beijing.maas.qianwenaiapi.com/compatible-mode/v1/systemone"
 
 
 class Cloud:
-    def __init__(self, client):
+    def __init__(self, client, *, qwen_key=None):
         self.client = client
         self.counts = {"deepseek": 0, "qwen": 0}
+        if qwen_key is not None:
+            if not qwen_key.strip():
+                raise Stopped("Decision mode requires QWEN_API_KEY")
+            self.keys = {"qwen": qwen_key.strip()}
+            return
         self.keys = {
             k: os.environ.get(k.upper() + "_API_KEY", "").strip() for k in self.counts
         }
@@ -20,6 +25,8 @@ class Cloud:
             raise Stopped("Cloud mode requires DEEPSEEK_API_KEY and QWEN_API_KEY")
 
     def post(self, provider, payload):
+        if provider not in self.keys:
+            raise Stopped("Provider unavailable in this mode")
         if self.counts[provider] >= 80:
             raise Stopped("API budget exhausted")
         self.counts[provider] += 1
@@ -87,11 +94,17 @@ class Qwen:
     def __init__(self, cloud):
         self.cloud = cloud
 
-    def choose(self, intent, candidates):
+    def choose(
+        self,
+        intent,
+        candidates,
+        *,
+        instructions="Select the visible control for this goal. ",
+    ):
         start = now()
         question = dict(
             type="choice",
-            instructions="Select the visible control for this goal. " + intent,
+            instructions=instructions + intent,
             criteria={c.id: c.label for c in candidates},
         )
         body = self.cloud.post(
@@ -107,3 +120,37 @@ class Qwen:
             )
         except (ValueError, TypeError, KeyError):
             raise Stopped("Invalid decision response") from None
+
+
+class ModelDecision:
+    """Lazy Sculta feature classification. A locally resolved plan touches no key."""
+
+    model = Qwen.model
+
+    def __init__(self, key_source=None):
+        self.key_source = key_source or (lambda: os.environ.get("QWEN_API_KEY", ""))
+
+    def choose(self, intent, candidates):
+        try:
+            import httpx
+        except ImportError:
+            raise Stopped("Install the cloud extra to enable decision mode.") from None
+        try:
+            key = self.key_source()
+            if not key:
+                raise Stopped("Missing Qwen key.")
+            with httpx.Client(
+                timeout=10, trust_env=False, follow_redirects=False
+            ) as client:
+                return Qwen(Cloud(client, qwen_key=key)).choose(
+                    intent,
+                    candidates,
+                    instructions=(
+                        "Interpret this single CAD feature. Select an equivalent "
+                        "operation. Choose STOP if ambiguous, contradictory or unsupported. "
+                    ),
+                )
+        except Stopped:
+            raise
+        except Exception:
+            raise Stopped("Modeling decision unavailable.") from None

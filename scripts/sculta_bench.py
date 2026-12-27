@@ -9,6 +9,8 @@ import time
 from reflexlab.metrics import describe
 from reflexlab.modeling import Feature, ORIGIN, operate
 from reflexlab.models import Stopped, now
+from reflexlab.model_language import PlanningTrace
+from reflexlab.providers import ModelDecision
 from reflexlab.sculta import Studio, Stdio
 from scripts.sculta_tasks import TASKS, grade
 
@@ -124,6 +126,7 @@ async def execute(
     checkpoint=None,
     *,
     grader=grade,
+    decision=None,
 ):
     """External clients provide a submission callback returning a perf_counter_ns timestamp."""
     if page.url != ORIGIN + "/" or studio.started is not None or studio.events:
@@ -136,13 +139,21 @@ async def execute(
     failure = None
     stop_reason = None
     trace = None
+    planning = (
+        PlanningTrace() if client == "reflexlab" and decision is not None else None
+    )
     try:
         if checkpoint:
             checkpoint(stamp, [])
             last = 0
         async with asyncio.timeout(TIMEOUT_MS / 1000):
             if client == "reflexlab":
-                trace = await operate(page, task.prompt)
+                if planning is None:
+                    trace = await operate(page, task.prompt)
+                else:
+                    trace = await operate(
+                        page, task.prompt, decision=decision, trace=planning
+                    )
             while not studio.exported:
                 if (
                     page.is_closed()
@@ -166,6 +177,8 @@ async def execute(
     record = finish(task, studio, now() - studio.started, failure, grader=grader)
     if stop_reason:
         record["stop_reason"] = stop_reason
+    if trace is None and planning is not None:
+        trace = dict(planner="stopped", **planning.summary())
     record.update(client=client, start_ns=stamp, planner=trace)
     return record
 
@@ -178,6 +191,9 @@ async def main(args):
     else:
         tasks, grader = TASKS, grade
 
+    decision = ModelDecision() if args.decision else None
+    if args.manual and decision is not None:
+        raise ValueError("Manual mode does not use a decision model.")
     folder = args.output.resolve()
     folder.mkdir(mode=0o700, parents=True, exist_ok=False)
     if args.codex:
@@ -219,6 +235,7 @@ async def main(args):
                             "manual" if args.manual else "reflexlab",
                             time.perf_counter_ns,
                             grader=grader,
+                            decision=decision,
                         )
                         save(task.name + ".json", row)
                         print(task.name, row["outcome"], row["observed_ms"], "ms")
@@ -244,6 +261,11 @@ if __name__ == "__main__":
         choices=("original", "transfer"),
         default="original",
         help="Choose the original three tasks or the harder transfer tasks",
+    )
+    parser.add_argument(
+        "--decision",
+        action="store_true",
+        help="Ask Qwen to classify unresolved feature terms with local dimensions only",
     )
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument(
