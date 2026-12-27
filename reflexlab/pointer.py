@@ -118,6 +118,7 @@ class Pointer:
         try:
             if end is not None:
                 self.stats["drags"] += 1
+                self.pressed_at = now()
                 # The destination needs a chance to capture the pointer after down.
                 await asyncio.sleep(self.press_delay)
                 await self._move(end, True)

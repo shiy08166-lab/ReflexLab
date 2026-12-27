@@ -11,7 +11,17 @@ from pathlib import Path
 
 from .desktop import LIVE, atomic, host_lock
 from .drag import DRAG_SPEEDS, SAMPLES, check_names, expected_text
-from .mac_pointer import AX, App, MacInput, attribute as attr, frame, permissions
+from .mac_pointer import (
+    AX,
+    CF,
+    Q,
+    App,
+    MacInput,
+    attribute as attr,
+    frame,
+    permissions,
+    read_pair,
+)
 from .models import Stopped, now
 from .pointer import Pointer, Region, Takeover
 from .shopping import need
@@ -252,16 +262,55 @@ class DragInput(MacInput):
         rc, editor_pid = AX.AXUIElementGetPid(pair.target, None)
         need(not rc, "Lost the TextEdit window.")
         self.editor = AX.AXUIElementCreateApplication(editor_pid)
+        self.standby = standby
+        self.grouped = standby
+        self.parking = False
         self._bind(pid, Region(*pair.bounds[0]), prepared=pair.finder, standby=standby)
         self.region = pair.region
-        self.standby = standby
+
+    def focused(self):
+        if not self.grouped:
+            return super().focused()
+        front, window = read_pair(self.root, ("AXFrontmost", "AXFocusedWindow"))
+        return (
+            front == 1
+            and window == self.window
+            and frame(self.window, grouped=True) == self.bounds
+        )
+
+    def park(self):
+        """Prepare the listen-only tap before publishing the one-use grant."""
+        need(self.standby and self.tap is None, "Expected an unused monitor.")
+        self.parking = True
+        try:
+            self._listen(park=True)
+            # A deliberate disable queues a notification. Consume it here,
+            # before the workspace can accept a task. Never flush at arm time.
+            CF.CFRunLoopRunInMode(self.mode, 0.04, True)
+            if self.parking or Q.CGEventTapIsEnabled(self.tap):
+                self.close()  # No acknowledgement. Create a fresh tap on arm.
+        finally:
+            self.parking = False
+
+    def _observe(self, proxy, kind, event, context):
+        if (
+            self.parking
+            and self.standby
+            and kind == Q.kCGEventTapDisabledByUserInput
+            and not Q.CGEventTapIsEnabled(self.tap)
+        ):
+            self.parking = False
+            return event
+        return super()._observe(proxy, kind, event, context)
 
     def arm(self):
-        need(self.standby and self.tap is None, "Prepare a new drag workspace.")
+        need(self.standby, "Prepare a new drag workspace.")
         self.standby = False
-        # Create a fresh monitor after submission. No input events from the
-        # preparation interval should be collected or silently discarded.
-        self._listen()
+        if self.tap is None:
+            self._listen()
+        else:
+            need(not Q.CGEventTapIsEnabled(self.tap), "Unexpected active monitor.")
+            Q.CGEventTapEnable(self.tap, True)
         self.check_input()
 
     def check(self):
@@ -315,11 +364,28 @@ class DragInput(MacInput):
         self.check()
 
 
+@contextmanager
+def active_gesture(rapid):
+    """Mark only a submitted interactive gesture as user-initiated."""
+    if not rapid or App is None:
+        yield
+        return
+    process = App.NSProcessInfo.processInfo()
+    token = process.beginActivityWithOptions_reason_(
+        App.NSActivityUserInitiatedAllowingIdleSystemSleep,
+        "Verify and drag a prepared Finder sample",
+    )
+    try:
+        yield
+    finally:
+        process.endActivity_(token)
+
+
 class RapidDrag(Pointer):
     """Opt-in, short gestures only for the prepared Finder and TextEdit pair."""
 
     supported_speeds = ("rapid",)
-    press_delay = 0.003
+    press_delay = 0.001
     release_delay = 0.008
 
     async def _move(self, target, held):
@@ -337,8 +403,9 @@ class RapidDrag(Pointer):
         count = max(3, math.ceil(length / (135 if held else 210)))
         for i in range(0 if held else 1, count + 1):
             if i:
-                due = started + (6 + (i - 1) * 1.75 if held else i)
-                await asyncio.sleep(max(0, (due - now()) / 1000))
+                remaining = started + (4 + (i - 1) * 1.75 if held else i - 1) - now()
+                if remaining > 0:
+                    await asyncio.sleep(remaining / 1000)
             self.check()
             f = lead + (1 - lead - inset) * i / count
             point = (
@@ -347,6 +414,10 @@ class RapidDrag(Pointer):
                 else tuple(a + (z - a) * f for a, z in zip(start, target))
             )
             b.emit("drag" if held else "move", b.region.check(point))
+            if held and i == 0:
+                self.stats["drag_start_ms"] = round(now() - self.pressed_at, 3)
+            if not held and i == 1:
+                self.stats["first_move_ms"] = round(now() - started, 3)
             self.stats["moves"] += 1
         if held:
             # The previous waypoint is at most 16 pt from the 32 pt inset
@@ -420,7 +491,9 @@ class Job:
                 None, self.first_read, name, previous
             )
             try:
+                arm_start = now()
                 device.arm()
+                stats["arm_ms"] = round(now() - arm_start, 3)
             finally:
                 last = await sample
         while now() < deadline:
@@ -465,6 +538,36 @@ class Job:
             await asyncio.sleep(0.001 if self.speed == "rapid" else 0.035)
         raise Takeover("Check focus and uncover the prepared windows before resuming.")
 
+    async def drag_file(self, name, previous, mouse):
+        pair, device, stats = self.pair, self.device, mouse.stats
+        point = await self.wait_for_source(name, previous, stats)
+        route = None
+        if self.speed == "rapid":
+            # Check the route while approaching. Only the main thread posts
+            # input. Every move checks the foreground and the takeover guard.
+            route = asyncio.get_running_loop().run_in_executor(
+                None, device.scan_path, point
+            )
+
+        async def verify():
+            start = now()
+            if route is None:
+                device.check_path(point)
+            else:
+                await route
+                device.check()
+            # Recheck after joining. The document may change during the scan.
+            pair.validate(previous)
+            pair.check_drop()
+            need(pair.item(name) == point, "Source moved during approach.")
+            stats["verify_ms"] = round(now() - start, 3)
+
+        try:
+            await mouse.drag(point, pair.drop, verify=verify)
+        finally:
+            if route is not None:
+                await asyncio.gather(route, return_exceptions=True)
+
     async def perform(self, index, name):
         pair, previous = self.pair, self.names[:index]
         entered = now()
@@ -472,48 +575,21 @@ class Job:
             await self.ready()
             if self.device is None:
                 self.device = DragInput(pair)
-            device = self.device
             pointer = RapidDrag if self.speed == "rapid" else Pointer
-            mouse = pointer(device, self.speed, guard=self.guard)
+            mouse = pointer(self.device, self.speed, guard=self.guard)
             stats = mouse.stats
             stats.update(window_waits=0, window_raises=0, readiness_ms=0, rechecks=0)
             stats["binding_ms"] = round(now() - entered, 3)
-
-            async def verify():
-                start = now()
-                pair.validate(previous)
-                if route is None:
-                    device.check_path(point)
-                else:
-                    await route
-                    device.check()
-                pair.check_drop()
-                need(pair.item(name) == point, "Source moved during approach.")
-                stats["verify_ms"] = round(now() - start, 3)
-
             try:
-                while True:
-                    point = await self.wait_for_source(name, previous, stats)
-                    route = None
-                    if self.speed == "rapid":
-                        device.check()
-                        # Inspect the corridor during the unpressed approach.
-                        # Join before down and check every actual held point.
-                        route = asyncio.get_running_loop().run_in_executor(
-                            None, device.scan_path, point
-                        )
+                with active_gesture(self.speed == "rapid"):
                     try:
-                        await mouse.drag(point, pair.drop, verify=verify)
-                        break
+                        await self.drag_file(name, previous, mouse)
                     except WindowNotReady:
-                        # A brief cover on approach is recoverable once. A
-                        # release on interruption can itself insert a path.
-                        if stats["downs"] or stats["rechecks"]:
+                        # Retry a covered approach once, never a possible drop.
+                        if stats["downs"]:
                             raise
                         stats["rechecks"] += 1
-                    finally:
-                        if route is not None:
-                            await asyncio.gather(route, return_exceptions=True)
+                        await self.drag_file(name, previous, mouse)
                 break
             except Takeover:
                 if stats["downs"]:
@@ -659,6 +735,7 @@ async def prepare(engine, args):
             await pair.open(rapid=args[0] == "rapid")
             if args[0] == "rapid":
                 with closing(DragInput(pair, standby=True)) as device:
+                    device.park()
                     await serve(engine, pair, args[0], standby=device)
             else:
                 await serve(engine, pair, args[0])

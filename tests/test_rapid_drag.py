@@ -205,3 +205,36 @@ class RapidTrajectory(unittest.IsolatedAsyncioTestCase):
             await job.perform(0, "Pine.txt")
         self.assertTrue(all(kind == "move" for kind, _ in self.events))
         self.device.release.assert_not_called()
+
+    async def test_document_change_during_scan_cannot_authorize_press(self):
+        import threading
+
+        job = self.make_job()
+        changed = threading.Event()
+
+        def validate(previous):
+            if changed.is_set():
+                raise Stopped("changed during scan")
+
+        job.pair.validate.side_effect = validate
+        self.device.scan_path.side_effect = lambda start: changed.set()
+        with self.assertRaisesRegex(Stopped, "changed during scan"):
+            await job.perform(0, "Pine.txt")
+        self.assertTrue(changed.is_set())
+        self.assertTrue(all(kind == "move" for kind, _ in self.events))
+        self.device.release.assert_not_called()
+
+    async def test_rapid_covered_route_gets_one_unpressed_recheck(self):
+        from reflexlab.mac_drag import WindowNotReady
+
+        job = self.make_job()
+        self.device.scan_path.side_effect = [WindowNotReady(), None]
+        stats = await job.perform(0, "Pine.txt")
+        self.assertEqual(stats["rechecks"], 1)
+        self.assertEqual(stats["downs"], 1)
+        self.assertEqual(stats["ups"], 1)
+        self.assertEqual(self.device.scan_path.call_count, 2)
+        self.assertGreaterEqual(stats["first_move_ms"], 0)
+        self.assertGreaterEqual(stats["drag_start_ms"], 0)
+        self.assertGreaterEqual(stats["arm_ms"], 0)
+        self.device.release.assert_called_once()

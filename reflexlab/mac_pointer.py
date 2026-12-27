@@ -33,13 +33,25 @@ def attribute(element, name):
     return value if not rc else None
 
 
-def frame(element):
+def read_pair(element, names):
+    """Read two AX values together when supported, never use a partial result."""
+    rc, values = AX.AXUIElementCopyMultipleAttributeValues(
+        element, names, AX.kAXCopyMultipleAttributeOptionStopOnError, None
+    )
+    if not rc and values is not None and len(values) == 2:
+        return tuple(values)
+    return tuple(attribute(element, name[2:]) for name in names)
+
+
+def frame(element, *, grouped=False):
+    if grouped:
+        values = read_pair(element, ("AXPosition", "AXSize"))
+    else:
+        values = (attribute(element, key) for key in ("Position", "Size"))
     result = []
-    for name, value_type in (
-        ("Position", AX.kAXValueCGPointType),
-        ("Size", AX.kAXValueCGSizeType),
+    for value, value_type in zip(
+        values, (AX.kAXValueCGPointType, AX.kAXValueCGSizeType), strict=True
     ):
-        value = attribute(element, name)
         if value is None:
             return None
         ok, pair = AX.AXValueGetValue(value, value_type, None)
@@ -132,7 +144,7 @@ class MacInput:
         if not standby:
             self._listen()
 
-    def _listen(self):
+    def _listen(self, *, park=False):
         # Listen-only. Never suppress, read or store a user's keystrokes.
         events = (
             Q.kCGEventMouseMoved,
@@ -157,9 +169,12 @@ class MacInput:
         )
         if not self.tap:
             raise Stopped("Input Monitoring unavailable. No pointer input sent.")
+        if park:
+            Q.CGEventTapEnable(self.tap, False)
         self.source = CF.CFMachPortCreateRunLoopSource(None, self.tap, 0)
         CF.CFRunLoopAddSource(self.loop, self.source, self.mode)
-        Q.CGEventTapEnable(self.tap, True)
+        if not park:
+            Q.CGEventTapEnable(self.tap, True)
 
     def _observe(self, proxy, kind, event, context):
         if (
