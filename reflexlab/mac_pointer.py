@@ -66,6 +66,11 @@ class MacInput:
     """Bind once to an explicit PID and a rectangle inside its focused window."""
 
     def __init__(self, pid, region=None, *, viewport=None):
+        self._bind(pid, region, viewport=viewport)
+
+    def _bind(self, pid, region, *, viewport=None, prepared=None):
+        # A prepared transfer can start listening before restoring focus. All
+        # ordinary callers must still supply the currently focused window.
         permissions()
         if len(App.NSScreen.screens()) != 1:
             raise Stopped("Native pointer currently requires a single display.")
@@ -74,9 +79,15 @@ class MacInput:
             pid
         )
         self.root = AX.AXUIElementCreateApplication(pid)
-        self.window = attribute(self.root, "FocusedWindow")
+        self.window = (
+            attribute(self.root, "FocusedWindow") if prepared is None else prepared
+        )
         self.bounds = frame(self.window) if self.window else None
-        if not self.app or not self.bounds or not attribute(self.root, "Frontmost"):
+        if (
+            not self.app
+            or not self.bounds
+            or (prepared is None and not attribute(self.root, "Frontmost"))
+        ):
             raise Takeover("Bring the task window to the front.")
         x, y, w, h = self.bounds
         self.viewport = viewport
@@ -158,17 +169,21 @@ class MacInput:
     def position(self):
         return tuple(Q.CGEventGetLocation(Q.CGEventCreate(None)))
 
-    def check(self):
+    def focused(self):
+        return (
+            attribute(self.root, "Frontmost")
+            and attribute(self.root, "FocusedWindow") == self.window
+            and frame(self.window) == self.bounds
+        )
+
+    def check_input(self):
         CF.CFRunLoopRunInMode(CF.kCFRunLoopDefaultMode, 0, False)
         state = Q.kCGEventSourceStateCombinedSessionState
         if (
             self.interrupted
             or not self.tap
             or not Q.CGEventTapIsEnabled(self.tap)
-            or not attribute(self.root, "Frontmost")
             or self.app.isTerminated()
-            or attribute(self.root, "FocusedWindow") != self.window
-            or frame(self.window) != self.bounds
             or Q.CGEventSourceFlagsState(state)
             & (
                 Q.kCGEventFlagMaskCommand
@@ -181,6 +196,11 @@ class MacInput:
                 for i in range(1 if self.pressed else 0, 3)
             )
         ):
+            raise Takeover("Pointer control returned to the user.")
+
+    def check(self):
+        self.check_input()
+        if not self.focused():
             raise Takeover("Pointer control returned to the user.")
 
     def confirm(self, point):
