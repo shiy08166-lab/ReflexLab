@@ -1,27 +1,58 @@
 # ReflexLab
 
-Where does a computer agent spend its time? ReflexLab measures the path from an instruction to a verified result. It separates control selection, page waiting and execution so a fast click cannot hide a slow task.
+[**Download for Mac (DMG)**](https://github.com/shiy08166-lab/ReflexLab/releases/download/v0.3.0-alpha.1/ReflexLab-0.3.0-alpha.1-macOS-arm64.dmg) · [**Interactive 3D demo (HTML)**](https://github.com/shiy08166-lab/ReflexLab/releases/download/v0.3.0-alpha.1/ReflexLab-0.3.0-alpha.1-Explorer.html) · [Release notes](https://github.com/shiy08166-lab/ReflexLab/releases/tag/v0.3.0-alpha.1) · [Checksums](https://github.com/shiy08166-lab/ReflexLab/releases/download/v0.3.0-alpha.1/SHA256SUMS.txt)
 
-This is a small experiment with DeepSeek Flash, a decision model and Freefall. The research question is whether inexpensive components can support responsive computer use. **178 ms is a project target.** We have no cost study or OSWorld score.
+**v0.3.0-alpha.1 pre-release** · Apple Silicon · macOS 14 or later · English and Simplified Chinese
 
-[Mac trial](docs/desktop-trial.md) · [First run](#first-run) · [Build from source](docs/desktop.md) · [Benchmark results](#benchmark-results) · [Browser comparisons](#browser-comparisons) · [Benchmark protocol](docs/benchmark.md)
+ReflexLab measures how long it takes a computer agent to complete each step of a task. **Try the offline test or the 3D demo without an API key.**
+
+<p align="center">
+  <a href="https://github.com/shiy08166-lab/ReflexLab/releases/download/v0.3.0-alpha.1/ReflexLab-0.3.0-alpha.1-Explorer.html">
+    <img src="docs/images/sculta-sensor.png" width="23%" alt="Sensor plate with a recessed face and mounting holes">
+    <img src="docs/images/sculta-rail.png" width="23%" alt="Diagonal rail with three raised pads">
+    <img src="docs/images/sculta-carousel.png" width="23%" alt="Carousel with five pockets and an offset hub">
+  </a>
+</p>
+
+Click any part to download the **3D demo**. Open the HTML file in a desktop browser to rotate all three models and compare ReflexLab and Skydive step by step. No installation is required.
+
+## Install the Mac app
+
+1. Open the DMG and drag **ReflexLab Trial** to **Applications**. Eject the disk image, then launch the app from Applications.
+2. Choose **Try it → Run offline test**. The simulation should show **4/4 tasks · 12/12 choices verified**. No browser, Python setup or desktop permissions are needed.
+3. For a real search, [connect Chrome](docs/desktop-trial.md#try-a-read-only-search), open the task panel and enter **Search Apple for iPhone**.
+
+This pre-release is signed locally without Apple Developer ID or notarization. If macOS blocks it, leave security settings in place and try the [standalone 3D demo](https://github.com/shiy08166-lab/ReflexLab/releases/download/v0.3.0-alpha.1/ReflexLab-0.3.0-alpha.1-Explorer.html).
+
+## Optional API keys
+
+In the Mac app, only the [cloud sample](docs/desktop-trial.md#optional-cloud-sample) uses API keys. You’ll need your own DeepSeek and Qwen accounts.
+
+1. Open **Trial setup → Models** and enter your **DeepSeek API key**.
+2. For Qwen’s `decision-model`, choose **Token Plan** and enter your plan key, or choose **Beijing workspace** and enter your Model Studio workspace ID and its API key.
+3. Review the usage limit, check the consent box and choose **Run once with my keys**. Each run can use up to **1 DeepSeek request and 3 Qwen requests**. Charges may apply.
+
+The app clears both keys when you submit or leave the panel. It never saves them. The [benchmark CLI](docs/setup.md#cloud-mode) reads `DEEPSEEK_API_KEY` and `QWEN_API_KEY` from your shell instead.
+
+[Desktop guide](docs/desktop-trial.md) · [CLI quick start](#first-run) · [Build from source](docs/desktop.md) · [Benchmark results](#benchmark-results) · [Browser comparisons](#browser-comparisons) · [Benchmark protocol](docs/benchmark.md)
 
 ## Benchmark results
+
+ReflexLab measures control selection, page loading and execution separately. We test whether DeepSeek Flash, a decision model and Freefall can support responsive computer use. **178 ms is a project target.** We have no cost study or OSWorld score.
 
 ### Local decisions on three ten-feature designs
 
 **Both clients completed 3/3 on their first submissions.** ReflexLab met the 178 ms mean and P95 step targets on each design. On the sensor plate, local shape matching replaced one Qwen call. The first step fell from 316.09 to 60.19 ms. The other two parts took slightly longer than before.
 
-[**Explore the 3D benchmark**](docs/sculta-explorer.html) · Save the HTML file and open it in a browser. Rotate each verified part, compare the first run with the retest and select any step to see both timings. The file works offline.
+[Download the interactive report](https://github.com/shiy08166-lab/ReflexLab/releases/download/v0.3.0-alpha.1/ReflexLab-0.3.0-alpha.1-Explorer.html) · [View the HTML source](docs/sculta-explorer.html)
 
-[![3D benchmark preview showing the sensor plate, both clients’ results and all ten step times. Both clients passed 3/3. ReflexLab used DOM controls and Skydive used the desktop.](docs/images/sculta-explorer.png)](docs/sculta-explorer.html)
+[![3D benchmark preview showing the sensor plate, both clients’ results and all ten step times. Both clients passed 3/3. ReflexLab used DOM controls and Skydive used the desktop.](docs/images/sculta-explorer.png)](https://github.com/shiy08166-lab/ReflexLab/releases/download/v0.3.0-alpha.1/ReflexLab-0.3.0-alpha.1-Explorer.html)
 
 <details>
-<summary>See the three exported parts and their individual task times</summary>
+<summary>Compare task times for the three parts</summary>
 
 | Sensor plate | Diagonal rail | Offset carousel |
 | :---: | :---: | :---: |
-| ![Recess with two drains and six mounting holes spaced from the edges](docs/images/sculta-sensor.png) | ![Three raised pads with successively larger bores and a separate recessed drain](docs/images/sculta-rail.png) | ![Five rectangular pockets around an offset hub and a pair of locating holes](docs/images/sculta-carousel.png) |
 | ReflexLab **587 ms** | ReflexLab **551 ms** | ReflexLab **562 ms** |
 | Skydive 40,865 ms | Skydive 30,896 ms | Skydive 34,875 ms |
 
