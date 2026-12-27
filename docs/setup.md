@@ -4,7 +4,7 @@ Start with the virtual environment in the [quick start](../README.md). Run the c
 
 ## Desktop alpha
 
-For the macOS menu bar app, visible Chrome tasks and MCP setup, follow the [Desktop guide](desktop.md). The optional catalog runtime uses Playwright and local macOS Vision. The instructions below cover the benchmark CLI.
+For the packaged Mac app, use the [trial guide](desktop-trial.md). The desktop app needs no Freefall installation or API keys for local exercises, searches, drags or MCP. The optional Models sample has [its own settings](desktop-trial.md#optional-cloud-sample). For a source installation of the menu bar app, see the [Desktop guide](desktop.md). The instructions below cover the benchmark CLI.
 
 ## Local mode
 
@@ -29,6 +29,8 @@ unset DEEPSEEK_API_KEY QWEN_API_KEY
 Keep the variables exported while running any other cloud examples. A single fixture repeat attempts up to four plans, twelve decisions and twelve fallback requests. The hard limit is 80 requests per provider per invocation. Providers can charge for requests. No automatic HTTP retries. Synthetic goals and labels go to the selected providers. Sanmin cloud mode can send public book titles and control labels. No screenshot upload. Missing credentials stop cloud mode. Check model access, billing and region on request errors.
 
 ## Real macOS clicks
+
+The [native fixture](../reflexlab/native.py) uses [Freefall](https://github.com/walidboulanouar/freefall) to execute and time clicks with its Quartz backend. Only the native CLI runs below require this installation.
 
 Use a dedicated environment, one display and a visible desktop. Review the pinned upstream source before installing. Git and a macOS Python with PyObjC support are required.
 

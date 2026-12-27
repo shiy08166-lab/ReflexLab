@@ -10,17 +10,70 @@ DEEPSEEK = "https://api.deepseek.com/chat/completions"
 QWEN = "https://cn-beijing.maas.qianwenaiapi.com/compatible-mode/v1/systemone"
 
 
+def workspace_url(workspace):
+    if not isinstance(workspace, str) or not re.fullmatch(
+        r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", workspace
+    ):
+        raise Stopped("Expected a Beijing workspace ID or token-plan")
+    return (
+        f"https://{workspace}.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/systemone"
+    )
+
+
+def plan_steps(ask, goal, steps):
+    start = now()
+    answer = ask(
+        f"Split this GUI task into exactly {steps} ordered, short English imperatives. Return only a JSON array of strings. "
+        + goal
+    )
+    try:
+        items = json.loads(answer.removeprefix("```json").removesuffix("```").strip())
+    except ValueError:
+        raise Stopped("Planner returned invalid JSON") from None
+    if (
+        not isinstance(items, list)
+        or len(items) != steps
+        or not all(isinstance(x, str) and 0 < len(x) < 180 for x in items)
+    ):
+        raise Stopped("Invalid plan")
+    return items, now() - start
+
+
+def system_one_choice(
+    send,
+    model,
+    intent,
+    candidates,
+    instructions="Select the visible control for this goal. ",
+):
+    start = now()
+    question = dict(
+        type="choice",
+        instructions=instructions + intent,
+        criteria={c.id: c.label for c in candidates},
+    )
+    body = send(dict(model=model, state=intent, questions={"button": question}))
+    try:
+        a = body["answers"]["button"]
+        return validate(
+            dict(id=a["choice"], confidence=a["confidence"]),
+            candidates,
+            model,
+            now() - start,
+        )
+    except (ValueError, TypeError, KeyError):
+        raise Stopped("Invalid decision response") from None
+
+
 class Cloud:
     def __init__(self, client, *, qwen_key=None, deepseek_key=None, workspace=None):
         self.client = client
         self.counts = {"deepseek": 0, "qwen": 0}
         self.qwen_url = QWEN
         if workspace is not None:
-            if not qwen_key or not re.fullmatch(
-                r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", workspace
-            ):
-                raise Stopped("Expected a Beijing workspace ID or token-plan")
-            self.qwen_url = f"https://{workspace}.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/systemone"
+            if not qwen_key:
+                raise Stopped("A workspace requires an explicit key")
+            self.qwen_url = workspace_url(workspace)
         if deepseek_key is not None:
             if not qwen_key or not qwen_key.strip() or not deepseek_key.strip():
                 raise Stopped("Both provider keys are required")
@@ -70,24 +123,7 @@ class Cloud:
         return body["choices"][0]["message"]["content"].strip()
 
     def plan(self, goal, steps):
-        start = now()
-        answer = self.ask(
-            f"Split this GUI task into exactly {steps} ordered, short English imperatives. Return only a JSON array of strings. "
-            + goal
-        )
-        try:
-            items = json.loads(
-                answer.removeprefix("```json").removesuffix("```").strip()
-            )
-        except ValueError:
-            raise Stopped("Planner returned invalid JSON") from None
-        if (
-            not isinstance(items, list)
-            or len(items) != steps
-            or not all(isinstance(x, str) and 0 < len(x) < 180 for x in items)
-        ):
-            raise Stopped("Invalid plan")
-        return items, now() - start
+        return plan_steps(self.ask, goal, steps)
 
     def choose(self, intent, candidates):
         start = now()
@@ -114,25 +150,13 @@ class Qwen:
         *,
         instructions="Select the visible control for this goal. ",
     ):
-        start = now()
-        question = dict(
-            type="choice",
-            instructions=instructions + intent,
-            criteria={c.id: c.label for c in candidates},
+        return system_one_choice(
+            lambda payload: self.cloud.post("qwen", payload),
+            self.model,
+            intent,
+            candidates,
+            instructions,
         )
-        body = self.cloud.post(
-            "qwen", dict(model=self.model, state=intent, questions={"button": question})
-        )
-        try:
-            a = body["answers"]["button"]
-            return validate(
-                dict(id=a["choice"], confidence=a["confidence"]),
-                candidates,
-                self.model,
-                now() - start,
-            )
-        except (ValueError, TypeError, KeyError):
-            raise Stopped("Invalid decision response") from None
 
 
 class ModelDecision:

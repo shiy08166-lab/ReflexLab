@@ -35,7 +35,7 @@ class TrialDemoTests(unittest.TestCase):
     def test_offline_default_never_needs_cloud(self):
         with (
             patch.dict(os.environ, {}, clear=True),
-            patch("reflexlab.trial_demo.Cloud", side_effect=AssertionError),
+            patch("reflexlab.trial_demo.model_pair", side_effect=AssertionError),
         ):
             result = local_demo()
         self.assertEqual((result["passed"], result["total"]), (4, 4))

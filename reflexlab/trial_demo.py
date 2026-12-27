@@ -4,8 +4,8 @@ from types import SimpleNamespace
 
 from .core import Memory, workflow
 from .metrics import describe
-from .models import Candidate, Stopped, now
-from .providers import Cloud, Qwen
+from .models import Candidate, now
+from .trial_models import model_pair
 from .tasks import TASKS
 
 
@@ -28,25 +28,9 @@ def local_demo():
 
 def provider_demo(request, client):
     """One synthetic goal. No replay, retries, fallback calls or desktop input."""
-    if request.get("consent") != "one-sample":
-        raise Stopped("No consent")
-    keys = [request.get(name) for name in ("deepseek", "qwen")]
-    if any(
-        not isinstance(k, str)
-        or not 0 < len(k) <= 512
-        or not k.isascii()
-        or not k.isprintable()
-        or any(ch.isspace() for ch in k)
-        for k in keys
-    ):
-        raise Stopped("Invalid keys")
-    workspace = request.get("workspace")
-    if not isinstance(workspace, str) or not workspace:
-        raise Stopped("Missing workspace")
-    cloud = Cloud(client, deepseek_key=keys[0], qwen_key=keys[1], workspace=workspace)
+    planner, chooser = model_pair(request)
     task = TASKS[0]
-    intents, _ = cloud.plan(task.goal, len(task.stages))
-    chooser = Qwen(cloud)
+    intents, _ = planner.plan(client, task.goal, len(task.stages))
     fixture = Memory()
     durations = []
     verified = 0
@@ -56,7 +40,7 @@ def provider_demo(request, client):
             Candidate(f"C{i + 1}", text) for i, text in enumerate(stage.labels)
         ]
         fixture.show_choices(candidates, intent)
-        decision = chooser.choose(intent, candidates)
+        decision = chooser.choose(client, intent, candidates)
         if decision.confidence >= 0.8:
             selected, _ = fixture.click_choice(decision.id)
             verified += int(

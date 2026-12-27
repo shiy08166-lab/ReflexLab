@@ -586,7 +586,10 @@ Sanmin local operation time averaged 53.49 ms with P95 82.59 ms. Waiting for pag
 
 ## Historical experiments
 
-The [original study notes](history.zh-CN.md) include failed attempts and experimental variants. The numbers below summarize the earlier runs, separate from this release check.
+The [original study notes](history.zh-CN.md) include failed attempts and experimental variants. These measurements predate the release check.
+
+> [!IMPORTANT]
+> **The two Qwen rows used DeepSeek V4.1 Flash 1214 for planning, Qwen `decision-model` for control selection and [Freefall](https://github.com/walidboulanouar/freefall) for native clicks.** ReflexLab supplied the tasks, integration, verification and timing. This configuration applies to these experiments only.
 
 | Experiment | Tasks | Step mean (ms) | P95 (ms) |
 | --- | ---: | ---: | ---: |
@@ -597,4 +600,13 @@ The [original study notes](history.zh-CN.md) include failed attempts and experim
 | Cross-application AX | 20/20 | 160.15 | 202.98 |
 | Bookstore streamed response, warm-up included | 4/4 | 1076.30 | 2980.44 |
 
-The earlier text fixture changed both representation and UI toolkit. Historical cloud trials included saved plans. The current cloud CLI requests fresh plans. The cross-application experiment is not a default public workload. No comparison with an external agent is implied.
+Both Qwen runs used four three-step tasks, five repeats, seed 1729 and a 0.8 confidence threshold. Each verified 60/60 steps. The logs identify the planner by the `deepseek-flash` alias. [DeepSeek's change log](https://api-docs.deepseek.com/updates/) identifies the December 14 model as DeepSeek-V4.1-Flash-1214. The alias can change.
+
+| Input | UI toolkit | Qwen requests | Live DeepSeek fallbacks | Steps ≤ 178 ms |
+| --- | --- | ---: | ---: | ---: |
+| Screenshot, 320 px | Tk | 60 | 7 | 0/60 |
+| Text from the in-process accessibility tree | AppKit | 60 | 0 | 57/60 |
+
+Both runs reused the same saved plans. The step clock includes live fallback and click verification. Initial planning is excluded. The UI toolkit changed along with the input, so these timings cannot isolate the effect of removing screenshots. The cloud CLI requests fresh plans. The desktop Models sample simulates the choices in memory. Neither reproduces these historical timings directly.
+
+The cross-application experiment is not a default public workload. This table has no external agent comparison.

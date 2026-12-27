@@ -76,12 +76,43 @@ private final class TrialActions: ObservableObject {
   }
 }
 
+private struct ModelSlot {
+  let preset: String
+  var kind: String
+  var url = ""
+  var model = ""
+  var key = ""
+
+  init(_ preset: String) {
+    self.preset = preset
+    self.kind = preset
+  }
+  var isPreset: Bool { kind == preset }
+  var local: Bool {
+    guard !isPreset, let address = URL(string: url), let host = address.host else { return false }
+    return ["localhost", "127.0.0.1", "::1", "[::1]"].contains(host.lowercased())
+  }
+  var complete: Bool {
+    if isPreset { return !key.isEmpty }
+    return !url.isEmpty && !model.isEmpty && (!key.isEmpty || local)
+  }
+  var destination: String { kind + " " + url }
+  func fields(_ role: String) -> [String: String] {
+    var values = [role: kind, role + "Key": key]
+    if !isPreset {
+      values[role + "URL"] = url
+      values[role + "Model"] = model
+    }
+    return values
+  }
+}
+
 struct TrialView: View {
   @ObservedObject var engine: Bridge
   @StateObject private var actions = TrialActions()
   @State private var tab = 0
-  @State private var deepseek = ""
-  @State private var qwen = ""
+  @State private var planner = ModelSlot("deepseek")
+  @State private var chooser = ModelSlot("qwen")
   @State private var workspace = ""
   @State private var tokenPlan = true
   @State private var confirm = false
@@ -96,8 +127,8 @@ struct TrialView: View {
   private func tr(_ en: String, _ zh: String) -> String { engine.tr(en, zh) }
 
   private func forget() {
-    deepseek = ""
-    qwen = ""
+    planner.key = ""
+    chooser.key = ""
     workspace = ""
     confirm = false
   }
@@ -139,7 +170,7 @@ struct TrialView: View {
           .foregroundColor(Color(red: 0.42, green: 0.98, blue: 0.78))
           .frame(width: 36, height: 36).background(navy, in: RoundedRectangle(cornerRadius: 10))
         Text("ReflexLab").font(.system(size: 20, weight: .bold, design: .rounded))
-        Text("0.3.0 α1").font(.system(size: 11, weight: .semibold, design: .monospaced))
+        Text("0.3.0 α2").font(.system(size: 11, weight: .semibold, design: .monospaced))
           .foregroundColor(tint)
         Spacer()
         Button(engine.zh ? "English" : "简体中文") { engine.switchLanguage() }
@@ -292,50 +323,143 @@ struct TrialView: View {
     }
   }
 
-  private var models: some View {
-    Group {
-      heading("lock", tr("Optional cloud sample", "可选云端示例"))
-      note(
-        tr(
-          "Only this sample uses keys. It sends a fixed workspace exercise to DeepSeek Flash and the planned text and labels to Qwen in Beijing. No screenshots or personal files.",
-          "仅本示例使用密钥。固定练习文字发给 DeepSeek Flash，计划与候选标签发给北京地域的千问。不会发送截图和个人文件。"))
-      Picker(tr("Qwen account", "千问账户"), selection: $tokenPlan) {
-        Text("Token Plan").tag(true)
-        Text(tr("Beijing workspace", "北京工作空间")).tag(false)
-      }.pickerStyle(.segmented).labelsHidden().disabled(actions.busy)
-        .onChange(of: tokenPlan) { _, _ in
-          qwen = ""
-          workspace = ""
-          confirm = false
+  private func customFields(_ slot: Binding<ModelSlot>, role: String) -> some View {
+    let endpoint = slot.wrappedValue.kind == "systemone" ? "/systemone" : "/chat/completions"
+    return VStack(alignment: .leading, spacing: 6) {
+      TextField(tr("API URL ending in /v1 or ", "接口地址以 /v1 或以下路径结尾 ") + endpoint, text: slot.url)
+        .textContentType(.none).accessibilityIdentifier(role + "URL")
+      HStack(spacing: 8) {
+        TextField(tr("Model ID", "模型 ID"), text: slot.model)
+          .textContentType(.none).accessibilityIdentifier(role + "Model")
+        if slot.wrappedValue.local && slot.wrappedValue.url.lowercased().hasPrefix("http://") {
+          note(tr("Local HTTP · No key", "本机 HTTP · 无需密钥"))
+        } else {
+          SecureField(tr("API key", "API 密钥"), text: slot.key).accessibilityIdentifier(role + "Key")
         }
-      if !tokenPlan {
-        TextField(tr("Model Studio workspace ID", "百炼工作空间 ID"), text: $workspace)
-          .textContentType(.none).disabled(actions.busy)
       }
-      SecureField("DeepSeek API key", text: $deepseek).disabled(actions.busy)
-      SecureField(tokenPlan ? "Qwen Token Plan API key" : "Qwen API key", text: $qwen).disabled(
-        actions.busy)
+    }
+  }
+
+  private var models: some View {
+    VStack(alignment: .leading, spacing: 8) {
+      HStack {
+        heading("slider.horizontal.3", tr("Choose your models", "选择模型"))
+        Spacer()
+        if planner.isPreset && chooser.isPreset {
+          Label(tr("Recommended", "推荐组合"), systemImage: "checkmark.circle")
+            .font(.system(size: 12, weight: .medium)).foregroundStyle(tint)
+        } else {
+          Button(tr("Use recommended pair", "恢复推荐组合")) {
+            forget()
+            planner = ModelSlot("deepseek")
+            chooser = ModelSlot("qwen")
+            tokenPlan = true
+            actions.reply = nil
+          }.controlSize(.small).accessibilityIdentifier("resetModels")
+        }
+      }
+
+      HStack {
+        Text(tr("Planner", "规划模型")).font(.headline)
+        Spacer()
+        Picker(tr("Planner", "规划模型"), selection: $planner.kind) {
+          Text("DeepSeek Flash").tag("deepseek")
+          Text(tr("Custom chat", "自定义对话")).tag("chat")
+        }.labelsHidden().pickerStyle(.segmented).fixedSize().accessibilityIdentifier("plannerKind")
+      }
+      if planner.isPreset {
+        SecureField("DeepSeek API key", text: $planner.key).accessibilityIdentifier("plannerKey")
+      } else {
+        customFields($planner, role: "planner")
+      }
+      Divider()
+      HStack {
+        Text(tr("Decision", "决策模型")).font(.headline)
+        Spacer()
+        Picker(tr("Decision", "决策模型"), selection: $chooser.kind) {
+          Text(tr("Qwen", "千问")).tag("qwen")
+          Text(tr("Custom chat", "自定义对话")).tag("chat")
+          Text("System One").tag("systemone")
+        }.labelsHidden().pickerStyle(.segmented).fixedSize().accessibilityIdentifier("decisionKind")
+      }
+      if chooser.isPreset {
+        Picker(tr("Qwen account", "千问账户"), selection: $tokenPlan) {
+          Text("Token Plan").tag(true)
+          Text(tr("Model Studio · Beijing", "百炼 · 北京地域")).tag(false)
+        }.pickerStyle(.segmented).labelsHidden()
+        if !tokenPlan {
+          TextField(tr("Model Studio workspace ID", "百炼业务空间 ID"), text: $workspace)
+            .textContentType(.none).accessibilityIdentifier("qwenWorkspace")
+        }
+        SecureField(tokenPlan ? "Qwen Token Plan API key" : "Qwen API key", text: $chooser.key)
+          .accessibilityIdentifier("decisionKey")
+      } else {
+        customFields($chooser, role: "decision")
+      }
+      if planner.isPreset && chooser.isPreset {
+        note(
+          tr(
+            "DeepSeek Flash plans the steps. Qwen decision-model chooses a control.",
+            "DeepSeek Flash 规划步骤，千问 decision-model 选择控件。"))
+      } else {
+        note(
+          tr(
+            "Use trusted HTTPS endpoints or keyless local HTTP.",
+            "只使用可信的 HTTPS 接口或本机无密钥 HTTP 接口。"))
+      }
       note(
         tr(
-          "Keys are cleared on submission or when you leave. No credentials are saved. Desktop controls do not use these keys.",
-          "提交或离开时清空密钥，不保存凭据。桌面操作不会使用这些密钥。"))
+          "Only practice text and choices are sent. No screenshots. Keys clear on submission or when you leave.",
+          "仅发送练习文本和选项，不发截图。提交或离开时清空密钥。"))
       Toggle(
         tr(
-          "I agree to use my quota for up to 1 DeepSeek request and 3 Qwen requests. Charges may apply.",
-          "同意使用我的额度，最多 1 次 DeepSeek 和 3 次千问请求，可能产生费用。"), isOn: $confirm
+          "I agree to 1 planning request and up to 3 decisions. Charges may apply.",
+          "同意 1 次规划请求和最多 3 次决策请求，可能产生费用。"), isOn: $confirm
       )
-      .font(.system(size: 12)).fixedSize(horizontal: false, vertical: true).disabled(actions.busy)
-      Button(tr("Run once with my keys", "用自己的密钥运行一次")) {
-        actions.run([
-          "method": "cloud", "consent": "one-sample",
-          "workspace": tokenPlan ? "token-plan" : workspace,
-          "deepseek": deepseek, "qwen": qwen,
-        ])
+      .font(.system(size: 12)).fixedSize(horizontal: false, vertical: true)
+      .accessibilityIdentifier("modelConsent")
+      Button(tr("Run once with my models", "用所选模型运行一次")) {
+        var request = planner.fields("planner").merging(chooser.fields("decision")) { a, _ in a }
+        request["method"] = "cloud"
+        request["consent"] = "one-sample"
+        if chooser.isPreset { request["workspace"] = tokenPlan ? "token-plan" : workspace }
+        actions.run(request)
         forget()
       }.buttonStyle(.borderedProminent)
+        .accessibilityIdentifier("runModelPair")
         .disabled(
-          actions.busy || !confirm || deepseek.isEmpty || qwen.isEmpty
-            || (!tokenPlan && (workspace.isEmpty || workspace == "token-plan")))
+          !confirm || !planner.complete || !chooser.complete
+            || (chooser.isPreset && !tokenPlan && (workspace.isEmpty || workspace == "token-plan")))
+    }
+    .disabled(actions.busy)
+    .onChange(of: planner.destination) { _, _ in
+      planner.key = ""
+      confirm = false
+      actions.reply = nil
+    }
+    .onChange(of: chooser.destination) { _, _ in
+      chooser.key = ""
+      workspace = ""
+      confirm = false
+      actions.reply = nil
+    }
+    .onChange(of: tokenPlan) { _, _ in
+      chooser.key = ""
+      workspace = ""
+      confirm = false
+      actions.reply = nil
+    }
+    .onChange(of: workspace) { _, _ in
+      chooser.key = ""
+      confirm = false
+    }
+    .onChange(of: planner.model) { _, _ in
+      confirm = false
+      actions.reply = nil
+    }
+    .onChange(of: chooser.model) { _, _ in
+      confirm = false
+      actions.reply = nil
     }
   }
 
@@ -383,13 +507,20 @@ struct TrialView: View {
       "moveFirst": tr(
         "Move the app to Applications, eject the disk image and reopen.", "请先将应用移到「应用程序」，推出映像后重新打开。"
       ),
+      "badPlanner": tr(
+        "Check the planner URL, model ID and key. No request was sent.",
+        "请检查规划模型的地址、模型 ID 和密钥。尚未发送请求。"),
+      "badDecision": tr(
+        "Check the decision model, URL, workspace and key. No request was sent.",
+        "请检查决策模型、接口地址、业务空间和密钥。尚未发送请求。"),
       "cloudFailed": tr(
-        "Sample stopped. Check region, keys and model access. No automatic retry.",
-        "示例已停止。请核对地域、密钥和模型权限。不会自动重试。"),
+        "Sample stopped. Check model access, response format and keys. No automatic retry.",
+        "示例已停止。请检查模型权限、返回格式和密钥。不会自动重试。"),
       "timedOut": tr("Stopped after the time limit. No automatic retry.", "已超时停止，不会自动重试。"),
     ]
     let summary =
-      tr("tasks", "个任务") + " · " + String(r.verified ?? 0) + "/" + String(r.steps ?? 0)
+      tr(r.total == 1 ? "task" : "tasks", "个任务") + " · " + String(r.verified ?? 0) + "/"
+      + String(r.steps ?? 0)
       + " " + tr("choices verified", "次选择正确")
     let message =
       r.passed != nil

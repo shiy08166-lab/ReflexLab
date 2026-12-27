@@ -55,6 +55,7 @@ def build(app, python, browser, catalog_python=None, *, trial_assets=None):
         components += [
             "trial_setup",
             "trial_demo",
+            "trial_models",
             "core",
             "runner",
             "providers",
@@ -141,7 +142,7 @@ def build(app, python, browser, catalog_python=None, *, trial_assets=None):
         CFBundlePackageType="APPL",
         CFBundleName="ReflexLab",
         CFBundleShortVersionString="0.3.0",
-        CFBundleVersion="1",
+        CFBundleVersion="2",
         NSHighResolutionCapable=True,
         LSMinimumSystemVersion="14.0",
         LSUIElement=True,

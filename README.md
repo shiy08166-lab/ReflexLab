@@ -4,7 +4,7 @@
 
 **v0.3.0-alpha.1 pre-release** · Apple Silicon · macOS 14 or later · English and Simplified Chinese
 
-ReflexLab measures how long it takes a computer agent to complete each step of a task. **Try the offline test or the 3D demo without an API key.**
+ReflexLab measures how long it takes a computer agent to complete each step of a task. **Try the offline test or the 3D demo without an API key.** The Mac app runs without a separate Freefall installation.
 
 <p align="center">
   <a href="https://github.com/shiy08166-lab/ReflexLab/releases/download/v0.3.0-alpha.1/ReflexLab-0.3.0-alpha.1-Explorer.html">
@@ -26,19 +26,30 @@ This pre-release is signed locally without Apple Developer ID or notarization. I
 
 ## Optional API keys
 
-In the Mac app, only the [cloud sample](docs/desktop-trial.md#optional-cloud-sample) uses API keys. You’ll need your own DeepSeek and Qwen accounts.
+The **Models** tab lets you try one planning model and one decision model on a practice task. **We recommend DeepSeek Flash + Qwen `decision-model`.** Browser searches, native drags and Codex MCP work without either account.
 
-1. Open **Trial setup → Models** and enter your **DeepSeek API key**.
-2. For Qwen’s `decision-model`, choose **Token Plan** and enter your plan key, or choose **Beijing workspace** and enter your Model Studio workspace ID and its API key.
-3. Review the usage limit, check the consent box and choose **Run once with my keys**. Each run can use up to **1 DeepSeek request and 3 Qwen requests**. Charges may apply.
+- **Alpha 1 · Download above.** The sample uses the recommended pair. Open **Trial setup → Models** and enter your own DeepSeek key. For Qwen, choose **Token Plan** and enter your plan key, or choose **Beijing workspace** and enter your Model Studio workspace ID and its key. Check the consent box and choose **Run once with my keys**.
+- **Alpha 2 · Source preview.** [Choose either model independently](docs/desktop-trial.md#choose-your-models-in-alpha-2). Both roles accept compatible Chat Completions endpoints. The decision model can also use System One. A local server can run without keys.
 
-The app clears both keys when you submit or leave the panel. It never saves them. The [benchmark CLI](docs/setup.md#cloud-mode) reads `DEEPSEEK_API_KEY` and `QWEN_API_KEY` from your shell instead.
+Each run sends a practice goal and choices as text, with **one planning request and up to three decisions**. Providers may charge for requests. The app clears keys on submission or when you leave. The [benchmark CLI](docs/setup.md#cloud-mode) uses separate settings.
 
 [Desktop guide](docs/desktop-trial.md) · [CLI quick start](#first-run) · [Build from source](docs/desktop.md) · [Benchmark results](#benchmark-results) · [Browser comparisons](#browser-comparisons) · [Benchmark protocol](docs/benchmark.md)
 
 ## Benchmark results
 
-ReflexLab measures control selection, page loading and execution separately. We test whether DeepSeek Flash, a decision model and Freefall can support responsive computer use. **178 ms is a project target.** We have no cost study or OSWorld score.
+> [!IMPORTANT]
+> **Native click benchmark · DeepSeek V4.1 Flash 1214 + Qwen `decision-model` + [Freefall](https://github.com/walidboulanouar/freefall)**
+>
+> DeepSeek planned the steps, Qwen selected a control and Freefall executed the clicks. ReflexLab connected the three, checked the result of each click and recorded the timings.
+
+| Input to the decision model | Tasks passed | Steps verified | Mean step | P95 step | Steps ≤ 178 ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Screenshot | 20/20 | 60/60 | 394.75 ms | 744.00 ms | 0/60 |
+| Text from the macOS accessibility tree (AX) | 20/20 | 60/60 | **158.08 ms** | **175.66 ms** | **57/60** |
+
+Both [historical runs](docs/benchmark.md#historical-experiments) reused saved plans. Step times exclude initial planning and include any live fallback. The two tests also used different UI toolkits. The planner name comes from the [December 14 release](https://api-docs.deepseek.com/updates/) of the `deepseek-flash` alias.
+
+The results below identify their own execution paths. The 3D retest ran locally. **178 ms is a project target.** We have no cost study or OSWorld score.
 
 ### Local decisions on three ten-feature designs
 
@@ -476,7 +487,7 @@ Use `--browser chrome` with an existing Chrome installation instead of downloadi
 3. Check the event receipt against the expected button. A wrong or uncertain cloud decision can trigger a single planner fallback. Save misses and actual attempts.
 4. On the bookstore route, run search and filtered-page preparation concurrently. Decode incoming HTML incrementally, prepare the first product and check its link and title against the visible page before switching tabs.
 
-The desktop fixture uses [Freefall](https://github.com/walidboulanouar/freefall). Web runs use Playwright. Each site has its own validation rules. Historical screenshot, Glance and MLX comparisons are documented separately and are outside the runnable modes in this release.
+**Where Freefall fits.** Our [native CLI benchmark](reflexlab/native.py) uses [Freefall](https://github.com/walidboulanouar/freefall) for its executor, session clock and macOS Quartz backend. Install it for [`bench native --live`](docs/setup.md#real-macos-clicks). ReflexLab Desktop uses its own [Quartz pointer driver](reflexlab/mac_pointer.py), a Chrome extension and Playwright. The DMG does not bundle or require Freefall. The historical screenshot, Glance and MLX experiments are documented separately.
 
 ## Development
 

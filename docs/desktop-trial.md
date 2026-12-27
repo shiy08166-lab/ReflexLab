@@ -1,6 +1,8 @@
 # Try ReflexLab Desktop on a Mac
 
-**0.3.0 Alpha 1** targets Apple Silicon and macOS 14 or later. You can try the local exercise without Terminal, Python, a browser, an account or an API key. The interface supports English and Simplified Chinese.
+**The public download is 0.3.0 Alpha 1.** It runs on Apple Silicon with macOS 14 or later. You can try the local exercise without Terminal, a separate Python installation, a browser, an account or an API key. The interface supports English and Simplified Chinese.
+
+**No Freefall installation is needed.** [Freefall](https://github.com/walidboulanouar/freefall) executes clicks in the [native CLI benchmark](setup.md#real-macos-clicks). The trial app uses a Chrome extension, Playwright and its own macOS Quartz pointer driver. The Alpha 2 source preview adds [independent model selection](#choose-your-models-in-alpha-2) to the practice task.
 
 [Desktop source guide](desktop.md) · [Supported instructions](desktop.md#try-a-task) · [Offline 3D explorer](sculta-explorer.html)
 
@@ -40,17 +42,44 @@ Browser mode is the default. Native pointer control and [prepared Finder drags](
 
 ## Optional cloud sample
 
-**Only the Models tab uses provider credentials.** The publisher supplies no account, quota or API key. Offline practice, supported desktop controls and the MCP server work independently of this sample.
+**Only the Models tab uses provider credentials.** You supply your own accounts and keys. The planner breaks a practice goal into steps. For each step, the decision model selects a control from six options. The app checks the selection in memory. These settings apply only to this exercise. Desktop controls, MCP and the [benchmark CLI](setup.md#cloud-mode) operate independently.
 
-<img src="images/desktop-trial-models.png" width="420" alt="Empty model key fields with a separate consent box for a single run">
+### Use the recommended pair in Alpha 1
 
-1. Open **Models** and enter your own [DeepSeek API key](https://api-docs.deepseek.com/). The planner uses `deepseek-flash`.
-2. Choose [Qwen Token Plan](https://help.aliyun.com/en/model-studio/token-plan-decision-model) and enter your plan key, or choose [Beijing workspace](https://help.aliyun.com/zh/model-studio/decision-model-api) and enter both your workspace ID and its key. Your account needs access to `decision-model`. Do not paste an endpoint URL into the workspace field.
-3. Review the usage limit, check the consent box, then choose **Run once with my keys**. Each run can use **one DeepSeek request and up to three Qwen requests**. Your providers may charge you. Stopping cannot undo a request that has already arrived.
+The [published Alpha 1 app](https://github.com/shiy08166-lab/ReflexLab/releases/tag/v0.3.0-alpha.1) uses a fixed pair for this sample.
 
-The planner receives a fixed practice task about appearance, spacing and a weekly summary. The decision model receives the generated step text and sample labels. No screenshots, local files, browser history or desktop task contents go into this exercise. The app clears the fields on submission or when leaving the panel. It passes the values through a private pipe to a temporary process. It does not save them to files, Keychain or reports, import CC Switch settings or retry automatically. Clipboard history and provider retention are outside the app.
+<img src="images/desktop-trial-models.png" width="420" alt="Alpha 1 with empty DeepSeek and Qwen key fields and a consent box for a single run">
 
-If the sample fails, check both accounts, region, model access and quota before spending more. The desktop app does not support arbitrary endpoints or substitute providers for this demo. The [benchmark CLI](../README.md#first-run) has separate configuration.
+1. Open **Trial setup → Models** and enter your own [DeepSeek API key](https://api-docs.deepseek.com/). The planner uses `deepseek-flash`.
+2. For Qwen `decision-model`, choose [Token Plan](https://help.aliyun.com/zh/model-studio/token-plan-decision-model) and enter only your plan key on the Qwen side. If you use a [Model Studio workspace in Beijing](https://help.aliyun.com/zh/model-studio/decision-model-api), choose **Beijing workspace** and enter the workspace ID and its key. A workspace ID identifies your cloud account's project. Enter the ID alone in that field.
+3. Check the consent box and choose **Run once with my keys**.
+
+### Choose your models in Alpha 2
+
+This is a [source preview](#build-and-verify-a-candidate). The Alpha 1 download above keeps its original interface.
+
+<img src="images/desktop-trial-pair.png" width="420" alt="Alpha 2 Models tab with Custom chat for planning, System One for decisions and a button to restore the recommended pair">
+
+1. Open **Trial setup → Models**. Keep **DeepSeek Flash** for planning or select **Custom chat**.
+2. Select **Qwen**, **Custom chat** or **System One** for decisions. You can change either role by itself. **Use recommended pair** restores the presets and clears the keys.
+3. For each custom role, enter a trusted API URL, the provider's model ID and the key for that endpoint. Enter the URL first. Changing a destination clears the key for that role.
+4. Review the selected endpoints and request limit. Check the consent box and choose **Run once with my models**. A successful run shows **1/1 task · 3/3 choices verified**.
+
+| Setting | Endpoint | Expected response |
+| --- | --- | --- |
+| Custom chat for planning | Chat Completions | Message content containing a JSON array of three short English instructions |
+| Custom chat for decisions | Chat Completions | Message content containing one candidate ID and confidence, e.g. `{"id":"C2","confidence":0.96}` |
+| System One for decisions | System One | `answers.button.choice` and `answers.button.confidence` |
+
+Use an HTTPS URL ending in `/chat/completions` or `/systemone`. A base ending in `/v1` expands to the selected route. Remote endpoints must accept Bearer authentication. Use the separate key field and leave credentials, query strings and fragments out of URLs. Both Chat Completions roles read `choices[0].message.content`. The decision must name a supplied ID and give a confidence from 0 to 1. Values below 0.8 skip that choice.
+
+A local service can use a base such as `http://127.0.0.1:11434/v1` if it is already running and supports the selected format. Plain HTTP is restricted to keyless loopback (`localhost`, `127.0.0.1` or `[::1]`). The app includes no model weights or model server.
+
+### Request limits and privacy
+
+Each run can use **one planning request and up to three decisions**. Providers may charge you. The planner receives a fixed practice goal about appearance, spacing and a weekly summary. The decision model receives the generated step text and sample labels. No screenshots, local files, browser history or live desktop tasks are sent. The provider you choose may retain the request.
+
+The app passes keys through a private pipe to a temporary process and clears the fields on submission or when you leave. It does not save keys to files, Keychain or reports, import CC Switch settings, follow redirects or retry automatically. Clipboard history is outside the app. Stopping cannot undo an accepted request. If the sample stops, check the endpoint, account, model ID, format and quota before trying again.
 
 ## Optional Codex or MCP connection
 
@@ -76,8 +105,8 @@ mkdir -p build/trial-input/wheels
 curl -fL 'https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.11.18%2B20261215-aarch64-apple-darwin-pgo%2Blto-full.tar.zst' -o build/trial-input/python-full.tar.zst
 .venv/bin/python -m pip --isolated download --only-binary=:all: --require-hashes \
   -r desktop/trial-requirements.txt -d build/trial-input/wheels
-.venv/bin/python -B -m desktop.build_trial --assets build/trial-input --out dist/alpha-1
-(cd dist/alpha-1 && shasum -a 256 -c SHA256SUMS.txt)
+.venv/bin/python -B -m desktop.build_trial --assets build/trial-input --out dist/alpha-2
+(cd dist/alpha-2 && shasum -a 256 -c SHA256SUMS.txt)
 ```
 
 Choose a new output directory for every build. Open the image read-only, copy the app to an empty location and eject the image. From the repository root, run the following with the path of the copy.
@@ -86,4 +115,4 @@ Choose a new output directory for every build. Open the image read-only, copy th
 .venv/bin/python -B -m desktop.check_trial "/Applications/ReflexLab Trial.app"
 ```
 
-The check validates the app signature, deployment targets, isolated runtime, driver startup, offline exercise, missing consent, unconfigured browser and MCP tools. It uses a temporary home. Also test the application window and browser connection on a clean Mac before wider distribution. The build produces a DMG, standalone HTML and checksums. It never tags, uploads or publishes a release.
+The check validates the app signature, deployment targets, isolated runtime, driver startup, operation without Freefall, offline exercise, missing consent, invalid model settings, unconfigured browser and MCP tools. It uses a temporary home. Also test the application window and browser connection on a clean Mac before wider distribution. The build produces a DMG, standalone HTML and checksums. It never tags, uploads or publishes a release.

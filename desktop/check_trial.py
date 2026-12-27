@@ -41,10 +41,12 @@ def check_targets(app):
 
 
 IMPORTS = """
+import importlib.util
 import sys
 sys.path[:0] = [sys.argv[1], sys.argv[1] + '/packages']
 import AppKit, ApplicationServices, Quartz, httpx
-from reflexlab import desktop_catalog, mac_drag
+from reflexlab import desktop_catalog, mac_drag, trial_models
+assert importlib.util.find_spec('freefall') is None
 from playwright.sync_api import sync_playwright
 with sync_playwright() as driver:
     assert driver.chromium.name == "chromium"
@@ -85,7 +87,7 @@ def check(app):
             ]
 
         execute("runtime/bin/python3.11", "-I", "-S", "-B", "-c", IMPORTS, resources)
-        report["driver_started"] = True
+        report.update(driver_started=True, standalone_without_freefall=True)
         (demo,) = ask("setup", {"method": "offline"})
         require(
             demo["result"] == "local"
@@ -98,6 +100,20 @@ def check(app):
             ask("setup", {"method": "cloud"}) == [{"result": "cloudFailed"}],
             "Missing consent",
         )
+        for role, status in (("planner", "badPlanner"), ("decision", "badDecision")):
+            request = dict(
+                method="cloud",
+                consent="one-sample",
+                planner="chat",
+                plannerModel="local",
+                plannerURL="http://127.0.0.1/v1",
+                decision="chat",
+                decisionModel="local",
+                decisionURL="http://127.0.0.1/v1",
+            )
+            request[role + "URL"] = ""
+            require(ask("setup", request) == [{"result": status}], "Invalid " + role)
+        report["invalid_model_pair_blocked"] = True
         state, rejected = ask(
             "ui",
             {"method": "status"},
