@@ -28,6 +28,7 @@ class BenchmarkTableTests(unittest.TestCase):
 
     def test_matched_browser_timings_and_unranked_drag(self):
         (
+            similar,
             first,
             rapid,
             focus,
@@ -39,25 +40,49 @@ class BenchmarkTableTests(unittest.TestCase):
             adaptive,
             standard,
         ) = table.sections()
-        self.assertEqual(first[2:4], (10, 10))
-        self.assertEqual(first[4][0], (10, 10))
-        self.assertEqual(first[4][1], (130.914, 133.942))
-        self.assertEqual(first[4][2], (172.092, 164.512))
-        self.assertEqual(first[4][3], (392.743, 401.825))
-        self.assertEqual(tuple(round(x, 4) for x in first[4][4]), (399.4305, 400.894))
-        self.assertEqual(rapid[2:4], (10, 10))
-        self.assertEqual(rapid[4][0], (10, 10))
-        self.assertEqual(rapid[4][1], (133.992, 132.158))
-        self.assertEqual(rapid[4][2], (182.357, 191.289))
-        self.assertEqual(rapid[4][3], (401.977, 396.475))
-        self.assertEqual(tuple(round(x, 4) for x in rapid[4][4]), (399.5195, 398.6525))
-        self.assertEqual(focus[2:4], (10, 10))
-        self.assertEqual(focus[4][0], (10, 10))
-        self.assertEqual(focus[4][1], (1471.409, 1476.095))
-        self.assertEqual(focus[4][2], (1563.07, 1548.672))
-        self.assertEqual(focus[4][3], (4414.226, 4428.286))
-        self.assertEqual(focus[4][4], (4428.374, 4427.796))
-        self.assertEqual(table.text_table().count("Not run"), 15)
+        self.assertEqual(similar[1], table.SUPPLEMENT)
+        self.assertEqual(similar[2:4], (10, 9))
+        self.assertEqual(similar[4][0], (9, 10, 10))
+        self.assertEqual(similar[4][1], (128.255, 129.497, 3137.198))
+        self.assertEqual(similar[4][2], (171.761, 170.615, 6420.803))
+        self.assertEqual(similar[4][3], (384.764, 388.492, 9411.595))
+        self.assertEqual(similar[4][4], (371.3, 386.355, 8528.173))
+        for group, step, p95, task, median in (
+            (
+                first,
+                (130.914, 133.942),
+                (172.092, 164.512),
+                (392.743, 401.825),
+                (399.4305, 400.894),
+            ),
+            (
+                rapid,
+                (133.992, 132.158),
+                (182.357, 191.289),
+                (401.977, 396.475),
+                (399.5195, 398.6525),
+            ),
+            (
+                focus,
+                (1471.409, 1476.095),
+                (1563.07, 1548.672),
+                (4414.226, 4428.286),
+                (4428.374, 4427.796),
+            ),
+        ):
+            self.assertEqual(group[1], table.HISTORICAL)
+            self.assertEqual(group[2:4], (10, 10))
+            self.assertEqual(group[4][0], (10, 10, 10))
+            self.assertEqual(group[4][1], (*step, 2894.395))
+            self.assertEqual(group[4][2], (*p95, 6909.295))
+            self.assertEqual(group[4][3], (*task, 8683.185))
+            self.assertEqual(
+                tuple(round(x, 4) for x in group[4][4]), (*median, 7386.7655)
+            )
+        text = table.text_table()
+        self.assertNotIn("Not run", text)
+        self.assertEqual(text.count("(historical)"), 15)
+        self.assertEqual(text.count("(later session)"), 5)
         self.assertEqual(hard[2], 3)
         self.assertEqual(stability[2:4], (10, 7))
         self.assertEqual(stability[4][0], (8, 8, 10))
@@ -77,7 +102,7 @@ class BenchmarkTableTests(unittest.TestCase):
         self.assertEqual(standard[4][0], (5, 6, 5))
         self.assertEqual(standard[4][3], (5755.87, 6864.868, 23716.154))
 
-    def test_window_retest_uses_the_previous_orders_without_reusing_sky(self):
+    def test_standard_csv_files_keep_the_same_reflexlab_rounds(self):
         def records(name):
             path = table.DOCS / f"data/desktop-drag-{name}.csv"
             with path.open(newline="", encoding="utf-8") as source:
@@ -127,6 +152,82 @@ class BenchmarkTableTests(unittest.TestCase):
         self.assertEqual(
             [r["group"] for r in pairs], [g for g in earlier for _ in range(2)]
         )
+
+    def test_similar_names_count_the_pause_without_timing_it(self):
+        def records(stem):
+            path = table.DOCS / f"data/desktop-drag-{stem}.csv"
+            with path.open(newline="", encoding="utf-8") as source:
+                return list(csv.DictReader(source))
+
+        reference = [r for r in records("challenge") if r["client"] == "sky"]
+        cases = [r["group"].split("-", 1)[1] for r in reference]
+        self.assertEqual(cases, ["digits", "separators", "versions"])
+        combined = records("similar")
+        rows = combined[:20]
+        sky = combined[20:]
+        self.assertEqual(len(sky), 10)
+        self.assertTrue(all(r["client"] == "sky" for r in sky))
+        self.assertEqual([r["group"] for r in rows[::2]], [r["group"] for r in sky])
+        report = summarize(combined)
+        self.assertEqual(report["attempts"], 30)
+        current = report["clients"]["sky"]
+        self.assertEqual(current["verified"], 10)
+        self.assertEqual(current["crossings"], 31)
+        self.assertEqual([r["crossings"] for r in sky], ["3"] * 9 + ["4"])
+        self.assertEqual(
+            current["all_verified"]["full_step"],
+            {"n": 30, "mean_ms": 3143.397, "p95_ms": 6732.179},
+        )
+        self.assertEqual(current["all_verified"]["task"]["mean_ms"], 9430.19)
+        self.assertEqual(current["all_verified"]["task"]["median_ms"], 8619.682)
+        self.assertEqual(
+            [(r["group"], r["client"]) for r in rows],
+            [
+                (f"{i:02d}-{case}", client)
+                for i, case in enumerate(cases * 3 + cases[:1], 1)
+                for client in ("swift", "codex")
+            ],
+        )
+        paused = [r for r in rows if r["outcome"] != "verified"]
+        self.assertEqual(paused, [rows[2]])
+        self.assertEqual(rows[2]["outcome"], "paused")
+        self.assertEqual(rows[2]["observed_ms"], "69.670")
+        self.assertEqual(rows[2]["crossings"], "0")
+        self.assertTrue(
+            all(
+                not rows[2][k] for k in ("step1_ms", "step2_ms", "step3_ms", "total_ms")
+            )
+        )
+        clients = summarize(rows, reflexlab_only=True)["clients"]
+        for name, count, average in (("swift", 27, 128.255), ("codex", 30, 127.697)):
+            client = clients[name]
+            self.assertEqual(client["crossings"], count)
+            summary = client["all_verified"]["full_step"]
+            self.assertEqual(summary["n"], count)
+            self.assertEqual(summary["mean_ms"], average)
+            self.assertEqual(client["matched"]["full_step"]["n"], 27)
+        steps = [
+            float(r[f"step{i}_ms"])
+            for r in rows
+            if r["outcome"] == "verified"
+            for i in (1, 2, 3)
+        ]
+        self.assertEqual(len(steps), 57)
+        self.assertEqual(max(steps), 177.196)
+
+    def test_historical_join_checks_rounds_and_preserves_order(self):
+        current = table.load_rows("desktop-drag-first")
+        original = table.load_rows("desktop-drag-stability")
+        joined = table.with_historical_skydive(current, original)
+        self.assertEqual(len(joined), 30)
+        self.assertEqual(current, table.load_rows("desktop-drag-first"))
+        self.assertEqual(original, table.load_rows("desktop-drag-stability"))
+        self.assertEqual(summarize(joined)["matched_groups"], 10)
+        alternate = [
+            dict(r, group=r["group"].replace("01-sea", "01-reef")) for r in current
+        ]
+        with self.assertRaisesRegex(ValueError, "Historical round"):
+            table.with_historical_skydive(alternate, original)
 
     def test_ties_and_missing_times(self):
         self.assertEqual(
