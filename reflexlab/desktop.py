@@ -187,12 +187,14 @@ class Desktop:
             "takeover_cause",
             "models",
         )
+        grant = live_models.ready(self)
         connected = self.online()
         if task.get("engine") in ("catalog", "drag") and task["phase"] in LIVE:
             connected = bool(task.get("owner"))
         return {k: task[k] for k in fields if k in task} | {
             "connected": connected,
-            "model_ready": (live_models.ready(self) or {}).get("source"),
+            "model_ready": (grant or {}).get("source"),
+            "model_policy": grant.get("policy", "serial") if grant else None,
             "catalog_available": self.launch_catalog is not None,
             "drag_speed": (self.drag_ready() or {}).get("speed"),
         }
@@ -227,6 +229,8 @@ class Desktop:
                     "A task is active. Finish or stop it first.",
                 )
                 start = now()
+                need(models in (None, "live"), "Invalid model mode.")
+                grant = live_models.require_grant(self, source) if models else None
                 dragging = method == "drag"
                 plan = drag_plan(goal) if dragging else catalog_plan(goal)
                 generic = not dragging and plan is not None
@@ -239,7 +243,12 @@ class Desktop:
                         "Install the dedicated catalog browser to run this task.",
                     )
                 else:
-                    plan = parse_goal(goal)
+                    plan = parse_goal(
+                        goal,
+                        include_defaults=bool(
+                            grant and grant.get("policy") == "adaptive"
+                        ),
+                    )
                 if pointer_speed is not None:
                     need(
                         (generic or dragging)
@@ -248,8 +257,6 @@ class Desktop:
                         and pointer_speed in (DRAG_SPEEDS if dragging else SPEEDS),
                         "Choose a named catalog and a valid native pointer speed.",
                     )
-                need(models in (None, "live"), "Invalid model mode.")
-                grant = live_models.require_grant(self, source) if models else None
                 parse_ms = round(now() - start, 3)
                 task = dict(
                     id=secrets.token_hex(8),

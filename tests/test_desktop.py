@@ -4,6 +4,7 @@ import base64
 import hashlib
 import io
 import json
+import os
 from pathlib import Path
 import shutil
 import struct
@@ -18,7 +19,7 @@ from reflexlab.shopping import parse_goal, product_url, search_url, verified_ste
 
 if sys.platform != "win32":
     from reflexlab.desktop import Desktop, EXTENSION, host_lock
-    from reflexlab.desktop_bridge import LIMIT, native, read_native, rpc
+    from reflexlab.desktop_bridge import LIMIT, _host_events, native, read_native, rpc
 
 APPLE = "在苹果官网搜索 iPhone，筛选配件，打开第一项"
 BOOK = "Search Sanmin for Python, filter Traditional Chinese books and open the second result"
@@ -38,7 +39,9 @@ DETAIL = FILTER["products"][1]
 
 
 class WorkerTests(unittest.TestCase):
-    @unittest.skipUnless(shutil.which("node"), "Install Node.js 20+ to test the Chrome worker")
+    @unittest.skipUnless(
+        shutil.which("node"), "Install Node.js 20+ to test the Chrome worker"
+    )
     def test_worker(self):
         target = Path(__file__).with_name("desktop_extension.cjs")
         run = subprocess.run(
@@ -285,6 +288,23 @@ class Adapter(unittest.TestCase):
         self.start()
         self.assertEqual(self.observe(0, SEARCH | {"categories": []})["phase"], "idle")
         self.assertEqual(self.control("status")["phase"], "failed")
+
+    def test_host_wakeup_never_reads_a_directory_event_as_a_receipt(self):
+        reader, writer = os.pipe()
+        with os.fdopen(reader, "rb") as source, os.fdopen(writer, "wb") as sink:
+            with _host_events(self.root, source) as readable:
+                (self.root / "task-update").touch()
+                self.assertFalse(readable(0.01))
+                sink.write(b"r")
+                sink.flush()
+                self.assertTrue(readable(1))
+                self.assertEqual(source.read(1), b"r")
+            with patch("select.kqueue", create=True, side_effect=OSError):
+                with _host_events(self.root, source) as fallback:
+                    self.assertFalse(fallback(0))
+                    sink.close()
+                    self.assertTrue(fallback(1))
+                    self.assertEqual(source.read(1), b"")
 
     def test_extension_identity_and_frames(self):
         path = Path(__file__).parents[1] / "desktop/extension/manifest.json"

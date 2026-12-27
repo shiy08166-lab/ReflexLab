@@ -42,7 +42,7 @@ footer{font-size:13px;color:#536472}
 <aside><strong>Early build.</strong> This app is ad hoc signed and has no Apple notarization. macOS may block a downloaded copy. If this happens, you can close the prompt and open <a href="Explorer.html">the offline 3D explorer</a> here. Leave system security settings in place.</aside>
 <h2>Optional connections</h2>
 <div class="two">
-<article><h3>Models</h3><p>Choose a planner and a decision model independently in <strong>Models</strong>. Start with DeepSeek Flash and Qwen or replace either with a compatible endpoint. Choose Practice, Next desktop task or Next MCP task. Local mode remains available without any model account.</p></article>
+<article><h3>Models</h3><p>Choose a planner and a decision model independently in <strong>Models</strong>. Start with DeepSeek Flash and Qwen or replace either with a compatible endpoint. Choose Practice, Next desktop task or Next MCP task. For a live task, Every step waits for a decision before each action. On demand plans in parallel and runs explicit steps locally. Only inferred filters and result numbers use the decision model. Local mode remains available without any model account.</p></article>
 <article><h3>Codex</h3><p>With the Codex CLI installed, select <strong>Add to Codex</strong> to register the local MCP server <code>reflexlab-trial</code>. Open a new session. Other clients can use the executable path shown in the app.</p></article>
 </div>
 <details><summary>Which models can I use?</summary>
@@ -60,7 +60,7 @@ footer{font-size:13px;color:#536472}
 <h2>中文快速上手</h2>
 <p>适用于 Apple 芯片 Mac 和 macOS 14 及以上版本。把 ReflexLab Trial 拖到「应用程序」，等复制完成后推出映像，从「应用程序」打开。选择「体验 → 运行离线测试」。4 个模拟任务、12 次选择，无需配置 Python、密钥或桌面权限。</p>
 <p>在「浏览器」中选择独立的 Chrome for Testing，或按提示为普通 Chrome 加载扩展。打开操作面板，输入「在苹果官网搜索 iPhone」，按 ⌘ Return 运行。⌃⌥R 显示或隐藏窗口，⌃⌥P 暂停或继续，⌃⌥S 停止。</p>
-<p>在「模型」里可分别选择规划模型和决策模型，推荐 DeepSeek Flash 与千问 decision-model。两者都可换成兼容 Chat Completions 的服务，决策端也支持 System One。使用千问 Token Plan 只需填写套餐密钥，无需业务空间 ID。可选择练习、下一次桌面任务或下一次 MCP 任务。授权后须在 5 分钟内开始。只将搜索词、公开标签或样本文件名发给模型，不发送截图、路径或文件内容。密钥仅在内存中保留，确认后可能产生费用。MCP 任务须设 models 为 live，请勿向 Agent 提供密钥。试用版仅做了本地签名，未经苹果公证。若 macOS 阻止打开，请保留系统安全设置，直接体验<a href="Explorer.html">离线 3D 报告</a>。</p>
+<p>在「模型」里可分别选择规划模型和决策模型，推荐 DeepSeek Flash 与千问 decision-model。两者都可换成兼容 Chat Completions 的服务，决策端也支持 System One。使用千问 Token Plan 只需填写套餐密钥，无需业务空间 ID。可选择练习、下一次桌面任务或下一次 MCP 任务。实际任务默认逐步决策。选择「按需决策」后，规划模型并行工作，明确的步骤在本地执行，只有需要推断筛选项或结果序号时才调用决策模型。授权后须在 5 分钟内开始。只将搜索词、公开标签或样本文件名发给模型，不发送截图、路径或文件内容。密钥仅在内存中保留，确认后可能产生费用。MCP 任务须设 models 为 live，请勿向 Agent 提供密钥。试用版仅做了本地签名，未经苹果公证。若 macOS 阻止打开，请保留系统安全设置，直接体验<a href="Explorer.html">离线 3D 报告</a>。</p>
 </section>
 <p>The original native benchmark uses <a href="https://github.com/walidboulanouar/freefall">Freefall</a> for click execution. This desktop app uses Chrome and macOS Quartz directly. No Freefall installation is required.</p>
 <footer>ReflexLab contributors · MIT · Third-party notices are included in the app’s Resources folder.</footer>
