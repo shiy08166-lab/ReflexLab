@@ -45,12 +45,22 @@ def run(*args):
     subprocess.run(list(map(str, args)), check=True)
 
 
-def build(app, python, browser, catalog_python=None):
+def build(app, python, browser, catalog_python=None, *, trial_assets=None):
     resources = app / "Contents/Resources"
     mac = app / "Contents/MacOS"
     mac.mkdir(parents=True)
     (resources / "reflexlab").mkdir(parents=True)
-    for name in COMPONENTS:
+    components = list(COMPONENTS)
+    if trial_assets:
+        components += [
+            "trial_setup",
+            "trial_demo",
+            "core",
+            "runner",
+            "providers",
+            "tasks",
+        ]
+    for name in components:
         shutil.copyfile(
             ROOT / "reflexlab" / (name + ".py"),
             resources / "reflexlab" / (name + ".py"),
@@ -58,11 +68,13 @@ def build(app, python, browser, catalog_python=None):
     shutil.copyfile(
         ROOT / "reflexlab/catalog_dom.js", resources / "reflexlab/catalog_dom.js"
     )
-    if catalog_python:
+    if catalog_python or trial_assets:
         helper = mac / "ReflexLabVision"
         run(
             "xcrun",
             "swiftc",
+            "-target",
+            platform.machine() + "-apple-macos14.0",
             "-parse-as-library",
             "-O",
             ROOT / "reflexlab/catalog_vision.swift",
@@ -90,20 +102,36 @@ def build(app, python, browser, catalog_python=None):
         )
     )
     modes = ["ui", "host", "mcp"]
-    if catalog_python:
+    if catalog_python or trial_assets:
         modes.append("catalog")
+    if trial_assets:
+        modes.extend(["setup", "regular-host"])
+        from desktop.trial_runtime import bundle_data
+
+        bundle_data(trial_assets, resources)
     for mode in modes:
         handler = resources / ("reflexlab-" + mode)
-        handler.write_text(
-            "#!/bin/sh\nset -eu\n"
-            'here="$(cd "$(dirname "$0")" && pwd)"\n'
-            "exec "
-            + shlex.quote(str(catalog_python if mode == "catalog" else python))
-            + (" -I -B" if mode == "catalog" else " -I -S -B")
-            + ' "$here/dispatch.py" '
-            + mode
-            + ' "$@"\n'
-        )
+        if trial_assets:
+            handler.write_text(
+                "#!/bin/sh\nset -eu\n"
+                'here="$(CDPATH= cd -- "$(/usr/bin/dirname "$0")" && pwd -P)"\n'
+                'exec /usr/bin/env -i HOME="$HOME" PATH="/usr/bin:/bin:/usr/sbin:/sbin" '
+                'TMPDIR="${TMPDIR:-/tmp}" LANG="en_US.UTF-8" USER="${USER:-}" '
+                '"$here/runtime/bin/python3.11" -I -S -B "$here/dispatch.py" '
+                + mode
+                + ' "$@"\n'
+            )
+        else:
+            handler.write_text(
+                "#!/bin/sh\nset -eu\n"
+                'here="$(cd "$(dirname "$0")" && pwd)"\n'
+                "exec "
+                + shlex.quote(str(catalog_python if mode == "catalog" else python))
+                + (" -I -B" if mode == "catalog" else " -I -S -B")
+                + ' "$here/dispatch.py" '
+                + mode
+                + ' "$@"\n'
+            )
         handler.chmod(0o755)
     info = dict(
         CFBundleDisplayName="ReflexLab",
@@ -119,6 +147,13 @@ def build(app, python, browser, catalog_python=None):
         LSUIElement=True,
         LSMultipleInstancesProhibited=True,
     )
+    if trial_assets:
+        info.update(
+            CFBundleDisplayName="ReflexLab Trial",
+            CFBundleName="ReflexLab Trial",
+            CFBundleIdentifier=APP_ID + ".trial",
+            ReflexLabTrial=True,
+        )
     (app / "Contents/Info.plist").write_bytes(plistlib.dumps(info))
     icons = app.parent / "ReflexLab.iconset"
     icons.mkdir()

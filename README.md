@@ -4,7 +4,7 @@ Where does a computer agent spend its time? ReflexLab measures the path from an 
 
 This is a small experiment with DeepSeek Flash, a decision model and Freefall. The research question is whether inexpensive components can support responsive computer use. **178 ms is a project target.** We have no cost study or OSWorld score.
 
-[First run](#first-run) · [Desktop setup](docs/desktop.md) · [Benchmark results](#benchmark-results) · [Browser comparisons](#browser-comparisons) · [Benchmark protocol](docs/benchmark.md)
+[Mac trial](docs/desktop-trial.md) · [First run](#first-run) · [Build from source](docs/desktop.md) · [Benchmark results](#benchmark-results) · [Browser comparisons](#browser-comparisons) · [Benchmark protocol](docs/benchmark.md)
 
 ## Benchmark results
 
@@ -187,6 +187,15 @@ Run `python3 -m scripts.benchmark_table` from the repository root to rebuild bot
 
 ## ReflexLab Desktop 0.3.0 Alpha
 
+**[Try the Mac app](docs/desktop-trial.md)** on Apple Silicon with macOS 14 or later. The trial build includes a local runtime, an unpacked Chrome extension and a setup panel in English and Simplified Chinese. Choose **Run offline test** for four practice tasks without a model account. The optional cloud sample uses your own keys for one run.
+
+<details>
+<summary>Preview the trial and its optional model controls</summary>
+
+<img src="docs/images/desktop-trial.png" width="46%" alt="Trial home after four tasks and twelve simulated choices passed"> <img src="docs/images/desktop-trial-models.png" width="46%" alt="Optional model sample with empty key fields and an unchecked usage confirmation">
+
+</details>
+
 Press **Control + Option + R** on a Mac and try `On Arduino, search for "uno", filter by "Board" and open "Arduino Uno Rev3"`. The SwiftUI panel and Codex MCP accept the same English and Chinese instructions. Watch each verified step, pause, resume or stop from either client.
 
 - **Named results** on Arduino, Adafruit and Project Gutenberg use the optional catalog runtime. It reads DOM labels first, checks Chromium accessibility names next and falls back to local Vision OCR in a dedicated browser.
@@ -194,7 +203,7 @@ Press **Control + Option + R** on a Mac and try `On Arduino, search for "uno", f
 - **Finder → TextEdit** uses the native pointer to drag sample files one at a time. [Prepare a local workspace](docs/desktop.md#drag-files-from-finder-into-textedit) and try `Drag Ocean.txt, Pine.txt, Coral.txt from Finder to RL-List in TextEdit.` SwiftUI and Codex MCP verify each inserted path.
 - **Numbered results** on Apple US and Sanmin use the Chrome extension. Try “在三民书局搜索 Python，筛选繁体书，打开第二本”.
 
-The local parser recognizes a limited set of search, filter, open and drag instructions. The app needs no API key, model download or macOS screen recording permission.
+The local parser recognizes a limited set of search, filter, open and drag instructions. Desktop tasks need no model key, model download or macOS screen recording permission. The optional cloud sample runs separately from desktop tasks.
 
 [Build the local Mac app, set up Chrome and connect Codex](docs/desktop.md). The benchmark CLI below runs independently.
 

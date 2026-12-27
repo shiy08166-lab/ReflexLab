@@ -1,6 +1,6 @@
 # ReflexLab Desktop 0.3.0 Alpha
 
-A macOS menu bar app for read-only searches in Chrome and [sample file drags between Finder and TextEdit](#drag-files-from-finder-into-textedit). Type an English or Chinese instruction, watch the three steps, and take control at any point. Codex and other MCP clients use the same task engine. This is a source build for testing.
+A macOS menu bar app for read-only searches in Chrome and [sample file drags between Finder and TextEdit](#drag-files-from-finder-into-textedit). Type an English or Chinese instruction, watch the three steps, and take control at any point. Codex and other MCP clients use the same task engine. This page covers building from source. The [Apple Silicon trial guide](desktop-trial.md) covers the self-contained app, its optional setup panel and its separate local data folder.
 
 ## Try a task
 

@@ -76,6 +76,7 @@ struct Dashboard: View {
     }
     let error = engine.warning.isEmpty ? task.error ?? "" : engine.warning
     guard engine.zh && !error.isEmpty else { return error }
+    if error.contains("Trial setup") { return "请先在试用设置中选择浏览器。" }
     if error.contains("Input Monitoring") { return "原生鼠标需要辅助功能与输入监控权限。" }
     if error.contains("mac extra") { return "请在网页运行环境中安装 mac 依赖。" }
     if error.contains("Prepare a Finder drag") { return "请先选择原生鼠标速度，再从「更多」中准备 Finder 拖拽。" }
@@ -116,6 +117,13 @@ struct Dashboard: View {
     return error
   }
   var body: some View {
+    if Bridge.trial && engine.showTrial {
+      TrialView(engine: engine)
+    } else {
+      taskPanel
+    }
+  }
+  private var taskPanel: some View {
     VStack(alignment: .leading, spacing: 0) {
       header.padding(.bottom, 14)
       if task.catalogAvailable == true { pointerControls.padding(.bottom, 12) }
@@ -156,11 +164,15 @@ struct Dashboard: View {
       Text("α 0.3").font(.system(size: 11, weight: .semibold, design: .monospaced))
         .padding(.horizontal, 7).padding(.vertical, 3).background(edge.opacity(0.65), in: Capsule())
       Spacer()
+      if Bridge.trial {
+        Button(t("Trial setup","试用设置")) { engine.showTrial = true }
+          .disabled(task.active).accessibilityIdentifier("trialSetup")
+      }
       Menu {
         Button(engine.zh ? "English" : "简体中文") { engine.switchLanguage() }
         Button(t("Show local reports", "查看本地报告")) {
           let base = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(
-            "Library/Application Support/ReflexLab")
+            Bridge.trial ? "Library/Application Support/ReflexLab Trial" : "Library/Application Support/ReflexLab")
           let folder = base.appendingPathComponent("runs")
           NSWorkspace.shared.open(
             FileManager.default.fileExists(atPath: folder.path) ? folder : base)
