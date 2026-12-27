@@ -56,6 +56,20 @@ struct Dashboard: View {
         "请手动完成网页验证，再点继续。暂停期间不会发送输入。")
     }
     if task.paused && task.pauseReason == "takeover" {
+      switch task.takeoverCause {
+      case "input": return t("Input detected. Resume when ready.", "检测到其他输入。准备好后再继续。")
+      case "monitor":
+        return t(
+          "Input monitoring stopped. Check permissions before resuming.", "输入监听已中断。请确认权限后再继续。")
+      case "position":
+        return t("Pointer position changed. Check the file before resuming.", "鼠标位置有变化。请核对文件后再继续。")
+      case "focus":
+        return t(
+          "Finder lost focus. Check the sample window before resuming.", "访达失去焦点。请确认样例窗口后再继续。")
+      case "window":
+        return t("Check that both sample windows are visible before resuming.", "请确认两个样例窗口都可见后再继续。")
+      default: break
+      }
       return t(
         "You have control. Bring the task window forward and resume when ready.",
         "已交给你操作。请把任务窗口切回前台，准备好后再继续。")
@@ -222,7 +236,8 @@ struct Dashboard: View {
             return label
           },
           set: {
-            if !task.active {
+            // Restoring focus can repeat the unchanged draft after rejection.
+            if !task.active && engine.text != $0 {
               engine.text = $0
               engine.warning = ""
             }

@@ -103,6 +103,15 @@ class Readiness(IsolatedAsyncioTestCase):
         self.front.assert_not_called()
         self.device.emit.assert_not_called()
 
+    async def test_pause_reports_only_the_cause_and_needs_explicit_resume(self):
+        self.device.check_input.side_effect = Takeover("private detail", cause="input")
+        with self.assertRaises(Paused):
+            await self.run_step()
+        self.assertEqual(self.task["pause_reason"], "takeover")
+        self.assertEqual(self.task["takeover_cause"], "input")
+        self.assertNotIn("private detail", str(self.task))
+        self.device.emit.assert_not_called()
+
     async def test_stop_during_readiness_prevents_any_motion(self):
         def stop_after_check():
             self.task["phase"] = "stopped"

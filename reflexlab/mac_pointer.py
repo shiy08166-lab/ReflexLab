@@ -134,6 +134,7 @@ class MacInput:
         self.region = region
         self.tag = secrets.randbits(50) + 1
         self.interrupted = False
+        self.interruption = None
         self.pressed = False
         self.last = None
         self.tap = self.source = None
@@ -177,11 +178,19 @@ class MacInput:
             Q.CGEventTapEnable(self.tap, True)
 
     def _observe(self, proxy, kind, event, context):
-        if (
-            kind in (Q.kCGEventTapDisabledByTimeout, Q.kCGEventTapDisabledByUserInput)
-            or Q.CGEventGetIntegerValueField(event, Q.kCGEventSourceUserData)
-            != self.tag
-        ):
+        if not self.interrupted:
+            if kind in (
+                Q.kCGEventTapDisabledByTimeout,
+                Q.kCGEventTapDisabledByUserInput,
+            ):
+                self.interruption = "monitor"
+            elif (
+                Q.CGEventGetIntegerValueField(event, Q.kCGEventSourceUserData)
+                != self.tag
+            ):
+                self.interruption = "input"
+            else:
+                return event
             self.interrupted = True
         return event
 
@@ -198,35 +207,36 @@ class MacInput:
     def check_input(self):
         CF.CFRunLoopRunInMode(self.mode, 0, False)
         state = Q.kCGEventSourceStateCombinedSessionState
-        if (
-            self.interrupted
-            or not self.tap
-            or not Q.CGEventTapIsEnabled(self.tap)
-            or self.app.isTerminated()
-            or Q.CGEventSourceFlagsState(state)
-            & (
-                Q.kCGEventFlagMaskCommand
-                | Q.kCGEventFlagMaskControl
-                | Q.kCGEventFlagMaskAlternate
-                | Q.kCGEventFlagMaskShift
-            )
-            or any(
-                Q.CGEventSourceButtonState(state, i)
-                for i in range(1 if self.pressed else 0, 3)
-            )
+        if self.interrupted:
+            raise Takeover(cause=self.interruption or "input")
+        if not self.tap or not Q.CGEventTapIsEnabled(self.tap):
+            raise Takeover(cause="monitor")
+        if self.app.isTerminated():
+            raise Takeover(cause="focus")
+        if Q.CGEventSourceFlagsState(state) & (
+            Q.kCGEventFlagMaskCommand
+            | Q.kCGEventFlagMaskControl
+            | Q.kCGEventFlagMaskAlternate
+            | Q.kCGEventFlagMaskShift
+        ) or any(
+            Q.CGEventSourceButtonState(state, i)
+            for i in range(1 if self.pressed else 0, 3)
         ):
-            raise Takeover("Pointer control returned to the user.")
+            raise Takeover(cause="input")
 
     def check(self):
         self.check_input()
         if not self.focused():
-            raise Takeover("Pointer control returned to the user.")
+            raise Takeover(cause="focus")
+
+    def at_target(self, point):
+        return math.dist(self.position(), point) <= 2
 
     def confirm(self, point):
         self.region.check(point)
         self.check()
-        if math.dist(self.position(), point) > 2:
-            raise Takeover("Pointer moved away from the target.")
+        if not self.at_target(point):
+            raise Takeover("Pointer moved away from the target.", cause="position")
         rc, node = AX.AXUIElementCopyElementAtPosition(
             AX.AXUIElementCreateSystemWide(), *point, None
         )

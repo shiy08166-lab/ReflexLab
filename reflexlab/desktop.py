@@ -163,6 +163,7 @@ class Desktop:
             "failed_step",
             "pointer_speed",
             "pause_reason",
+            "takeover_cause",
         )
         connected = self.online()
         if task.get("engine") in ("catalog", "drag") and task["phase"] in LIVE:
@@ -268,6 +269,7 @@ class Desktop:
                     task.update(phase="paused", paused_at=stamp)
                 elif method == "resume" and phase == "paused":
                     task.pop("pause_reason", None)
+                    task.pop("takeover_cause", None)
                     task["stage_begin"] += stamp - task.pop("paused_at")
                     task["phase"] = "running"
                 elif method == "stop":

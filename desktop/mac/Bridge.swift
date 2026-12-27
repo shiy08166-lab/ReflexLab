@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import QuartzCore
 import SwiftUI
 
 struct Plan: Decodable, Equatable {
@@ -18,7 +19,7 @@ struct Snapshot: Decodable, Equatable {
   var phase: String?
   var id, error, rejected, source: String?
   var connected, catalogAvailable: Bool?
-  var engine, pointerSpeed, pauseReason, dragSpeed: String?
+  var engine, pointerSpeed, pauseReason, dragSpeed, takeoverCause: String?
   var plan: Plan?
   var steps: [Step]?
   var totalMs, created: Double?
@@ -44,6 +45,11 @@ final class Bridge: ObservableObject {
     ?? (Locale.preferredLanguages.first?.hasPrefix("zh") ?? false)
   var changed: ((Snapshot) -> Void)?
   var dismiss: () -> Void = {}
+  var restore: () -> Void = {}
+  // The local bridge replies once per request, in order, including status polls.
+  private var sent = 0
+  private var received = 0
+  private var hiddenForReply: Int?
   private var process: Process?
   private var input: FileHandle?
   private let decoder: JSONDecoder = {
@@ -97,30 +103,45 @@ final class Bridge: ObservableObject {
       timer = poll
     } catch { offline() }
   }
+  private func restoreIfHidden() {
+    guard hiddenForReply != nil else { return }
+    hiddenForReply = nil
+    restore()
+  }
   private func offline() {
     timer?.invalidate()
     available = false
     warning = tr(
       "Desktop engine unavailable. Check the Python installation and reopen the app.",
       "无法连接本地引擎。请检查 Python 运行环境后重新打开应用。")
+    restoreIfHidden()
   }
   private func read(_ chunk: Data) {
     buffer.append(chunk)
     while let end = buffer.firstIndex(of: 10) {
       let row = Data(buffer[..<end])
       buffer.removeSubrange(...end)
+      received += 1
+      let alreadyHidden = hiddenForReply == received
       guard let incoming = try? decoder.decode(Snapshot.self, from: row) else {
         warning = tr("Invalid reply from the local engine.", "本地引擎返回了无效数据。")
+        if alreadyHidden { restoreIfHidden() }
         continue
       }
       if !available { available = true }
       if let rejected = incoming.rejected {
         warning = rejected
-      } else if incoming != task {
+        if alreadyHidden { restoreIfHidden() }
+        continue
+      }
+      if alreadyHidden { hiddenForReply = nil }
+      if incoming != task {
         let new = incoming.id != task.id
         let enteringNative = new || task.paused || task.pointerSpeed == nil
         task = incoming
-        if incoming.pointerSpeed != nil && incoming.phase == "running" && enteringNative {
+        if !alreadyHidden && incoming.pointerSpeed != nil && incoming.phase == "running"
+          && enteringNative
+        {
           dismiss()
         }
         if new { warning = "" }
@@ -159,6 +180,7 @@ final class Bridge: ObservableObject {
     guard let input, process?.isRunning == true else { return }
     var req = ["method": method]
     if method == "run" {
+      guard hiddenForReply == nil else { return }
       let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
       if trimmed.lowercased().hasPrefix("drag ")
         || trimmed.hasPrefix("从") && trimmed.contains("逐个拖到")
@@ -176,7 +198,16 @@ final class Bridge: ObservableObject {
     do {
       var data = try JSONSerialization.data(withJSONObject: req)
       data.append(10)
+      sent += 1
+      if req["method"] == "drag" && (pointerSpeed == "rapid" || task.dragSpeed == "rapid") {
+        // The prepared worker can start before the reply reaches the main queue.
+        // Get the nonactivating panel out of its way before consuming the grant.
+        hiddenForReply = sent
+        dismiss()
+      }
       try input.write(contentsOf: data)
+      // Let the worker arm its input tap during the WindowServer update.
+      if hiddenForReply == sent { CATransaction.flush() }
     } catch { offline() }
   }
   func togglePause() { send(task.paused ? "resume" : "pause") }
