@@ -103,6 +103,24 @@ class Readiness(IsolatedAsyncioTestCase):
         self.front.assert_not_called()
         self.device.emit.assert_not_called()
 
+    async def test_stop_during_readiness_prevents_any_motion(self):
+        def stop_after_check():
+            self.task["phase"] = "stopped"
+            return False
+
+        self.device.focused.side_effect = stop_after_check
+        with self.assertRaisesRegex(Stopped, "Drag stopped"):
+            await self.run_step()
+        self.front.assert_not_called()
+        self.device.emit.assert_not_called()
+
+    async def test_unexpected_text_after_release_does_not_replay(self):
+        self.pair.content.return_value = ("Other.txt",)
+        with self.assertRaisesRegex(Stopped, "Unexpected drop content"):
+            await self.run_step()
+        self.assertEqual(self.presses(), 1)
+        self.device.release.assert_called_once()
+
     async def test_dialog_or_minimization_requires_review(self):
         self.attributes.return_value = True
         with self.assertRaises(Paused):

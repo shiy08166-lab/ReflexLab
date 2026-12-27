@@ -27,7 +27,16 @@ class BenchmarkTableTests(unittest.TestCase):
         self.assertEqual(report["clients"]["sky"]["all_verified"]["task"]["n"], 0)
 
     def test_matched_browser_timings_and_unranked_drag(self):
-        stability, hard, ordered, drag, pointer, adaptive, standard = table.sections()
+        focus, stability, hard, ordered, drag, pointer, adaptive, standard = (
+            table.sections()
+        )
+        self.assertEqual(focus[2:4], (10, 10))
+        self.assertEqual(focus[4][0], (10, 10))
+        self.assertEqual(focus[4][1], (1471.409, 1476.095))
+        self.assertEqual(focus[4][2], (1563.07, 1548.672))
+        self.assertEqual(focus[4][3], (4414.226, 4428.286))
+        self.assertEqual(focus[4][4], (4428.374, 4427.796))
+        self.assertEqual(table.text_table().count("Not run"), 5)
         self.assertEqual(hard[2], 3)
         self.assertEqual(stability[2:4], (10, 7))
         self.assertEqual(stability[4][0], (8, 8, 10))
@@ -47,7 +56,26 @@ class BenchmarkTableTests(unittest.TestCase):
         self.assertEqual(standard[4][0], (5, 6, 5))
         self.assertEqual(standard[4][3], (5755.87, 6864.868, 23716.154))
 
+    def test_window_retest_uses_the_previous_orders_without_reusing_sky(self):
+        def records(name):
+            path = table.DOCS / f"data/desktop-drag-{name}.csv"
+            with path.open(newline="", encoding="utf-8") as source:
+                return list(csv.DictReader(source))
+
+        previous = records("stability")
+        pairs = records("focus")
+        self.assertEqual([r["client"] for r in pairs], ["swift", "codex"] * 10)
+        self.assertTrue(all(r["crossings"] == "3" for r in pairs))
+        earlier = [r["group"] for r in previous if r["client"] == "sky"]
+        self.assertEqual(
+            [r["group"] for r in pairs], [g for g in earlier for _ in range(2)]
+        )
+
     def test_ties_and_missing_times(self):
+        self.assertEqual(
+            table.format_row(0, (10, 10), 10),
+            (["10 / 10", "10 / 10", "Not run"], {"10 / 10"}),
+        )
         self.assertEqual(table.format_row(0, (3, 3, 0), 3)[1], {"3 / 3"})
         self.assertEqual(table.format_row(1, (1, 2, None), 3)[1], set())
         self.assertEqual(table.format_row(2, (100, 55, 102), 6)[1], {"55 ms"})

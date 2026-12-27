@@ -9,7 +9,8 @@ from scripts import summarize_cold, summarize_drag
 DOCS = Path(__file__).resolve().parents[1] / "docs"
 CHART = DOCS / "images/benchmark-results.svg"
 DATASETS = (
-    ("Drag · Ten rounds", "desktop-drag-stability", "Corrections allowed"),
+    ("Drag · Window checks", "desktop-drag-focus", "ReflexLab only"),
+    ("Drag · Earlier ten rounds", "desktop-drag-stability", "Corrections allowed"),
     ("Drag · Similar filenames", "desktop-drag-challenge", "Three harder orders"),
     ("Drag · Original three rounds", "desktop-drag-ordered", "Corrections allowed"),
     ("Drag · Strict placement", "desktop-drag-rematch", "Stop on first error"),
@@ -31,13 +32,15 @@ GROUP_HEIGHT = 48 + 46 * len(LABELS)
 def sections():
     for name, stem, note in DATASETS:
         drag = stem.startswith("desktop-drag-")
+        pair = stem == "desktop-drag-focus"
         with (DOCS / f"data/{stem}.csv").open(encoding="utf-8", newline="") as f:
             rows = csv.DictReader(f)
             if drag:
-                result = summarize_drag.summarize(rows)
+                result = summarize_drag.summarize(rows, reflexlab_only=pair)
             else:
                 result = summarize_cold.summarize(rows)["primary"]
-        attempts = [result["clients"][client] for client in CLIENTS]
+        clients = summarize_drag.REFLEXLAB if pair else CLIENTS
+        attempts = [result["clients"][client] for client in clients]
         totals = {r["attempts"] for r in attempts}
         if len(totals) != 1:
             raise ValueError("Unequal numbers of attempts")
@@ -67,6 +70,8 @@ def format_row(index, values, attempts):
         labels = ["—" if x is None else f"{x / 1000:.2f} s" for x in values]
     else:
         labels = ["—" if x is None else f"{x:,.0f} ms" for x in values]
+    if len(values) == 2:
+        labels.append("Not run")
     if any(x is None for x in values):
         return labels, set()
     best = (max if index == 0 else min)(values)
@@ -99,7 +104,7 @@ def render():
         f'viewBox="0 0 {width} {height}" role="img" aria-labelledby="title desc">',
         '<title id="title">Benchmark results by client and task</title>',
         '<desc id="desc">All attempts count for completion. Timing comparisons '
-        "require all three clients to finish the same task. See the text table "
+        "require all participating clients to finish the same task. See the text table "
         "in the README for every value.</desc>",
         '<g font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif" '
         'style="font-variant-numeric:tabular-nums">',
@@ -130,7 +135,7 @@ def render():
         box(0, top, width, 48, "#e9eef4")
         text(32, top + 31, name, 21, 700)
         text(632, top + 31, note, 18, 500, muted, "middle")
-        scope = f"{matched} of {total} matched" if matched else "No three-way match"
+        scope = f"{matched} of {total} matched" if matched else "No matched groups"
         text(1088, top + 31, scope, 18, 600, ink, "end")
         for i, (metric, row) in enumerate(zip(LABELS, rows, strict=True)):
             y = top + 48 + i * 46

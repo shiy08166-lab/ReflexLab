@@ -28,6 +28,24 @@ def rows():
 
 
 class DragSummary(unittest.TestCase):
+    def test_two_clients_require_explicit_scope_and_complete_pairs(self):
+        pair = [r for r in rows() if r["client"] != "sky"]
+        for i, row in enumerate(pair, 1):
+            row["order"] = str(i)
+        with self.assertRaises(ValueError):
+            summarize(pair)
+        with self.assertRaises(ValueError):
+            summarize(rows(), reflexlab_only=True)
+        with self.assertRaises(ValueError):
+            summarize(pair[:-1], reflexlab_only=True)
+        pair[-1].update(outcome="paused", total_ms="")
+        data = summarize(pair, reflexlab_only=True)
+        self.assertEqual(set(data["clients"]), {"swift", "codex"})
+        self.assertEqual(data["attempts"], 4)
+        self.assertEqual(data["matched_groups"], 1)
+        self.assertEqual(data["clients"]["codex"]["verified"], 1)
+        self.assertEqual(data["clients"]["swift"]["matched"]["task"]["n"], 1)
+
     def test_failure_excludes_only_corresponding_group(self):
         trials = rows()
         trials[-1].update(

@@ -134,7 +134,11 @@ To prepare from Terminal, run this command in a separate tab before submitting t
 
 Each workspace creates new text samples and a scratch document in a private temporary folder. Use the exact prepared names. The MCP tool accepts no paths, target apps, coordinates, speeds or requests to prepare a workspace. Only the prepared Finder list and TextEdit document participate. This alpha cannot move existing personal files. Close the sample windows when finished. The document contains local paths, so keep it private.
 
-Use `reflexlab_status` with the returned task ID. Look for `engine` equal to `drag`, the ordered `steps` and a terminal `phase`. An interruption before pressing can pause the task for review. Leave it paused until the user chooses to resume. If a drag is interrupted after pressing, the driver releases the button, stops and avoids replaying the drop. Inspect the windows before preparing a new task. A changed document, unexpected selection or covered destination can block a transfer.
+Use `reflexlab_status` with the returned task ID. Look for `engine` equal to `drag`, the ordered `steps` and a terminal `phase`. Each completed step records the time spent checking the windows in `native.readiness_ms`. The counters `window_waits`, `window_raises` and `rechecks` distinguish failed readiness checks, requests to bring a window forward and repeated approaches before pressing.
+
+Before each drag, the worker checks the prepared Finder window, the exact file and the TextEdit drop area. It waits up to 1.5 seconds for two consistent readings. A brief obstruction on approach permits one more check before pressing. If an obstruction persists or you take control, inspect the windows before choosing **Resume**. The worker never dismisses dialogs. An unexpected document or file change stops the transfer.
+
+While the button is down, the worker checks each drag point. It accepts a focus change to the prepared TextEdit window only at the verified destination. An interruption after pressing releases the button and stops the transfer. The release itself can insert a path. Inspect the document before preparing another task. An obscured window after release does not erase a confirmed path.
 
 ## Connect Codex or another agent
 

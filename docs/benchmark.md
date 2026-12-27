@@ -24,7 +24,7 @@ The four synthetic tasks each contain three stages with six choices. The test st
 
 ## Finder to TextEdit
 
-See the [ordered-path comparison](ordered-drag.md) for nine new trials allowing corrections. Below are the earlier tests with exact placement and immediate stops.
+See [window checks](drag-focus.md) for the two-client retest, [ten rounds](drag-stability.md) for the three-client baseline and [ordered paths](ordered-drag.md) for the first trials allowing corrections. The earlier tests below required exact placement.
 
 ### Drag comparison after the fix
 
