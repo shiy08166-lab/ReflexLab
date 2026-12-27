@@ -24,7 +24,9 @@ The four synthetic tasks each contain three stages with six choices. The test st
 
 ## 3D modeling
 
-[Sculta tasks and mesh scoring](sculta.md)
+[Original Sculta tasks and mesh scoring](sculta.md) · [Three new designs with the unchanged planner](sculta-transfer.md)
+
+The transfer suite reports the original decisions and the offline scoring audit separately. The common-task comparison includes only designs that both clients completed. An unsupported prompt counts against completion and has no completion time.
 
 ## Finder to TextEdit
 

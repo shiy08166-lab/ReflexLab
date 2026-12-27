@@ -4,6 +4,8 @@
 
 This experiment borrows the idea of a prepared environment and output-based checks from [OSWorld](https://github.com/xlang-ai/OSWorld). We wrote three new tasks for a local browser workbench called Sculta Studio. It is a ReflexLab fixture powered by [Sculta](https://github.com/wrong-nebula/sculta). These measurements do not constitute an OSWorld score or a Blender comparison.
 
+The [follow-up on three new designs](sculta-transfer.md) kept this planner unchanged and added a bolt-circle layout that requires deriving coordinates.
+
 ## Results
 
 All times are milliseconds. The clock runs from prompt submission to the first completed export. There was one submission per client and task. There were no retries, mid-task approvals or operator corrections.
