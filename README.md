@@ -8,13 +8,13 @@ This is a small experiment with DeepSeek Flash, a decision model and Freefall. T
 
 ## Benchmark results
 
-**With similar filenames, Codex MCP completed 10/10 tasks and SwiftUI completed 9/10.** All 57 completed steps took less than 178 ms. SwiftUI paused before the first drop in round 2. [See the ten rounds and historical Skydive comparison](docs/drag-similar.md).
+**Codex MCP and Skydive each finished 10/10 similar-name tasks. SwiftUI finished 9/10.** Only MCP also met the 178 ms target for mean and P95 full steps. SwiftUI paused before the first drop in round 2. [Compare all 30 submissions](docs/drag-similar.md).
 
-With [distinct filenames](docs/drag-first.md), both clients previously finished 10/10 on the same Rapid build. These tests start with prepared Finder and TextEdit windows.
+Skydive ran the same ten tasks in a later session. The three [distinct-name retests](docs/drag-first.md) share a single [historical Skydive reference](docs/drag-stability.md) of ten runs. All drag tests start with prepared Finder and TextEdit windows.
 
-![Completion, full steps and task times across eight drag and three browser experiments. The first four experiments compare SwiftUI with Codex MCP. The others include Skydive. The text version follows.](docs/images/benchmark-results.svg)
+![Completion, full steps and task times across eight drag and three browser experiments. Skydive ran later for similar names on Rapid. The next three sections reuse one historical reference. The text version follows.](docs/images/benchmark-results.svg)
 
-All submissions count toward completion. The chart compares times within rounds where every participating client finished. If no round qualifies, each client's own finishes appear without a ranking. **Not run** marks a client outside the experiment. A dash means no completed sample.
+All submissions count toward completion. The chart compares times within rounds where every participating client finished. If no round qualifies, each client's own finishes appear without a ranking. A dash means no completed sample.
 
 <details>
 <summary>Read the results as text and check the timing rules</summary>
@@ -23,26 +23,26 @@ All submissions count toward completion. The chart compares times within rounds 
 
 | Experiment | Metric | SwiftUI | Codex MCP | Skydive |
 | --- | --- | ---: | ---: | ---: |
-| Drag · Similar names, Rapid | Tasks completed | 9 / 10 | 10 / 10 | Not run |
-| Drag · Similar names, Rapid | Mean full step | 128 ms | 129 ms | Not run |
-| Drag · Similar names, Rapid | P95 full step | 172 ms | 171 ms | Not run |
-| Drag · Similar names, Rapid | Mean task | 0.38 s | 0.39 s | Not run |
-| Drag · Similar names, Rapid | Median task | 0.37 s | 0.39 s | Not run |
-| Drag · Rapid startup | Tasks completed | 10 / 10 | 10 / 10 | Not run |
-| Drag · Rapid startup | Mean full step | 131 ms | 134 ms | Not run |
-| Drag · Rapid startup | P95 full step | 172 ms | 165 ms | Not run |
-| Drag · Rapid startup | Mean task | 0.39 s | 0.40 s | Not run |
-| Drag · Rapid startup | Median task | 0.40 s | 0.40 s | Not run |
-| Drag · Rapid | Tasks completed | 10 / 10 | 10 / 10 | Not run |
-| Drag · Rapid | Mean full step | 134 ms | 132 ms | Not run |
-| Drag · Rapid | P95 full step | 182 ms | 191 ms | Not run |
-| Drag · Rapid | Mean task | 0.40 s | 0.40 s | Not run |
-| Drag · Rapid | Median task | 0.40 s | 0.40 s | Not run |
-| Drag · Window checks | Tasks completed | 10 / 10 | 10 / 10 | Not run |
-| Drag · Window checks | Mean full step | 1,471 ms | 1,476 ms | Not run |
-| Drag · Window checks | P95 full step | 1,563 ms | 1,549 ms | Not run |
-| Drag · Window checks | Mean task | 4.41 s | 4.43 s | Not run |
-| Drag · Window checks | Median task | 4.43 s | 4.43 s | Not run |
+| Drag · Similar names, Rapid | Tasks completed | 9 / 10 | 10 / 10 | 10 / 10 (later session) |
+| Drag · Similar names, Rapid | Mean full step | 128 ms | 129 ms | 3,137 ms (later session) |
+| Drag · Similar names, Rapid | P95 full step | 172 ms | 171 ms | 6,421 ms (later session) |
+| Drag · Similar names, Rapid | Mean task | 0.38 s | 0.39 s | 9.41 s (later session) |
+| Drag · Similar names, Rapid | Median task | 0.37 s | 0.39 s | 8.53 s (later session) |
+| Drag · Rapid startup | Tasks completed | 10 / 10 | 10 / 10 | 10 / 10 (historical) |
+| Drag · Rapid startup | Mean full step | 131 ms | 134 ms | 2,894 ms (historical) |
+| Drag · Rapid startup | P95 full step | 172 ms | 165 ms | 6,909 ms (historical) |
+| Drag · Rapid startup | Mean task | 0.39 s | 0.40 s | 8.68 s (historical) |
+| Drag · Rapid startup | Median task | 0.40 s | 0.40 s | 7.39 s (historical) |
+| Drag · Rapid | Tasks completed | 10 / 10 | 10 / 10 | 10 / 10 (historical) |
+| Drag · Rapid | Mean full step | 134 ms | 132 ms | 2,894 ms (historical) |
+| Drag · Rapid | P95 full step | 182 ms | 191 ms | 6,909 ms (historical) |
+| Drag · Rapid | Mean task | 0.40 s | 0.40 s | 8.68 s (historical) |
+| Drag · Rapid | Median task | 0.40 s | 0.40 s | 7.39 s (historical) |
+| Drag · Window checks | Tasks completed | 10 / 10 | 10 / 10 | 10 / 10 (historical) |
+| Drag · Window checks | Mean full step | 1,471 ms | 1,476 ms | 2,894 ms (historical) |
+| Drag · Window checks | P95 full step | 1,563 ms | 1,549 ms | 6,909 ms (historical) |
+| Drag · Window checks | Mean task | 4.41 s | 4.43 s | 8.68 s (historical) |
+| Drag · Window checks | Median task | 4.43 s | 4.43 s | 7.39 s (historical) |
 | Drag · Earlier ten rounds | Tasks completed | 8 / 10 | 8 / 10 | 10 / 10 |
 | Drag · Earlier ten rounds | Mean full step | 1,653 ms | 1,658 ms | 3,148 ms |
 | Drag · Earlier ten rounds | P95 full step | 1,717 ms | 1,730 ms | 6,909 ms |
@@ -108,17 +108,23 @@ The local parser recognizes a limited set of search, filter, open and drag instr
 
 ### Similar filenames on Rapid
 
-Each task required three paths in order, with names differing by digits, punctuation or version numbers. Across all its completed tasks, Codex MCP averaged **127.697 ms** per full step (P95 **170.615 ms**). SwiftUI averaged **128.255 ms** (P95 **171.761 ms**). The chart above uses just the nine rounds both finished.
+Each task required three paths in order, with filenames differing by digits, punctuation or version numbers. SwiftUI and MCP alternated for ten rounds on the #99 build. Skydive then ran the same instructions in the same order. Here are the results across **all finishes per client**. The chart above uses the nine rounds all three completed.
 
-Skydive completed all three cases in an earlier session, averaging **8.315 s** per task. In the first cycle of the same cases, MCP completed all three in **0.361 s** each on average. SwiftUI finished two. These results cover one prepared drag task on one Mac.
+| Client | Completed | Mean full step | P95 full step | Mean task |
+| --- | ---: | ---: | ---: | ---: |
+| SwiftUI | 9/10 | 128.255 ms | 171.761 ms | 384.764 ms |
+| Codex MCP | 10/10 | 127.697 ms | 170.615 ms | 383.091 ms |
+| Skydive · later session | 10/10 | 3,143.397 ms | 6,732.179 ms | 9,430.190 ms |
 
-[Timing, completion and the pause](docs/drag-similar.md) · [All 20 submissions](docs/data/desktop-drag-similar.csv)
+Skydive took **24.62 times as long** as MCP on average across these ten prepared tasks on one Mac. ReflexLab used a fixed local parser. MCP timing starts at the tool call and excludes model deliberation. Including [fixture preparation and input staging](docs/drag-similar.md#time-outside-the-scored-interval) changes the ratio to **2.32×**. Neither ratio predicts performance on other computer tasks.
+
+[Timing, completion and the pause](docs/drag-similar.md) · [All 30 submissions](docs/data/desktop-drag-similar.csv)
 
 ### Rapid startup
 
 With the same ten file orders as the preceding run, SwiftUI averaged **131 ms** per full step (P95 **172 ms**) and Codex MCP averaged **134 ms** (P95 **165 ms**). Mean first-step latency fell by about 17 ms for each client. SwiftUI's mean task time fell from 402 to 393 ms. MCP's rose from 396 to 402 ms.
 
-The first drop in SwiftUI round 8 took **179.257 ms**. The other 59 steps met the target. P95 uses the 29th of 30 sorted steps for each client. Setup, instruction staging and model deliberation are outside the timer. Skydive was last measured in an earlier session.
+The first drop in SwiftUI round 8 took **179.257 ms**. The other 59 steps met the target. P95 uses the 29th of 30 sorted steps for each client. Setup, instruction staging and model deliberation are outside the timer. The Skydive column for this task uses the earlier ten standard filename runs.
 
 [Compare all ten rounds](docs/drag-first.md) · [Rapid startup CSV](docs/data/desktop-drag-first.csv)
 

@@ -8,11 +8,13 @@ from scripts import summarize_cold, summarize_drag
 
 DOCS = Path(__file__).resolve().parents[1] / "docs"
 CHART = DOCS / "images/benchmark-results.svg"
+HISTORICAL = "Skydive · historical reference"
+SUPPLEMENT = "Skydive · later session"
 DATASETS = (
-    ("Drag · Similar names, Rapid", "desktop-drag-similar", "ReflexLab only"),
-    ("Drag · Rapid startup", "desktop-drag-first", "ReflexLab only"),
-    ("Drag · Rapid", "desktop-drag-speed", "ReflexLab only"),
-    ("Drag · Window checks", "desktop-drag-focus", "ReflexLab only"),
+    ("Drag · Similar names, Rapid", "desktop-drag-similar", SUPPLEMENT),
+    ("Drag · Rapid startup", "desktop-drag-first", HISTORICAL),
+    ("Drag · Rapid", "desktop-drag-speed", HISTORICAL),
+    ("Drag · Window checks", "desktop-drag-focus", HISTORICAL),
     ("Drag · Earlier ten rounds", "desktop-drag-stability", "Corrections allowed"),
     ("Drag · Similar filenames", "desktop-drag-challenge", "Three harder orders"),
     ("Drag · Original three rounds", "desktop-drag-ordered", "Corrections allowed"),
@@ -32,23 +34,35 @@ LABELS = (
 GROUP_HEIGHT = 48 + 46 * len(LABELS)
 
 
+def load_rows(stem):
+    with (DOCS / f"data/{stem}.csv").open(encoding="utf-8", newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def with_historical_skydive(rows, baseline):
+    """Join one archived Skydive observation per round without changing the source CSVs."""
+    summarize_drag.summarize(rows, reflexlab_only=True)
+    summarize_drag.summarize(baseline)
+    sky = [row for row in baseline if row["client"] == "sky"]
+    expected = [row["group"] for row in sky]
+    for client in summarize_drag.REFLEXLAB:
+        if [r["group"] for r in rows if r["client"] == client] != expected:
+            raise ValueError("Historical round or file order differs")
+    # The order field is local to each CSV. Renumber only the temporary join.
+    return rows + [dict(row, order=str(i)) for i, row in enumerate(sky, len(rows) + 1)]
+
+
 def sections():
     for name, stem, note in DATASETS:
         drag = stem.startswith("desktop-drag-")
-        pair = stem in (
-            "desktop-drag-focus",
-            "desktop-drag-speed",
-            "desktop-drag-first",
-            "desktop-drag-similar",
-        )
-        with (DOCS / f"data/{stem}.csv").open(encoding="utf-8", newline="") as f:
-            rows = csv.DictReader(f)
-            if drag:
-                result = summarize_drag.summarize(rows, reflexlab_only=pair)
-            else:
-                result = summarize_cold.summarize(rows)["primary"]
-        clients = summarize_drag.REFLEXLAB if pair else CLIENTS
-        attempts = [result["clients"][client] for client in clients]
+        rows = load_rows(stem)
+        if note == HISTORICAL:
+            rows = with_historical_skydive(rows, load_rows("desktop-drag-stability"))
+        if drag:
+            result = summarize_drag.summarize(rows)
+        else:
+            result = summarize_cold.summarize(rows)["primary"]
+        attempts = [result["clients"][client] for client in CLIENTS]
         totals = {r["attempts"] for r in attempts}
         if len(totals) != 1:
             raise ValueError("Unequal numbers of attempts")
@@ -92,9 +106,13 @@ def text_table():
         "| Experiment | Metric | SwiftUI | Codex MCP | Skydive |",
         "| --- | --- | ---: | ---: | ---: |",
     ]
-    for name, _, total, _, rows in sections():
+    for name, note, total, _, rows in sections():
         for i, (metric, row) in enumerate(zip(LABELS, rows, strict=True)):
             labels, _ = format_row(i, row, total)
+            if note == HISTORICAL:
+                labels[2] += " (historical)"
+            elif note == SUPPLEMENT:
+                labels[2] += " (later session)"
             lines.append("| " + " | ".join([name, metric, *labels]) + " |")
     return "\n".join(lines)
 
@@ -112,7 +130,9 @@ def render():
         f'viewBox="0 0 {width} {height}" role="img" aria-labelledby="title desc">',
         '<title id="title">Benchmark results by client and task</title>',
         '<desc id="desc">All attempts count for completion. Timing comparisons '
-        "require all participating clients to finish the same task. See the text table "
+        "require all participating clients to finish the same task. Skydive ran later "
+        "for similar names on Rapid. Three sections share one historical reference. "
+        "See the text table "
         "in the README for every value.</desc>",
         '<g font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif" '
         'style="font-variant-numeric:tabular-nums">',
