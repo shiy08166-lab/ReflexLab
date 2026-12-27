@@ -108,6 +108,13 @@ def tool(name, description, params, required):
     }
 
 
+LIVE_MODE = {
+    "models": {
+        "type": "string",
+        "enum": ["live"],
+        "description": "Optional. Use the next one-task model grant authorized for MCP in the local app. Omit for local execution. Never pass credentials.",
+    }
+}
 ID = {"task_id": {"type": "string", "pattern": "^[0-9a-f]{16}$"}}
 TOOLS = [
     tool(
@@ -116,7 +123,7 @@ TOOLS = [
         "Requires local preparation by the user. Pass the original instruction, for example "
         "Drag Ocean.txt, Pine.txt, Coral.txt from Finder to RL-List in TextEdit. "
         "Poll reflexlab_status until the task ends. Never resume a takeover without user approval.",
-        {"goal": {"type": "string", "minLength": 1, "maxLength": 240}},
+        {**LIVE_MODE, "goal": {"type": "string", "minLength": 1, "maxLength": 240}},
         ["goal"],
     ),
     tool(
@@ -125,7 +132,7 @@ TOOLS = [
         "Apple US and Sanmin support numbered results. On a catalog-enabled Mac, Arduino, Adafruit and Project Gutenberg support named results. "
         'For example, On Arduino, search for "uno", filter by "Board" and open "Arduino Uno Rev3". '
         "Returns a task ID. Poll reflexlab_status for completion.",
-        {"goal": {"type": "string", "minLength": 1, "maxLength": 240}},
+        {**LIVE_MODE, "goal": {"type": "string", "minLength": 1, "maxLength": 240}},
         ["goal"],
     ),
     tool(
@@ -151,7 +158,7 @@ TOOLS = [
 
 
 def rpc(engine, msg, show=None):
-    """Minimal local stdio MCP tools service. No prompts, sampling, resources or model access."""
+    """MCP can request a pre-authorized task. It cannot configure providers or keys."""
     if (
         not isinstance(msg, dict)
         or msg.get("jsonrpc") != "2.0"
@@ -191,6 +198,7 @@ def rpc(engine, msg, show=None):
             or not set(spec["inputSchema"]["required"]) <= set(args)
             or not set(args) <= set(spec["inputSchema"]["properties"])
             or not all(isinstance(v, str) for v in args.values())
+            or ("models" in args and args["models"] != "live")
         ):
             return response | {
                 "error": {
@@ -215,7 +223,7 @@ def rpc(engine, msg, show=None):
     return response | {"result": result}
 
 
-def serve(engine, mcp=False, show=None, refresh=None):
+def serve(engine, mcp=False, show=None, refresh=None, *, allow_models=False):
     for raw in sys.stdin.buffer:
         if len(raw) > LIMIT:
             return 2
@@ -225,12 +233,21 @@ def serve(engine, mcp=False, show=None, refresh=None):
                 refresh()
             if mcp:
                 out = rpc(engine, msg, show)
+            elif allow_models and msg.get("method") in ("arm_models", "revoke_models"):
+                from .live_models import configure
+
+                try:
+                    out = configure(engine, msg)
+                finally:
+                    msg.clear()
+                    raw = b""
             else:
                 out = engine.request(
                     msg.get("method"),
                     goal=msg.get("goal"),
                     task_id=msg.get("task_id"),
                     pointer_speed=msg.get("pointer_speed"),
+                    models=msg.get("models"),
                 )
         except Stopped as e:
             out = {"rejected": str(e)}
@@ -292,7 +309,7 @@ def main(resources, mode, args, *, root=HOME):
         launch=launch,
         launch_catalog=start_catalog if enabled else None,
     )
-    if mode == "catalog" and enabled:
+    if mode == "catalog" and (enabled or trial and args[:1] == ["--prepare-drag"]):
         if args[:1] == ["--prepare-drag"]:
             from .mac_drag import prepare
 
@@ -308,7 +325,7 @@ def main(resources, mode, args, *, root=HOME):
             return 2
         return native(engine, args[0] if args else "")
     if mode == "ui":
-        return serve(engine, refresh=refresh if trial else None)
+        return serve(engine, refresh=refresh if trial else None, allow_models=trial)
     if mode == "mcp":
 
         def show():

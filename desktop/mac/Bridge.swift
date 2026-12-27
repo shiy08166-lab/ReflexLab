@@ -15,7 +15,13 @@ struct Step: Decodable, Equatable {
   let url, via: String?
   let elapsedMs: Double
 }
+struct ModelProgress: Decodable, Equatable {
+  var phase: String
+  var plannerRequests, decisionRequests: Int
+}
 struct Snapshot: Decodable, Equatable {
+  var modelReady: String?
+  var models: ModelProgress?
   var phase: String?
   var id, error, rejected, source: String?
   var connected, catalogAvailable: Bool?
@@ -39,6 +45,8 @@ final class Bridge: ObservableObject {
   }
   var speedChanged: ((String) -> Void)?
   @Published var warning = ""
+  @Published var modelMessage = ""
+  private var configuring: Int?
   @Published var available = false
   @Published var shortcut = true
   @Published var controlKeys = true
@@ -131,6 +139,14 @@ final class Bridge: ObservableObject {
         continue
       }
       if !available { available = true }
+      if configuring == received {
+        configuring = nil
+        modelMessage = incoming.rejected.map { _ in
+          tr("Check both endpoints, model IDs and keys. No task was authorized.",
+             "请检查两端地址、模型 ID 和密钥，本次未授权。")
+        } ?? ""
+        if incoming.rejected != nil { continue }
+      }
       if let rejected = incoming.rejected {
         warning = rejected
         if alreadyHidden { restoreIfHidden() }
@@ -191,6 +207,7 @@ final class Bridge: ObservableObject {
         req["method"] = "drag"
       }
       req["goal"] = text
+      if task.modelReady == "desktop" { req["models"] = "live" }
       if pointerSpeed != "browser" { req["pointer_speed"] = pointerSpeed }
       warning = ""
     }
@@ -211,6 +228,22 @@ final class Bridge: ObservableObject {
       try input.write(contentsOf: data)
       // Let the worker arm its input tap during the WindowServer update.
       if hiddenForReply == sent { CATransaction.flush() }
+    } catch { offline() }
+  }
+  // The private UI pipe owns the credentials. No model configuration goes to MCP.
+  func configureModels(_ request: [String:String]) {
+    guard Self.trial, let input, process?.isRunning == true, configuring == nil else { return }
+    do {
+      var data = try JSONSerialization.data(withJSONObject: request)
+      guard data.count <= 8192 else {
+        modelMessage = tr("Check the length of your input.", "请检查输入长度。")
+        return
+      }
+      data.append(10)
+      modelMessage = ""
+      sent += 1
+      configuring = sent
+      try input.write(contentsOf: data)
     } catch { offline() }
   }
   func togglePause() { send(task.paused ? "resume" : "pause") }

@@ -76,6 +76,9 @@ struct Dashboard: View {
     }
     let error = engine.warning.isEmpty ? task.error ?? "" : engine.warning
     guard engine.zh && !error.isEmpty else { return error }
+    if error.contains("Model") || error.contains("model") || error.contains("Decision did") {
+      return "模型未能确认此步骤，已停止。请在「试用设置 → 模型」中检查配置并重新授权。"
+    }
     if error.contains("Trial setup") { return "请先在试用设置中选择浏览器。" }
     if error.contains("Input Monitoring") { return "原生鼠标需要辅助功能与输入监控权限。" }
     if error.contains("mac extra") { return "请在网页运行环境中安装 mac 依赖。" }
@@ -126,7 +129,7 @@ struct Dashboard: View {
   private var taskPanel: some View {
     VStack(alignment: .leading, spacing: 0) {
       header.padding(.bottom, 14)
-      if task.catalogAvailable == true { pointerControls.padding(.bottom, 12) }
+      if Bridge.trial || task.catalogAvailable == true { pointerControls.padding(.bottom, 12) }
       editor
       if !message.isEmpty {
         HStack(spacing: 6) {
@@ -268,6 +271,8 @@ struct Dashboard: View {
           Text(
             task.paused
               ? t("Paused", "已暂停")
+              : task.models?.phase == "planning" ? t("Planning", "模型规划中")
+              : task.models?.phase == "deciding" ? t("Choosing", "模型决策中")
               : task.engine == "drag"
                 ? t("Dragging files", "正在拖拽")
                 : task.connected == true
@@ -294,12 +299,14 @@ struct Dashboard: View {
         } else {
           sample("Apple US", "apple.logo", apple)
           sample(t("Sanmin", "三民书局"), "book.closed", books)
-          if task.catalogAvailable == true {
+          if Bridge.trial || task.catalogAvailable == true {
             Menu {
-              Button("Arduino") { useSample(boards) }
-              Button("Adafruit") { useSample(parts) }
-              Button("Project Gutenberg") { useSample(authors) }
-              Divider()
+              if task.catalogAvailable == true {
+                Button("Arduino") { useSample(boards) }
+                Button("Adafruit") { useSample(parts) }
+                Button("Project Gutenberg") { useSample(authors) }
+                Divider()
+              }
               if let speed = task.dragSpeed {
                 Button(t("Use drag example", "填入拖拽示例")) {
                   engine.pointerSpeed = speed
@@ -324,7 +331,7 @@ struct Dashboard: View {
             }
           } label: {
             HStack(spacing: 8) {
-              Text(t("Run", "运行"))
+              Text(task.modelReady == "desktop" ? t("Run with models", "模型运行") : t("Run", "运行"))
               Text("⌘↩").font(.system(size: 12, weight: .medium)).opacity(0.8)
             }
           }.buttonStyle(Pill(background: canRun ? teal : edge, foreground: canRun ? .white : muted))
@@ -489,7 +496,13 @@ struct Dashboard: View {
             : task.engine == "catalog"
               ? t("Isolated · Read-only", "隔离 · 只读") : t("Read-only", "只读浏览"))
         Spacer()
-        Text(engine.shortcut ? t("Show  ⌃⌥R", "唤醒  ⌃⌥R") : t("Use menu bar", "使用菜单栏"))
+        if let ready = task.modelReady {
+          Text(ready == "mcp" ? t("Models · MCP ready", "模型 · MCP 已授权") : t("Models · Desktop ready", "模型 · 桌面已授权")).foregroundStyle(teal)
+        } else if let m = task.models {
+          Text(t("Plan ", "规划 ") + String(m.plannerRequests) + t(" · Decisions ", " · 决策 ") + String(m.decisionRequests)).foregroundStyle(teal)
+        } else {
+          Text(engine.shortcut ? t("Show  ⌃⌥R", "唤醒  ⌃⌥R") : t("Use menu bar", "使用菜单栏"))
+        }
       }.font(.system(size: 11, weight: .medium)).foregroundStyle(muted)
     }
   }

@@ -607,6 +607,6 @@ Both Qwen runs used four three-step tasks, five repeats, seed 1729 and a 0.8 con
 | Screenshot, 320 px | Tk | 60 | 7 | 0/60 |
 | Text from the in-process accessibility tree | AppKit | 60 | 0 | 57/60 |
 
-Both runs reused the same saved plans. The step clock includes live fallback and click verification. Initial planning is excluded. The UI toolkit changed along with the input, so these timings cannot isolate the effect of removing screenshots. The cloud CLI requests fresh plans. The desktop Models sample simulates the choices in memory. Neither reproduces these historical timings directly.
+Both runs reused the same saved plans. The step clock includes live fallback and click verification. Initial planning is excluded. The UI toolkit changed along with the input, so these timings cannot isolate the effect of removing screenshots. The cloud CLI requests fresh plans. The desktop practice sample checks choices in memory. The [Alpha 2 live option](desktop-trial.md#authorize-one-live-task) includes fresh planning in the first step, each model decision and the wait for a verified page or inserted path. These clocks differ from the historical click benchmark.
 
 The cross-application experiment is not a default public workload. This table has no external agent comparison.

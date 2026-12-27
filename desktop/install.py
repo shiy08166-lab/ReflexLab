@@ -28,6 +28,7 @@ COMPONENTS = [
     "shopping",
     "desktop",
     "desktop_bridge",
+    "live_models",
     "catalog",
     "catalog_locator",
     "catalog_readiness",

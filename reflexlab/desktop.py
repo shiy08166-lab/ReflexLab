@@ -11,6 +11,7 @@ import time
 from contextlib import contextmanager
 from pathlib import Path
 
+from . import live_models
 from .catalog_commands import catalog_plan
 from .drag import DRAG_SPEEDS, admit, drag_plan
 from .metrics import describe
@@ -96,6 +97,22 @@ class Desktop:
             total_ms=round(now() - task["begin"], 3),
             latency=describe(s["elapsed_ms"] for s in task["steps"]),
         )
+        live_models.finish(task)
+        self._save(task)
+
+    def _advance(self, task, step, end, observation=None):
+        live_models.record_step(task, step)
+        task["steps"].append(step)
+        if len(task["steps"]) == task["plan"]["count"]:
+            self._end(task, "done")
+            return
+        task.update(stage_begin=end)
+        if "models" in task:
+            try:
+                live_models.offer(task, observation)
+            except Stopped as exc:
+                self._end(task, "failed", str(exc))
+                return
         self._save(task)
 
     def _load(self):
@@ -107,7 +124,11 @@ class Desktop:
         if task["phase"] in LIVE:
             catalog = task.get("engine") in ("catalog", "drag")
             elapsed = now() - task["stage_begin"]
-            if elapsed < 0 or time.time() - task["created"] > 3600:
+            if task.get("model_ticket") and not self.online(
+                "models-" + task["model_ticket"]
+            ):
+                self._end(task, "failed", "The local model worker disconnected.")
+            elif elapsed < 0 or time.time() - task["created"] > 3600:
                 self._end(task, "failed", "Task expired. Start again.")
             elif (
                 task["phase"] == "running" and not task.get("owner") and elapsed > 15000
@@ -164,18 +185,27 @@ class Desktop:
             "pointer_speed",
             "pause_reason",
             "takeover_cause",
+            "models",
         )
         connected = self.online()
         if task.get("engine") in ("catalog", "drag") and task["phase"] in LIVE:
             connected = bool(task.get("owner"))
         return {k: task[k] for k in fields if k in task} | {
             "connected": connected,
+            "model_ready": (live_models.ready(self) or {}).get("source"),
             "catalog_available": self.launch_catalog is not None,
             "drag_speed": (self.drag_ready() or {}).get("speed"),
         }
 
     def request(
-        self, method, *, goal=None, task_id=None, source="desktop", pointer_speed=None
+        self,
+        method,
+        *,
+        goal=None,
+        task_id=None,
+        source="desktop",
+        pointer_speed=None,
+        models=None,
     ):
         with self._lock():
             task = self._load()
@@ -218,6 +248,8 @@ class Desktop:
                         and pointer_speed in (DRAG_SPEEDS if dragging else SPEEDS),
                         "Choose a named catalog and a valid native pointer speed.",
                     )
+                need(models in (None, "live"), "Invalid model mode.")
+                grant = live_models.require_grant(self, source) if models else None
                 parse_ms = round(now() - start, 3)
                 task = dict(
                     id=secrets.token_hex(8),
@@ -231,8 +263,6 @@ class Desktop:
                     events=[],
                 )
                 if dragging:
-                    # Consume the local grant while holding the same lock as stop.
-                    (self.root / "drag-ready.json").unlink()
                     task.update(
                         engine="drag",
                         prepared=True,
@@ -258,6 +288,14 @@ class Desktop:
                         self.launch_catalog(task["id"])
                 elif not self.online() and self.launch:
                     self.launch()
+                # Finish local checks first. Workers can only claim the saved task
+                # after we release this lock. A rejected launch spends no grant.
+                if grant:
+                    live_models.bind(
+                        self, task, grant, session["files"] if dragging else None
+                    )
+                if dragging:
+                    (self.root / "drag-ready.json").unlink()
             else:
                 need(
                     task["phase"] in LIVE and task_id == task["id"],
@@ -302,6 +340,8 @@ class Desktop:
                 self._save(t)
             i = len(t["steps"])
             envelope = {"id": t["id"], "index": i}
+            if not live_models.approved(t):
+                return dict(envelope, phase="deciding")
             if (
                 receipt
                 and type(receipt.get("index")) is int
@@ -326,7 +366,11 @@ class Desktop:
                             )
                         )
                     step = verified_step(
-                        t["plan"], i, receipt.get("observation"), t["steps"]
+                        t["plan"],
+                        i,
+                        receipt.get("observation"),
+                        t["steps"],
+                        local="models" not in t,
                     )
                 except (Stopped, ValueError, TypeError, KeyError, IndexError) as e:
                     t["failed_step"] = {
@@ -346,13 +390,12 @@ class Desktop:
                     elapsed_ms=round(end - t["stage_begin"], 3),
                     timing=diagnostic,
                 )
-                t["steps"].append(step)
-                if len(t["steps"]) == t["plan"]["count"]:
-                    self._end(t, "done")
+                self._advance(t, step, end, receipt["observation"])
+                if t["phase"] not in LIVE:
                     return {"phase": "idle"}
-                t.update(stage_begin=end)
-                self._save(t)
                 i += 1
+                if not live_models.approved(t):
+                    return dict(id=t["id"], index=i, phase="deciding")
             p = t["plan"]
             command = dict(
                 id=t["id"],

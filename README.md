@@ -26,12 +26,12 @@ This pre-release is signed locally without Apple Developer ID or notarization. I
 
 ## Optional API keys
 
-The **Models** tab lets you try one planning model and one decision model on a practice task. **We recommend DeepSeek Flash + Qwen `decision-model`.** Browser searches, native drags and Codex MCP work without either account.
+**We recommend DeepSeek Flash + Qwen `decision-model` for optional model assistance.** Browser searches, prepared file drags and Codex MCP run locally by default. You can use them without either account.
 
 - **Alpha 1 · Download above.** The sample uses the recommended pair. Open **Trial setup → Models** and enter your own DeepSeek key. For Qwen, choose **Token Plan** and enter your plan key, or choose **Beijing workspace** and enter your Model Studio workspace ID and its key. Check the consent box and choose **Run once with my keys**.
-- **Alpha 2 · Source preview.** [Choose either model independently](docs/desktop-trial.md#choose-your-models-in-alpha-2). Both roles accept compatible Chat Completions endpoints. The decision model can also use System One. A local server can run without keys.
+- **Alpha 2 · Source preview.** [Choose either model independently](docs/desktop-trial.md#choose-your-models-in-alpha-2). Both roles accept compatible Chat Completions endpoints. The decision model also supports System One. Choose **Practice**, **Next desktop task** or **Next MCP task**. For a [live task](docs/desktop-trial.md#authorize-one-live-task), authorize one search or prepared Finder drag and start it within five minutes.
 
-Each run sends a practice goal and choices as text, with **one planning request and up to three decisions**. Providers may charge for requests. The app clears keys on submission or when you leave. The [benchmark CLI](docs/setup.md#cloud-mode) uses separate settings.
+Each authorized task can make **one planning request and up to three decisions**. The planner receives a text goal. The decision model chooses among allowed actions at each step. Live tasks can share search terms, public labels or sample filenames with your providers. Providers may charge for requests. The [benchmark CLI](docs/setup.md#cloud-mode) uses separate settings.
 
 [Desktop guide](docs/desktop-trial.md) · [CLI quick start](#first-run) · [Build from source](docs/desktop.md) · [Benchmark results](#benchmark-results) · [Browser comparisons](#browser-comparisons) · [Benchmark protocol](docs/benchmark.md)
 
@@ -248,7 +248,7 @@ Press **Control + Option + R** on a Mac and try `On Arduino, search for "uno", f
 - **Finder → TextEdit** uses the native pointer to drag sample files one at a time. [Prepare a local workspace](docs/desktop.md#drag-files-from-finder-into-textedit) and try `Drag Ocean.txt, Pine.txt, Coral.txt from Finder to RL-List in TextEdit.` SwiftUI and Codex MCP verify each inserted path.
 - **Numbered results** on Apple US and Sanmin use the Chrome extension. Try “在三民书局搜索 Python，筛选繁体书，打开第二本”.
 
-The local parser recognizes a limited set of search, filter, open and drag instructions. Desktop tasks need no model key, model download or macOS screen recording permission. The optional cloud sample runs separately from desktop tasks.
+The local parser recognizes a limited set of search, filter, open and drag instructions. The default desktop workflow needs no model key, model download or macOS screen recording permission. The optional [Alpha 2 model pair](docs/desktop-trial.md#authorize-one-live-task) uses the same supported actions and verifies the outcome of each one.
 
 [Build the local Mac app, set up Chrome and connect Codex](docs/desktop.md). The benchmark CLI below runs independently.
 

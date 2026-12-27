@@ -11,6 +11,7 @@ from pathlib import Path
 
 from .desktop import LIVE, atomic, host_lock
 from .drag import DRAG_SPEEDS, SAMPLES, check_names, expected_text
+from .live_models import approved
 from .mac_pointer import (
     AX,
     CF,
@@ -485,7 +486,8 @@ class Job:
     async def ready(self):
         while True:
             with self.engine._lock():
-                if self.current()["phase"] == "running":
+                task = self.current()
+                if task["phase"] == "running" and approved(task):
                     return
             await asyncio.sleep(0.08)
 
@@ -658,6 +660,8 @@ class Job:
                     task["owner"] = self.pair.key
                     self.engine._save(task)
                 for i, name in enumerate(self.names):
+                    if "models" in task:
+                        await self.ready()
                     stats = await self.perform(i, name)
                     while True:
                         await self.ready()
@@ -667,20 +671,14 @@ class Job:
                                 continue
                             self.pair.validate(self.names[: i + 1])
                             end = now()
-                            task["steps"].append(
-                                dict(
-                                    action="drag",
-                                    label=name,
-                                    via="ax",
-                                    native=stats,
-                                    elapsed_ms=round(end - task["stage_begin"], 3),
-                                )
+                            step = dict(
+                                action="drag",
+                                label=name,
+                                via="ax",
+                                native=stats,
+                                elapsed_ms=round(end - task["stage_begin"], 3),
                             )
-                            task["stage_begin"] = end
-                            if i + 1 == len(self.names):
-                                self.engine._end(task, "done")
-                            else:
-                                self.engine._save(task)
+                            self.engine._advance(task, step, end)
                             break
             except Exception as e:
                 reason = (

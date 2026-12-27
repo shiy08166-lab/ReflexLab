@@ -200,7 +200,7 @@ def check_search(plan, url, filtered=False):
             )
 
 
-def verified_step(plan, index, observation, prior):
+def verified_step(plan, index, observation, prior, *, local=True):
     """Validate DOM receipts. Keep only the selected title/path, never page HTML or tracking queries."""
     need(
         isinstance(observation, dict) and index in range(plan["count"]),
@@ -219,7 +219,7 @@ def verified_step(plan, index, observation, prior):
             "No verifiable search results.",
         )
         result = {"url": search_url(plan), "label": plan["query"]}
-        if plan["count"] > 1:
+        if plan["count"] > 1 and local:
             choices = [Candidate(str(i), clean(x)) for i, x in enumerate(labels)]
             decision = LocalRanker().choose(plan["category"], choices)
             selected = validate(

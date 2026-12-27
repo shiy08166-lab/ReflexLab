@@ -116,6 +116,7 @@ struct TrialView: View {
   @State private var workspace = ""
   @State private var tokenPlan = true
   @State private var confirm = false
+  @State private var purpose = "sample"
   @State private var regular = false
   @State private var copied = false
 
@@ -340,7 +341,35 @@ struct TrialView: View {
     }
   }
 
-  private var models: some View {
+  @ViewBuilder private var models: some View {
+    if let scope = engine.task.modelReady {
+      heading(
+        "checkmark.shield",
+        scope == "mcp"
+          ? tr("One MCP task authorized", "已授权一次 MCP 任务")
+          : tr("One desktop task authorized", "已授权一次桌面任务"))
+      note(
+        scope == "mcp"
+          ? tr(
+            "Keep this app open. Ask Codex to call reflexlab_shop or reflexlab_drag with models set to live.",
+            "请保持应用运行。让 Codex 调用 reflexlab_shop 或 reflexlab_drag，把 models 设为 live。")
+          : tr(
+            "Open the task panel and run a supported search or prepared Finder drag.",
+            "打开操作面板，运行支持的搜索或已准备的访达拖拽。"))
+      note(
+        tr(
+          "The unused grant expires in five minutes. Revoking it or quitting the app removes access.",
+          "授权未使用时五分钟失效，可随时撤销或退出应用。"))
+      Button(tr("Revoke authorization", "撤销授权")) {
+        engine.configureModels(["method": "revoke_models"])
+      }.accessibilityIdentifier("revokeModels")
+    } else {
+      modelForm
+      if !engine.modelMessage.isEmpty { note(engine.modelMessage) }
+    }
+  }
+
+  private var modelForm: some View {
     VStack(alignment: .leading, spacing: 8) {
       HStack {
         heading("slider.horizontal.3", tr("Choose your models", "选择模型"))
@@ -359,6 +388,11 @@ struct TrialView: View {
         }
       }
 
+      Picker(tr("Use for", "使用场景"), selection: $purpose) {
+        Text(tr("Practice", "练习")).tag("sample")
+        Text(tr("Next desktop task", "下一次桌面任务")).tag("desktop")
+        Text(tr("Next MCP task", "下一次 MCP 任务")).tag("mcp")
+      }.pickerStyle(.segmented).labelsHidden().accessibilityIdentifier("modelPurpose")
       HStack {
         Text(tr("Planner", "规划模型")).font(.headline)
         Spacer()
@@ -396,21 +430,17 @@ struct TrialView: View {
       } else {
         customFields($chooser, role: "decision")
       }
-      if planner.isPreset && chooser.isPreset {
+      if purpose == "sample" {
         note(
           tr(
-            "DeepSeek Flash plans the steps. Qwen decision-model chooses a control.",
-            "DeepSeek Flash 规划步骤，千问 decision-model 选择控件。"))
+            "Sends only practice text and choices. Keys clear on submission or when you leave.",
+            "仅发送练习文本和选项。提交或离开时清空密钥。"))
       } else {
         note(
           tr(
-            "Use trusted HTTPS endpoints or keyless local HTTP.",
-            "只使用可信的 HTTPS 接口或本机无密钥 HTTP 接口。"))
+            "Shares search terms, public labels or sample file names. No screenshots or paths. Keys stay in memory for one task. Start within 5 min.",
+            "会发送搜索词、公开标签或样本文件名，不发截图或路径。密钥仅在内存中用于一次任务，请在 5 分钟内开始。"))
       }
-      note(
-        tr(
-          "Only practice text and choices are sent. No screenshots. Keys clear on submission or when you leave.",
-          "仅发送练习文本和选项，不发截图。提交或离开时清空密钥。"))
       Toggle(
         tr(
           "I agree to 1 planning request and up to 3 decisions. Charges may apply.",
@@ -418,20 +448,39 @@ struct TrialView: View {
       )
       .font(.system(size: 12)).fixedSize(horizontal: false, vertical: true)
       .accessibilityIdentifier("modelConsent")
-      Button(tr("Run once with my models", "用所选模型运行一次")) {
+      Button(
+        purpose == "sample"
+          ? tr("Run once with my models", "用所选模型运行一次")
+          : purpose == "mcp"
+            ? tr("Authorize one MCP task", "授权一次 MCP 任务")
+            : tr("Authorize one desktop task", "授权一次桌面任务")
+      ) {
         var request = planner.fields("planner").merging(chooser.fields("decision")) { a, _ in a }
-        request["method"] = "cloud"
-        request["consent"] = "one-sample"
         if chooser.isPreset { request["workspace"] = tokenPlan ? "token-plan" : workspace }
-        actions.run(request)
+        if purpose == "sample" {
+          request["method"] = "cloud"
+          request["consent"] = "one-sample"
+          actions.run(request)
+        } else {
+          request["method"] = "arm_models"
+          request["consent"] = "one-task"
+          request["for"] = purpose
+          engine.configureModels(request)
+        }
         forget()
       }.buttonStyle(.borderedProminent)
         .accessibilityIdentifier("runModelPair")
         .disabled(
           !confirm || !planner.complete || !chooser.complete
+            || (purpose != "sample" && !engine.available)
             || (chooser.isPreset && !tokenPlan && (workspace.isEmpty || workspace == "token-plan")))
     }
     .disabled(actions.busy)
+    .onChange(of: purpose) { _, _ in
+      confirm = false
+      actions.reply = nil
+      engine.modelMessage = ""
+    }
     .onChange(of: planner.destination) { _, _ in
       planner.key = ""
       confirm = false
@@ -472,8 +521,8 @@ struct TrialView: View {
           "使用已安装的 Codex CLI 添加本机 MCP 服务 reflexlab-trial。保留已有配置。连接后请新建 Codex 会话。"))
       note(
         tr(
-          "Agents can read task status, start supported searches and control a prepared sample drag. They cannot run the cloud sample or read your keys.",
-          "Agent 可以读取任务状态、发起受支持的搜索和控制已准备的示例拖拽。不能调用云端示例或读取密钥。"))
+          "Agents can search or perform a prepared drag. A model-assisted task requires one-time authorization in Models. Agents cannot read keys or set endpoints.",
+          "Agent 可以搜索或执行已准备的拖拽。使用模型须先在「模型」中单独授权一次。Agent 不能读取密钥或设置接口。"))
       Button(tr("Add to Codex", "添加到 Codex")) { actions.run(["method": "codex"]) }
         .buttonStyle(.borderedProminent).disabled(actions.busy)
       Divider()

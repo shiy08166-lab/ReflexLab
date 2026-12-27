@@ -2,7 +2,7 @@
 
 **The public download is 0.3.0 Alpha 1.** It runs on Apple Silicon with macOS 14 or later. You can try the local exercise without Terminal, a separate Python installation, a browser, an account or an API key. The interface supports English and Simplified Chinese.
 
-**No Freefall installation is needed.** [Freefall](https://github.com/walidboulanouar/freefall) executes clicks in the [native CLI benchmark](setup.md#real-macos-clicks). The trial app uses a Chrome extension, Playwright and its own macOS Quartz pointer driver. The Alpha 2 source preview adds [independent model selection](#choose-your-models-in-alpha-2) to the practice task.
+**No Freefall installation is needed.** [Freefall](https://github.com/walidboulanouar/freefall) executes clicks in the [native CLI benchmark](setup.md#real-macos-clicks). The trial app uses a Chrome extension, Playwright and its own macOS Quartz pointer driver. The Alpha 2 source preview adds [independent model selection](#choose-your-models-in-alpha-2) for practice and [live desktop and MCP tasks](#authorize-one-live-task).
 
 [Desktop source guide](desktop.md) · [Supported instructions](desktop.md#try-a-task) · [Offline 3D explorer](sculta-explorer.html)
 
@@ -42,7 +42,7 @@ Browser mode is the default. Native pointer control and [prepared Finder drags](
 
 ## Optional cloud sample
 
-**Only the Models tab uses provider credentials.** You supply your own accounts and keys. The planner breaks a practice goal into steps. For each step, the decision model selects a control from six options. The app checks the selection in memory. These settings apply only to this exercise. Desktop controls, MCP and the [benchmark CLI](setup.md#cloud-mode) operate independently.
+**Model assistance is optional.** Enter your own account details in **Trial setup → Models**. Practice uses a fixed example with six controls per step and checks each choice in memory. The Alpha 1 download limits provider access to this exercise. The [benchmark CLI](setup.md#cloud-mode) has its own settings.
 
 ### Use the recommended pair in Alpha 1
 
@@ -58,34 +58,61 @@ The [published Alpha 1 app](https://github.com/shiy08166-lab/ReflexLab/releases/
 
 This is a [source preview](#build-and-verify-a-candidate). The Alpha 1 download above keeps its original interface.
 
-<img src="images/desktop-trial-pair.png" width="420" alt="Alpha 2 Models tab with Custom chat for planning, System One for decisions and a button to restore the recommended pair">
+<img src="images/desktop-trial-pair.png" width="420" alt="Alpha 2 Models tab with Next desktop task selected, separate planning and decision controls and one-task consent">
 
-1. Open **Trial setup → Models**. Keep **DeepSeek Flash** for planning or select **Custom chat**.
+1. Open **Trial setup → Models**. Select **Practice**, **Next desktop task** or **Next MCP task**. Keep **DeepSeek Flash** for planning or select **Custom chat**.
 2. Select **Qwen**, **Custom chat** or **System One** for decisions. You can change either role by itself. **Use recommended pair** restores the presets and clears the keys.
 3. For each custom role, enter a trusted API URL, the provider's model ID and the key for that endpoint. Enter the URL first. Changing a destination clears the key for that role.
-4. Review the selected endpoints and request limit. Check the consent box and choose **Run once with my models**. A successful run shows **1/1 task · 3/3 choices verified**.
+4. Review the selected endpoints and request limit. Check the consent box. For practice, choose **Run once with my models**. A successful practice run shows **1/1 task · 3/3 choices verified**. For a real task, follow the steps below.
 
 | Setting | Endpoint | Expected response |
 | --- | --- | --- |
-| Custom chat for planning | Chat Completions | Message content containing a JSON array of three short English instructions |
+| Custom chat for planning | Chat Completions | Message content containing a JSON array with one short English instruction per requested step (one to three) |
 | Custom chat for decisions | Chat Completions | Message content containing one candidate ID and confidence, e.g. `{"id":"C2","confidence":0.96}` |
 | System One for decisions | System One | `answers.button.choice` and `answers.button.confidence` |
 
-Use an HTTPS URL ending in `/chat/completions` or `/systemone`. A base ending in `/v1` expands to the selected route. Remote endpoints must accept Bearer authentication. Use the separate key field and leave credentials, query strings and fragments out of URLs. Both Chat Completions roles read `choices[0].message.content`. The decision must name a supplied ID and give a confidence from 0 to 1. Values below 0.8 skip that choice.
+Use an HTTPS URL ending in `/chat/completions` or `/systemone`. A base ending in `/v1` expands to the selected route. Remote endpoints must accept Bearer authentication. Use the separate key field and leave credentials, query strings and fragments out of URLs. Both Chat Completions roles read `choices[0].message.content`. The decision must name a supplied ID and give a confidence from 0 to 1. A live task stops if confidence is below 0.8, the choice disagrees with your request or the service fails.
 
 A local service can use a base such as `http://127.0.0.1:11434/v1` if it is already running and supports the selected format. Plain HTTP is restricted to keyless loopback (`localhost`, `127.0.0.1` or `[::1]`). The app includes no model weights or model server.
 
+### Authorize one live task
+
+**Desktop.** Choose **Next desktop task → Authorize one desktop task**, then **Open task panel**. With the browser connected, enter `Search Apple for iPhone, filter Accessories and open the first result`. Check for **Models · Desktop ready** and choose **Run with models**. The app checks the search results, the selected category and the product heading.
+
+**Codex or another MCP client.** [Connect the trial's MCP executable](#optional-codex-or-mcp-connection). Choose **Next MCP task → Authorize one MCP task**. Keep the app running. Ask your client to call `reflexlab_shop` with these arguments and poll `reflexlab_status` using the returned `task_id`.
+
+```json
+{
+  "goal": "Search Apple for iPhone, filter Accessories and open the first result",
+  "models": "live"
+}
+```
+
+**Finder to TextEdit.** [Prepare a drag](desktop.md#drag-files-from-finder-into-textedit) with **More → Prepare Finder drag…** in the task panel. In Alpha 2 Trial this works without Chrome. Choose a desktop or MCP authorization as above. For the panel, use **Run with models**. For `reflexlab_drag`, pass these arguments.
+
+```json
+{
+  "goal": "Drag Ocean.txt, Pine.txt, Coral.txt from Finder to RL-List in TextEdit.",
+  "models": "live"
+}
+```
+
+- Each authorization covers one accepted task from the selected client type. It expires after five minutes if unused. **Revoke authorization** or quit the app to cancel an unused authorization. A drag also needs its own prepared windows.
+- MCP calls without `models` run locally and leave the authorization available. A live call without the matching authorization fails. MCP cannot set a provider URL, supply a key or authorize itself.
+- The local parser limits the task to supported searches and prepared drags. The planner supplies the ordered instructions. The decision model picks a candidate for each step. Local checks enforce the requested action and verify the result before the next step. A model cannot add new actions, navigate to an arbitrary URL or choose a different file.
+- Inspect `models.planning_ms`, `models.decisions` and `steps[].elapsed_ms` in the local task report. The first step includes planning. Each step includes its decision and the time to verify the result. A failed task can have fewer verified steps than decisions.
+
 ### Request limits and privacy
 
-Each run can use **one planning request and up to three decisions**. Providers may charge you. The planner receives a fixed practice goal about appearance, spacing and a weekly summary. The decision model receives the generated step text and sample labels. No screenshots, local files, browser history or live desktop tasks are sent. The provider you choose may retain the request.
+Each authorization permits **one planning request and up to three decisions**. Providers may charge you and retain submitted text. Practice sends a fixed example. Live tasks send a text goal built from your search terms, public labels, result number or prepared sample filenames. The decision provider receives the corresponding planner instruction and candidate labels. Keep sensitive information out of your search and sample names. ReflexLab keeps screenshots, page HTML, browser history, file contents and the generated local paths on your Mac.
 
-The app passes keys through a private pipe to a temporary process and clears the fields on submission or when you leave. It does not save keys to files, Keychain or reports, import CC Switch settings, follow redirects or retry automatically. Clipboard history is outside the app. Stopping cannot undo an accepted request. If the sample stops, check the endpoint, account, model ID, format and quota before trying again.
+The app passes keys through a private pipe to the local helper and clears the fields on submission or when you leave. The helper holds the settings in memory for the authorized task. The app does not save keys to files, Keychain or reports, import CC Switch settings, follow API redirects or retry automatically. Clipboard history is outside the app. Stopping prevents further steps. A request already sent can still incur a charge. If a task stops, check the endpoint, account, model ID, format and quota before authorizing another attempt.
 
 ## Optional Codex or MCP connection
 
 - With a compatible Codex CLI installed, choose **Codex → Add to Codex**. This registers `reflexlab-trial` in the default user configuration. Existing entries are preserved. Start a new Codex session and ask for `reflexlab_status`.
 - If you use another client, a custom Codex home or an unrecognized CLI location, choose **Copy MCP executable path**. Use that file as a local stdio command with no arguments.
-- The server exposes `reflexlab_shop`, `reflexlab_drag`, `reflexlab_status`, `reflexlab_pause`, `reflexlab_resume` and `reflexlab_stop`. It cannot start the paid sample. A client can see task state, including search terms and results. Apply your client's own data and usage policies.
+- The server exposes `reflexlab_shop`, `reflexlab_drag`, `reflexlab_status`, `reflexlab_pause`, `reflexlab_resume` and `reflexlab_stop`. Only the two task tools can use a [one-time authorization](#authorize-one-live-task) in Alpha 2. A client can see task state, including search terms, sample names, model timings and results. Apply your client's own data and usage policies.
 
 ## Troubleshooting and removal
 
@@ -115,4 +142,4 @@ Choose a new output directory for every build. Open the image read-only, copy th
 .venv/bin/python -B -m desktop.check_trial "/Applications/ReflexLab Trial.app"
 ```
 
-The check validates the app signature, deployment targets, isolated runtime, driver startup, operation without Freefall, offline exercise, missing consent, invalid model settings, unconfigured browser and MCP tools. It uses a temporary home. Also test the application window and browser connection on a clean Mac before wider distribution. The build produces a DMG, standalone HTML and checksums. It never tags, uploads or publishes a release.
+The check validates the app signature, deployment targets, isolated runtime, driver startup, operation without Freefall, offline exercise, missing consent, invalid model settings, unconfigured browser, MCP tools and revocation of model access. It uses a temporary home. Also test the application window and browser connection on a clean Mac before wider distribution. The build produces a DMG, standalone HTML and checksums. It never tags, uploads or publishes a release.
