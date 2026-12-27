@@ -28,6 +28,8 @@ struct Snapshot: Decodable, Equatable {
 }
 
 final class Bridge: ObservableObject {
+  static let trial = Bundle.main.object(forInfoDictionaryKey: "ReflexLabTrial") as? Bool == true
+  @Published var showTrial = Bridge.trial && !UserDefaults.standard.bool(forKey: "StartedTrial")
   @Published var task = Snapshot()
   @Published var text = ""
   @Published var pointerSpeed = "browser" {
@@ -111,7 +113,7 @@ final class Bridge: ObservableObject {
   private func offline() {
     timer?.invalidate()
     available = false
-    warning = tr(
+    warning = Self.trial ? tr("Cannot start the bundled engine. Reinstall ReflexLab Trial.", "无法启动内置引擎，请重新安装试用版。") : tr(
       "Desktop engine unavailable. Check the Python installation and reopen the app.",
       "无法连接本地引擎。请检查 Python 运行环境后重新打开应用。")
     restoreIfHidden()
@@ -138,6 +140,7 @@ final class Bridge: ObservableObject {
       if incoming != task {
         let new = incoming.id != task.id
         let enteringNative = new || task.paused || task.pointerSpeed == nil
+        if incoming.active { showTrial = false }
         task = incoming
         if !alreadyHidden && incoming.pointerSpeed != nil && incoming.phase == "running"
           && enteringNative

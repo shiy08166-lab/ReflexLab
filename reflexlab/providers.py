@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 
 from .models import Stopped, candidate_payload, now, validate
 
@@ -10,9 +11,21 @@ QWEN = "https://cn-beijing.maas.qianwenaiapi.com/compatible-mode/v1/systemone"
 
 
 class Cloud:
-    def __init__(self, client, *, qwen_key=None):
+    def __init__(self, client, *, qwen_key=None, deepseek_key=None, workspace=None):
         self.client = client
         self.counts = {"deepseek": 0, "qwen": 0}
+        self.qwen_url = QWEN
+        if workspace is not None:
+            if not qwen_key or not re.fullmatch(
+                r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", workspace
+            ):
+                raise Stopped("Expected a Beijing workspace ID or token-plan")
+            self.qwen_url = f"https://{workspace}.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/systemone"
+        if deepseek_key is not None:
+            if not qwen_key or not qwen_key.strip() or not deepseek_key.strip():
+                raise Stopped("Both provider keys are required")
+            self.keys = {"qwen": qwen_key.strip(), "deepseek": deepseek_key.strip()}
+            return
         if qwen_key is not None:
             if not qwen_key.strip():
                 raise Stopped("Decision mode requires QWEN_API_KEY")
@@ -30,7 +43,7 @@ class Cloud:
         if self.counts[provider] >= 80:
             raise Stopped("API budget exhausted")
         self.counts[provider] += 1
-        url = {"deepseek": DEEPSEEK, "qwen": QWEN}[provider]
+        url = {"deepseek": DEEPSEEK, "qwen": self.qwen_url}[provider]
         try:
             response = self.client.post(
                 url,

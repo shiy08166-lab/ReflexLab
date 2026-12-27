@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'">
+<title>Get started · ReflexLab Trial</title>
+<style>
+*{box-sizing:border-box}
+body{background:#f0f5f6;color:#132c37;font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;margin:0}
+main{max-width:850px;margin:36px auto;padding:0 24px}
+header,.brand,nav{display:flex;align-items:center;gap:14px}
+header{justify-content:space-between;border-bottom:1px solid #c7d6db;padding-bottom:20px}
+.brand{letter-spacing:-.6px;font-weight:720;font-size:22px}
+.logo{background:#142e38;color:#69f9cc;border-radius:10px;display:grid;place-items:center;width:40px;height:40px}
+a{color:#00665d;font-weight:600;text-underline-offset:3px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(30px,5vw,46px);letter-spacing:-.045em;line-height:1.14;margin:32px 0 12px}p{color:#405666}
+h2{font-size:21px;margin:25px 0 10px}h3{font-size:17px;margin:0 0 5px}
+ol{background:white;border:1px solid #d4e0e4;border-radius:15px;list-style:none;counter-reset:step;padding:0 24px;margin:23px 0}
+li{position:relative;padding:21px 0 21px 47px;counter-increment:step}
+li+li{border-top:1px solid #dce8eb}
+li:before{content:counter(step);position:absolute;left:0;top:22px;width:30px;height:30px;background:#d9f6ed;color:#036655;font-weight:650;border-radius:50%;display:grid;place-items:center}
+details,footer{margin-top:18px;border-top:1px solid #c7d6db;padding-top:15px}
+summary{cursor:pointer;font-weight:650}details p,article p{margin-top:7px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:21px}
+aside{border-left:3px solid #bd6c0d;padding:12px 17px;background:#fff5e7;color:#6e400b;border-radius:0 9px 9px 0;font-size:15px}
+code,kbd{font-size:.9em;overflow-wrap:anywhere}
+footer{font-size:13px;color:#536472}
+[lang=zh-Hans]{line-height:1.8}
+@media(max-width:610px){main{margin:20px auto;padding:0 14px}.two{grid-template-columns:1fr}header{align-items:start;flex-direction:column}ol{padding:0 14px}li{padding-left:40px}}
+</style>
+</head>
+<body><main>
+<header><div class="brand"><div class="logo"><svg width="28" height="24" viewBox="0 0 28 24" aria-hidden="true"><path fill="currentColor" d="M2 14 16 3l-3 7 13-1-15 12 4-8z"/></svg></div>ReflexLab Trial</div><nav><a href="Explorer.html">Explore 3D results</a><a href="#cn" lang="zh-Hans">中文</a></nav></header>
+<h1>Try a task on your Mac.</h1>
+<p>Version 0.3.0 Alpha 1 for Apple Silicon and macOS 14 or later. The local sample works without Python setup, an API key or desktop permissions.</p>
+<ol>
+<li><h3>Copy the app</h3><p>Drag <strong>ReflexLab Trial</strong> onto <strong>Applications</strong>. Wait for the copy to finish, eject the disk image and launch the app from Applications.</p></li>
+<li><h3>Run the offline test</h3><p>Choose <strong>Try it → Run offline test</strong>. The app checks 12 simulated choices across four short tasks. It never moves the pointer or changes your documents in this test.</p></li>
+<li><h3>Try a read-only search</h3><p>Under <strong>Browser</strong>, select Google Chrome for Testing for a separate profile, or follow the Google Chrome extension instructions. Open the task panel and enter “Search Apple for iPhone”. Press <kbd>⌘ Return</kbd>. The selected website receives your query.</p></li>
+</ol>
+<aside><strong>Early build.</strong> This app is ad hoc signed and has no Apple notarization. macOS may block a downloaded copy. If this happens, you can close the prompt and open <a href="Explorer.html">the offline 3D explorer</a> here. Leave system security settings in place.</aside>
+<h2>Optional connections</h2>
+<div class="two">
+<article><h3>Models</h3><p>The paid sample needs your own DeepSeek and Qwen keys and an explicit confirmation. It sends one built-in exercise to DeepSeek and up to three text choices to Qwen. Keys are for one run only. Other features work without these keys.</p></article>
+<article><h3>Codex</h3><p>With the Codex CLI installed, select <strong>Add to Codex</strong> to register the local MCP server <code>reflexlab-trial</code>. Open a new session. Other clients can use the executable path shown in the app.</p></article>
+</div>
+<details><summary>Shortcuts, privacy and removal</summary>
+<p>Press <kbd>⌃⌥R</kbd> to toggle the panel, <kbd>⌃⌥P</kbd> to pause or resume and <kbd>⌃⌥S</kbd> to stop. The menu bar icon also opens the panel. Browser mode is the default. Native input is optional and requires Accessibility and Input Monitoring.</p>
+<p>The app keeps task history, search terms and any test profile in <code>~/Library/Application Support/ReflexLab Trial</code>. No account, profile, model balance or telemetry is shared by the publisher.</p>
+<p>If you enabled Codex, remove only <code>reflexlab-trial</code> from your MCP settings. If you manually loaded the Chrome extension, remove it in Chrome. Remove the native host file only if it points to this trial. Quit the trial, move the app to Trash and keep or discard the separate trial data folder as needed.</p>
+</details>
+<details><summary>Feedback</summary><p>In the project’s GitHub Issues, include your macOS version, the sample you tried, expected behavior and the result. Redact personal paths and account details. Never post keys, credentials or unreviewed task reports.</p></details>
+<section id="cn" lang="zh-Hans">
+<h2>中文快速上手</h2>
+<p>适用于 Apple 芯片 Mac 和 macOS 14 及以上版本。把 ReflexLab Trial 拖到「应用程序」，等复制完成后推出映像，从「应用程序」打开。选择「体验 → 运行离线测试」。4 个模拟任务、12 次选择，无需配置 Python、密钥或桌面权限。</p>
+<p>在「浏览器」中选择独立的 Chrome for Testing，或按提示为普通 Chrome 加载扩展。打开操作面板，输入「在苹果官网搜索 iPhone」，按 ⌘ Return 运行。⌃⌥R 显示或隐藏窗口，⌃⌥P 暂停或继续，⌃⌥S 停止。</p>
+<p>仅云端示例需要自备 DeepSeek 和千问密钥，确认后可能计费。密钥只用于本次示例。Codex 接入也完全自愿。试用版仅做了本地签名，未经苹果公证。若 macOS 阻止打开，请保留系统安全设置，直接体验<a href="Explorer.html">离线 3D 报告</a>。</p>
+</section>
+<footer>ReflexLab contributors · MIT · Third-party notices are included in the app’s Resources folder.</footer>
+</main></body></html>

@@ -3,6 +3,7 @@ import Carbon.HIToolbox
 import SwiftUI
 
 extension Notification.Name {
+  static let reflexClear = Notification.Name("ReflexLab.clearFields")
   static let reflexFocus = Notification.Name("ReflexLab.focus")
 }
 final class TaskPanel: NSPanel {
@@ -44,6 +45,7 @@ final class AppController: NSObject, NSApplicationDelegate {
     panel.center()
     engine.dismiss = { [weak self] in
       guard let self else { return }
+      NotificationCenter.default.post(name: .reflexClear, object: nil)
       let behavior = self.panel.animationBehavior
       let rapid =
         self.engine.task.pointerSpeed == "rapid" || self.engine.pointerSpeed == "rapid"
@@ -58,7 +60,7 @@ final class AppController: NSObject, NSApplicationDelegate {
     bindKeys()
     monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
       guard let self, self.panel.isKeyWindow, event.keyCode == 53 else { return event }
-      if self.engine.task.active { self.engine.send("stop") } else { self.panel.orderOut(nil) }
+      if self.engine.task.active { self.engine.send("stop") } else { self.engine.dismiss() }
       return nil
     }
     engine.start()
@@ -131,7 +133,7 @@ final class AppController: NSObject, NSApplicationDelegate {
     engine.shortcut = result == noErr && register(kVK_ANSI_R, id: 1)
   }
   @objc func toggle() {
-    if panel.isVisible && panel.isKeyWindow { panel.orderOut(nil) } else { show() }
+    if panel.isVisible && panel.isKeyWindow { engine.dismiss() } else { show() }
   }
   private func positionPanel(rapid: Bool) {
     if rapid, let screen = panel.screen ?? NSScreen.main {

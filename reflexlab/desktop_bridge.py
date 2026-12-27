@@ -215,12 +215,14 @@ def rpc(engine, msg, show=None):
     return response | {"result": result}
 
 
-def serve(engine, mcp=False, show=None):
+def serve(engine, mcp=False, show=None, refresh=None):
     for raw in sys.stdin.buffer:
         if len(raw) > LIMIT:
             return 2
         try:
             msg = json.loads(raw)
+            if refresh:
+                refresh()
             if mcp:
                 out = rpc(engine, msg, show)
             else:
@@ -250,7 +252,16 @@ def serve(engine, mcp=False, show=None):
 def main(resources, mode, args, *, root=HOME):
     os.umask(0o077)
     config = json.loads((resources / "settings.json").read_text())
-    profile = HOME / "Browser"
+    trial = config.get("trial", False)
+    if trial:
+        from .trial_setup import SUPPORT, browser_settings, setup
+
+        if root == HOME:
+            root = Path.home() / SUPPORT
+        if mode == "setup":
+            return setup(resources, root)
+        config = browser_settings(resources, root)
+    profile = root / "Browser"
 
     def start_catalog(task_id):
         try:
@@ -266,12 +277,19 @@ def main(resources, mode, args, *, root=HOME):
         except OSError:
             raise Stopped("Unable to open the dedicated catalog browser.") from None
 
+    def launch():
+        if trial and not config["configured"]:
+            raise Stopped("Choose a browser in Trial setup first.")
+        start_browser(config["browser"], resources / "extension", profile)
+
+    def refresh():
+        config.update(browser_settings(resources, root))
+        engine.launch_catalog = start_catalog if config["catalog"] else None
+
     enabled = config.get("catalog") and config["browser"]
     engine = Desktop(
         root=root,
-        launch=lambda: start_browser(
-            config["browser"], resources / "extension", profile
-        ),
+        launch=launch,
         launch_catalog=start_catalog if enabled else None,
     )
     if mode == "catalog" and enabled:
@@ -282,10 +300,15 @@ def main(resources, mode, args, *, root=HOME):
         from .desktop_catalog import session
 
         return asyncio.run(session(engine, resources, config["browser"], args))
-    if mode == "host":
+    if mode == "host" or (trial and mode == "regular-host"):
+        if trial and (
+            not config["configured"]
+            or (mode == "regular-host") != (config["browser"] is None)
+        ):
+            return 2
         return native(engine, args[0] if args else "")
     if mode == "ui":
-        return serve(engine)
+        return serve(engine, refresh=refresh if trial else None)
     if mode == "mcp":
 
         def show():
@@ -300,5 +323,5 @@ def main(resources, mode, args, *, root=HOME):
             except OSError:
                 pass
 
-        return serve(engine, True, show)
+        return serve(engine, True, show, refresh=refresh if trial else None)
     return 2
