@@ -1,5 +1,7 @@
 # Sculta retest with a geometry planner
 
+The [next three designs](sculta-composition.md) tested this same planner with new instructions and a model-assisted step.
+
 **ReflexLab recovered the third design. Both clients completed all three first submissions.** On the first run, ReflexLab could drill a hole at a given point but could not derive a set of points from a bolt circle. The new planner separates the feature from its placement. It computes a set of centers and sends each feature to the same visible controls as before.
 
 This is a retest of the [three known prompts](sculta-transfer.md#verbatim-prompts) on a prepared browser workbench. The planner was developed with knowledge of the previous failure. These numbers apply to these designs on one Mac. They do not estimate performance on unseen CAD editors or OSWorld.

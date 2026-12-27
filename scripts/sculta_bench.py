@@ -183,10 +183,37 @@ async def execute(
     return record
 
 
+def decision_usage(rows):
+    """Count tasks that used the chooser, including stops after a call."""
+    attempts = calls = accepted = interventions = 0
+    for row in rows:
+        if row["client"] != "reflexlab":
+            continue
+        trace = row.get("planner")
+        if not trace or "decision_calls" not in trace:
+            raise ValueError("Missing decision telemetry")
+        decisions = trace["decisions"]
+        if trace["decision_calls"] != len(decisions):
+            raise ValueError("Inconsistent decision telemetry")
+        attempts += 1
+        interventions += bool(decisions)
+        calls += len(decisions)
+        accepted += sum(d["accepted"] for d in decisions)
+    return dict(
+        attempts=attempts,
+        interventions=interventions,
+        task_intervention_rate=interventions / attempts if attempts else None,
+        decision_calls=calls,
+        accepted=accepted,
+    )
+
+
 async def main(args):
     from playwright.async_api import async_playwright
 
-    if args.suite == "transfer":
+    if args.suite == "composition":
+        from scripts.sculta_composition import TASKS as tasks, grade as grader
+    elif args.suite == "transfer":
         from scripts.sculta_transfer import TASKS as tasks, grade as grader
     else:
         tasks, grader = TASKS, grade
@@ -248,6 +275,8 @@ async def main(args):
         if args.codex:
             transport.close()
     summary = summarize(results, tasks=tasks)
+    if args.decision:
+        summary["decision"] = decision_usage(results)
     save("summary.json", summary)
     print(json.dumps(summary, indent=2))
     if not all(r["success"] for r in results):
@@ -258,9 +287,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--suite",
-        choices=("original", "transfer"),
+        choices=("original", "transfer", "composition"),
         default="original",
-        help="Choose the original three tasks or the harder transfer tasks",
+        help="Select the original, transfer or ten-feature composition tasks",
     )
     parser.add_argument(
         "--decision",

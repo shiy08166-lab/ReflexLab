@@ -24,7 +24,9 @@ The four synthetic tasks each contain three stages with six choices. The test st
 
 ## 3D modeling
 
-[Geometry planner retest](sculta-constraints.md) · [First transfer run](sculta-transfer.md) · [Original Sculta tasks and mesh scoring](sculta.md)
+[Three new ten-feature designs](sculta-composition.md) · [Geometry planner retest](sculta-constraints.md) · [First transfer run](sculta-transfer.md) · [Original Sculta tasks and mesh scoring](sculta.md)
+
+The composition suite froze the client before three new prompts were written. One of three ReflexLab tasks used Qwen. Both clients completed all three. See the [per-design P95 and model call](sculta-composition.md#where-the-time-went) for the one ReflexLab step over 178 ms.
 
 The retest used identical prompts, starting solids, client order, workbench and audited checker. Each client submitted the three jobs again. For a planner-to-planner speed comparison, use the two designs that both ReflexLab versions finished.
 
