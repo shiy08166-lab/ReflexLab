@@ -8,19 +8,35 @@ This is a small experiment with DeepSeek Flash, a decision model and Freefall. T
 
 ## Benchmark results
 
-### Three new 3D designs with the same planner
+### 3D modeling with geometric constraints
 
-**Skydive finished 3/3 and ReflexLab finished 2/3 after a scoring audit.** ReflexLab handled longer sequences of familiar operations. It stopped before its first edit when the prompt specified a bolt circle and left the four hole positions to the client.
+**Both clients completed 3/3 on their first submissions.** ReflexLab now derives positions from distances, angles and references to earlier features. It solved the previously missed bolt pattern locally. All 23 full steps stayed under 178 ms, including planning, interaction and rendering.
 
 | Two-pocket manifold | Two-height saddle | Bolt-circle flange |
 | :---: | :---: | :---: |
-| ![Two recesses with offset drains and two holes through the center rib](docs/images/sculta-manifold.png) | ![Unequal raised pads with a recessed center channel](docs/images/sculta-saddle.png) | ![Skydive export with a square recess, central bore and four perimeter holes](docs/images/sculta-flange.png) |
-| ReflexLab **444 ms** | ReflexLab **430 ms** | ReflexLab stopped |
-| Skydive 19,868 ms | Skydive 20,362 ms | Skydive **20,214 ms** |
+| ![Two recesses with offset drains and two holes through the center rib](docs/images/sculta-manifold.png) | ![Unequal raised pads with a recessed center channel](docs/images/sculta-saddle.png) | ![Circular plate with a square recess, central bore and four perimeter holes](docs/images/sculta-flange.png) |
+| ReflexLab **483 ms** | ReflexLab **416 ms** | ReflexLab **475 ms** |
+| Skydive 16,950 ms | Skydive 22,630 ms | Skydive 28,143 ms |
+
+| Client | First submissions | Mean step | P95 step | Mean task |
+| --- | ---: | ---: | ---: | ---: |
+| ReflexLab | 3/3 | **59.72 ms** | **83.98 ms** | **0.458 s** |
+| Skydive | 3/3 | 2,944.47 ms | 4,923.51 ms | 22.574 s |
+
+This retest used three known English prompts on the same Sculta workbench. ReflexLab used local planning and DOM controls. The optional Qwen model received **zero requests** in the scored run. Skydive used its desktop interface. Task timing covers submission through export. Setup and prompt entry are recorded separately.
+
+[Try your own design](docs/sculta-constraints.md#try-your-own-design) · [Full comparison and limitations](docs/sculta-constraints.md) · [Six timing records](docs/data/sculta-constraints.csv)
+
+<details>
+<summary>Earlier Sculta runs and the original scoring audit</summary>
+
+### First attempt on these designs
+
+Skydive finished 3/3 and the earlier ReflexLab planner finished 2/3 after the scoring audit. ReflexLab stopped before its first edit on the bolt-circle prompt.
 
 On the **two designs both completed**, each client made 15 steps. ReflexLab averaged **58.25 ms** per step with a **75.22 ms** P95. Skydive averaged **2,681.99 ms** with a **4,991.23 ms** P95. Both produced identical files on those designs. The first scoring pass counted two nearly identical floor heights as separate surfaces and rejected both saddle exports. The audit used the original files and timestamps.
 
-[New tasks, raw scores and audit](docs/sculta-transfer.md) · [Six timing records](docs/data/sculta-transfer.csv)
+[First transfer run and audit](docs/sculta-transfer.md) · [Six timing records](docs/data/sculta-transfer.csv)
 
 ### Original three 3D modeling tasks
 
@@ -35,6 +51,8 @@ On the **two designs both completed**, each client made 15 steps. ReflexLab aver
 Both used the same local browser controls backed by Sculta MCP. ReflexLab used a task-specific English grammar and DOM controls. Skydive interpreted the prompts through its desktop interface. Setup and prompt entry were outside the timer. The ratio of mean times, **45.46×**, applies only to these three tasks on one Mac.
 
 [Run the modeling benchmark](docs/sculta.md) · [Inspect the six timing records](docs/data/sculta-modeling.csv)
+
+</details>
 
 ### Desktop drags and browser tasks
 

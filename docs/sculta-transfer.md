@@ -1,5 +1,7 @@
 # Can the same planner handle three new designs?
 
+**Historical result.** See the [geometry planner retest](sculta-constraints.md) for the next run of these exact prompts.
+
 **Skydive completed all three designs. ReflexLab completed two.** The two clients exported identical files for a manifold and a saddle. On the flange, Skydive placed four bolt holes from a diameter and two axes. ReflexLab could parse the base, recess and center bore, but the layout instruction fell outside its grammar. It stopped before editing.
 
 These are [Sculta Studio](sculta.md) tasks on one Mac. The planner, local button ranker, browser controls and geometry engine are unchanged from the first round. We wrote new briefs after freezing the client. The first two compose familiar English sentences into longer jobs. The third gives a geometric constraint. We knew the existing grammar when designing the tasks, so this is a targeted test of its limits. It offers no estimate of success on arbitrary 3D software or OSWorld.
@@ -77,6 +79,6 @@ Follow the [Sculta setup](sculta.md#run-it-locally). Add `--suite transfer` to s
 python3 -m scripts.sculta_bench --suite transfer --server "$(command -v sculta-mcp)" --output outputs/transfer-01
 ~~~
 
-Use a new output directory each time. For Codex transport, use `--codex` in place of `--server …` and choose a directory under the configured MCP root. Add `--manual` to operate the visible workbench yourself. The public runner reuses one browser and transport across fresh contexts. It never invokes a third-party account. The unchanged ReflexLab planner will stop on the flange. The CLI writes all three JSON files and the summary before returning exit code 1 for an incomplete suite.
+Use a new output directory each time. For Codex transport, use `--codex` in place of `--server …` and choose a directory under the configured MCP root. Add `--manual` to operate the visible workbench yourself. The public runner reuses one browser and transport across fresh contexts. The command above runs locally. To reproduce the earlier planner and audited grader, use revision `63577ee`. That version stops on the flange. The geometry planner can solve it. The CLI writes all three JSON files and the summary before returning exit code 1 for an incomplete suite.
 
 The [offline tests](../tests/test_sculta_transfer.py) check timing, numeric noise, error handling and material placement. The [results test](../tests/test_sculta_transfer_results.py) recalculates the published tables from the CSV without requiring a browser.
