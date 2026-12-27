@@ -24,7 +24,7 @@ The four synthetic tasks each contain three stages with six choices. The test st
 
 ## 3D modeling
 
-[Local decisions](sculta-local-decisions.md) · [Three new ten-feature designs](sculta-composition.md) · [Geometry planner retest](sculta-constraints.md) · [First transfer run](sculta-transfer.md) · [Original Sculta tasks and mesh scoring](sculta.md)
+[3D explorer](sculta-explorer.html) · [Local decisions](sculta-local-decisions.md) · [Ten-feature designs](sculta-composition.md) · [Geometry planner](sculta-constraints.md) · [First transfer](sculta-transfer.md) · [Original tasks and scoring](sculta.md)
 
 The composition suite froze the client before three new prompts were written. One of three ReflexLab tasks used Qwen. Both clients completed all three. See the [per-design P95 and model call](sculta-composition.md#where-the-time-went) for the one ReflexLab step over 178 ms.
 

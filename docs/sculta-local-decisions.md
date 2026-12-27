@@ -4,6 +4,16 @@
 
 This is a retest of the [three known prompts](sculta-composition.md#verbatim-prompts). The same planner had missed the per-design P95 target on the sensor plate in the [first run](sculta-composition.md). The change addresses overall shape interpretation. The planner receives the instruction and observed stock, with no access to task IDs, expected coordinates or grading data.
 
+## Explore the measurements
+
+Save [the standalone HTML explorer](sculta-explorer.html) and open it locally. It works offline without a server, API key or installation. The [preview](images/sculta-explorer.png) shows the retest with all designs selected.
+
+- Switch between **First run** and **Retest**. **Download CSV** saves the six anonymous records for that run.
+- Choose a design and switch **Results** to **Selected** to see that part alone. Drag the model or use the arrow keys. **Top** changes the viewpoint, **Mesh** reveals the triangles and **Home** resets the view when the canvas has focus.
+- Select a step in the log-scale chart to inspect both times. **All step timings** lists the underlying intervals. **Include setup & typing** adds preparation to both task columns in the comparison table. The step measurements stay fixed.
+
+The HTML embeds the two public CSVs, the original prompts and one indexed mesh per design. All four STL hashes for each design agree across clients and runs. To check that the embedded data matches the repository, run `python3 -m scripts.build_sculta_explorer --check` from the repository root. The builder reassembles each binary STL in memory and verifies its SHA-256. Run without `--check` to refresh the page after editing the CSVs. Use `--artifacts PATH` to read the paired `NN-design-client/part.stl` exports if rebuilding the geometry. The builder accepts only exports matching the published hashes.
+
 ## Per-design results
 
 Each row is one first submission, in actual running order. All times are milliseconds. A design passes the joint target only if the export passes verification and **both** its mean and nearest-rank P95 step times are at most 178 ms. For 10 or 11 steps, P95 is the maximum.

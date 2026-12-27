@@ -12,11 +12,20 @@ This is a small experiment with DeepSeek Flash, a decision model and Freefall. T
 
 **Both clients completed 3/3 on their first submissions.** ReflexLab met the 178 ms mean and P95 step targets on each design. On the sensor plate, local shape matching replaced one Qwen call. The first step fell from 316.09 to 60.19 ms. The other two parts took slightly longer than before.
 
+[**Explore the 3D benchmark**](docs/sculta-explorer.html) · Save the HTML file and open it in a browser. Rotate each verified part, compare the first run with the retest and select any step to see both timings. The file works offline.
+
+[![3D benchmark preview showing the sensor plate, both clients’ results and all ten step times. Both clients passed 3/3. ReflexLab used DOM controls and Skydive used the desktop.](docs/images/sculta-explorer.png)](docs/sculta-explorer.html)
+
+<details>
+<summary>See the three exported parts and their individual task times</summary>
+
 | Sensor plate | Diagonal rail | Offset carousel |
 | :---: | :---: | :---: |
 | ![Recess with two drains and six mounting holes spaced from the edges](docs/images/sculta-sensor.png) | ![Three raised pads with successively larger bores and a separate recessed drain](docs/images/sculta-rail.png) | ![Five rectangular pockets around an offset hub and a pair of locating holes](docs/images/sculta-carousel.png) |
 | ReflexLab **587 ms** | ReflexLab **551 ms** | ReflexLab **562 ms** |
 | Skydive 40,865 ms | Skydive 30,896 ms | Skydive 34,875 ms |
+
+</details>
 
 | Client | Mean step | P95 step | Steps ≤ 178 ms | Mean task | Qwen use |
 | --- | ---: | ---: | ---: | ---: | ---: |
