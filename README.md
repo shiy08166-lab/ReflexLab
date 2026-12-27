@@ -8,11 +8,11 @@ This is a small experiment with DeepSeek Flash, a decision model and Freefall. T
 
 ## Benchmark results
 
-**Codex MCP and Skydive each finished 10/10 similar-name tasks. SwiftUI finished 9/10.** Only MCP also met the 178 ms target for mean and P95 full steps. SwiftUI paused before the first drop in round 2. [Compare all 30 submissions](docs/drag-similar.md).
+**SwiftUI finished 10/10 similar-name tasks after the takeover changes. Codex MCP finished 9/10.** Both clients kept mean and P95 step times below 178 ms. An input signal paused the last MCP task before any file crossed into TextEdit. [See the retest and the safety checks](docs/drag-takeover.md).
 
-Skydive ran the same ten tasks in a later session. The three [distinct-name retests](docs/drag-first.md) share a single [historical Skydive reference](docs/drag-stability.md) of ten runs. All drag tests start with prepared Finder and TextEdit windows.
+The first two sections use the same ten Skydive runs with similar filenames. Different rounds qualified for timing in each section. The three [distinct-name retests](docs/drag-first.md) share a separate [historical Skydive reference](docs/drag-stability.md). All drag tests start with prepared Finder and TextEdit windows.
 
-![Completion, full steps and task times across eight drag and three browser experiments. Skydive ran later for similar names on Rapid. The next three sections reuse one historical reference. The text version follows.](docs/images/benchmark-results.svg)
+![Completion, full steps and task times across nine drag and three browser experiments. The takeover section uses historical Skydive results for the same file orders. The text version follows.](docs/images/benchmark-results.svg)
 
 All submissions count toward completion. The chart compares times within rounds where every participating client finished. If no round qualifies, each client's own finishes appear without a ranking. A dash means no completed sample.
 
@@ -23,6 +23,11 @@ All submissions count toward completion. The chart compares times within rounds 
 
 | Experiment | Metric | SwiftUI | Codex MCP | Skydive |
 | --- | --- | ---: | ---: | ---: |
+| Drag · Takeover checks | Tasks completed | 10 / 10 | 9 / 10 | 10 / 10 (historical) |
+| Drag · Takeover checks | Mean full step | 133 ms | 136 ms | 2,780 ms (historical) |
+| Drag · Takeover checks | P95 full step | 165 ms | 176 ms | 6,421 ms (historical) |
+| Drag · Takeover checks | Mean task | 0.40 s | 0.41 s | 8.34 s (historical) |
+| Drag · Takeover checks | Median task | 0.39 s | 0.41 s | 8.53 s (historical) |
 | Drag · Similar names, Rapid | Tasks completed | 9 / 10 | 10 / 10 | 10 / 10 (later session) |
 | Drag · Similar names, Rapid | Mean full step | 128 ms | 129 ms | 3,137 ms (later session) |
 | Drag · Similar names, Rapid | P95 full step | 172 ms | 171 ms | 6,421 ms (later session) |
@@ -85,7 +90,7 @@ A full step ends at observable evidence, including the wait for a page change or
 
 The browser rows come from three earlier experiments. Compare clients within a row. The site conditions and matched groups can differ across runs.
 
-[Similar names on Rapid](docs/drag-similar.md) · [First drop](docs/drag-first.md) · [Rapid drags](docs/drag-speed.md) · [Window checks](docs/drag-focus.md) · [Ten rounds and similar filenames](docs/drag-stability.md) · [Ordered paths](docs/ordered-drag.md) · [Strict placement](docs/benchmark.md#drag-comparison-after-the-fix) · [Native pointer](docs/benchmark.md#native-pointer-comparison) · [Adaptive waits](docs/benchmark.md#adaptive-catalog-waits) · [Standard input](docs/benchmark.md#cold-browser-comparison)
+[Takeover checks](docs/drag-takeover.md) · [Similar names on Rapid](docs/drag-similar.md) · [First drop](docs/drag-first.md) · [Rapid drags](docs/drag-speed.md) · [Window checks](docs/drag-focus.md) · [Ten rounds and similar filenames](docs/drag-stability.md) · [Ordered paths](docs/ordered-drag.md) · [Strict placement](docs/benchmark.md#drag-comparison-after-the-fix) · [Native pointer](docs/benchmark.md#native-pointer-comparison) · [Adaptive waits](docs/benchmark.md#adaptive-catalog-waits) · [Standard input](docs/benchmark.md#cold-browser-comparison)
 
 Run `python3 -m scripts.benchmark_table` from the repository root to rebuild both versions of the table from the [source CSVs](docs/data).
 
@@ -105,6 +110,20 @@ The local parser recognizes a limited set of search, filter, open and drag instr
 [Build the local Mac app, set up Chrome and connect Codex](docs/desktop.md). The benchmark CLI below runs independently.
 
 ## Finder to TextEdit
+
+### Takeover checks on similar filenames
+
+SwiftUI completed the same file order it paused on in the earlier test. Across all ten rounds, each of its 30 drops took at most 178 ms. MCP completed 27 drops, with one above 178 ms. The pause in its final task counts against completion. We kept the original attempt and did not retry it.
+
+| Client | Completed | Mean full step | P95 full step | Mean task | Median task |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| SwiftUI | 10/10 | 132.934 ms | 165.330 ms | 398.802 ms | 398.072 ms |
+| Codex MCP | 9/10 | 136.181 ms | 175.924 ms | 408.543 ms | 406.678 ms |
+| Skydive · historical | 10/10 | 3,143.397 ms | 6,732.179 ms | 9,430.190 ms | 8,619.682 ms |
+
+This table uses every finish for each client. The chart above uses the nine rounds all three completed. Timing starts at submission, after setup. ReflexLab parses a fixed instruction locally. The MCP clock excludes any model turn. This experiment measures a specific three-file workflow on one Mac.
+
+[What changed and how to verify it](docs/drag-takeover.md) · [20 new submissions](docs/data/desktop-drag-takeover.csv) · [Historical runs](docs/data/desktop-drag-similar.csv)
 
 ### Similar filenames on Rapid
 

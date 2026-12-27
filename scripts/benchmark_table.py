@@ -11,6 +11,7 @@ CHART = DOCS / "images/benchmark-results.svg"
 HISTORICAL = "Skydive · historical reference"
 SUPPLEMENT = "Skydive · later session"
 DATASETS = (
+    ("Drag · Takeover checks", "desktop-drag-takeover", HISTORICAL),
     ("Drag · Similar names, Rapid", "desktop-drag-similar", SUPPLEMENT),
     ("Drag · Rapid startup", "desktop-drag-first", HISTORICAL),
     ("Drag · Rapid", "desktop-drag-speed", HISTORICAL),
@@ -57,7 +58,12 @@ def sections():
         drag = stem.startswith("desktop-drag-")
         rows = load_rows(stem)
         if note == HISTORICAL:
-            rows = with_historical_skydive(rows, load_rows("desktop-drag-stability"))
+            baseline = (
+                "desktop-drag-similar"
+                if stem == "desktop-drag-takeover"
+                else "desktop-drag-stability"
+            )
+            rows = with_historical_skydive(rows, load_rows(baseline))
         if drag:
             result = summarize_drag.summarize(rows)
         else:
@@ -130,8 +136,9 @@ def render():
         f'viewBox="0 0 {width} {height}" role="img" aria-labelledby="title desc">',
         '<title id="title">Benchmark results by client and task</title>',
         '<desc id="desc">All attempts count for completion. Timing comparisons '
-        "require all participating clients to finish the same task. Skydive ran later "
-        "for similar names on Rapid. Three sections share one historical reference. "
+        "use shared completions when available. The takeover retest reuses the "
+        "ten Skydive tasks with similar names. Three distinct-name retests "
+        "share a separate set of ten historical Skydive tasks. "
         "See the text table "
         "in the README for every value.</desc>",
         '<g font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif" '

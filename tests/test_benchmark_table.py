@@ -28,6 +28,7 @@ class BenchmarkTableTests(unittest.TestCase):
 
     def test_matched_browser_timings_and_unranked_drag(self):
         (
+            takeover,
             similar,
             first,
             rapid,
@@ -40,6 +41,13 @@ class BenchmarkTableTests(unittest.TestCase):
             adaptive,
             standard,
         ) = table.sections()
+        self.assertEqual(takeover[1], table.HISTORICAL)
+        self.assertEqual(takeover[2:4], (10, 9))
+        self.assertEqual(takeover[4][0], (10, 9, 10))
+        self.assertEqual(takeover[4][1], (132.682, 136.181, 2780.135))
+        self.assertEqual(takeover[4][2], (165.330, 175.924, 6420.803))
+        self.assertEqual(takeover[4][3], (398.047, 408.543, 8340.404))
+        self.assertEqual(takeover[4][4], (393.248, 406.678, 8528.173))
         self.assertEqual(similar[1], table.SUPPLEMENT)
         self.assertEqual(similar[2:4], (10, 9))
         self.assertEqual(similar[4][0], (9, 10, 10))
@@ -81,7 +89,7 @@ class BenchmarkTableTests(unittest.TestCase):
             )
         text = table.text_table()
         self.assertNotIn("Not run", text)
-        self.assertEqual(text.count("(historical)"), 15)
+        self.assertEqual(text.count("(historical)"), 20)
         self.assertEqual(text.count("(later session)"), 5)
         self.assertEqual(hard[2], 3)
         self.assertEqual(stability[2:4], (10, 7))
@@ -214,6 +222,54 @@ class BenchmarkTableTests(unittest.TestCase):
         ]
         self.assertEqual(len(steps), 57)
         self.assertEqual(max(steps), 177.196)
+
+    def test_takeover_retest_keeps_all_submissions_and_only_times_finishes(self):
+        current = table.load_rows("desktop-drag-takeover")
+        previous = table.load_rows("desktop-drag-similar")
+        self.assertEqual(len(current), 20)
+        self.assertEqual(
+            [(r["client"], r["group"]) for r in current],
+            [(r["client"], r["group"]) for r in previous[:20]],
+        )
+        paused = [r for r in current if r["outcome"] != "verified"]
+        self.assertEqual(paused, [current[19]])
+        stop = paused[0]
+        self.assertEqual((stop["outcome"], stop["observed_ms"]), ("paused", "53.352"))
+        self.assertEqual(stop["crossings"], "0")
+        self.assertFalse(
+            any(stop[k] for k in ("step1_ms", "step2_ms", "step3_ms", "total_ms"))
+        )
+        joined = table.with_historical_skydive(current, previous)
+        self.assertEqual(joined[20:], previous[20:])
+        self.assertEqual(sum(int(r["crossings"]) for r in current), 57)
+        report = summarize(current, reflexlab_only=True)
+        self.assertEqual(report["matched_groups"], 9)
+        for key, count, mean, tail, task, median in (
+            ("swift", 10, 132.934, 165.330, 398.802, 398.072),
+            ("codex", 9, 136.181, 175.924, 408.543, 406.678),
+        ):
+            client = report["clients"][key]
+            self.assertEqual((client["verified"], client["attempts"]), (count, 10))
+            times = client["all_verified"]
+            self.assertEqual(
+                times["full_step"], {"n": 3 * count, "mean_ms": mean, "p95_ms": tail}
+            )
+            self.assertEqual(times["task"]["mean_ms"], task)
+            self.assertEqual(times["task"]["median_ms"], median)
+        self.assertEqual(
+            [
+                (r["order"], i, r[f"step{i}_ms"])
+                for r in current
+                if r["outcome"] == "verified"
+                for i in (1, 2, 3)
+                if float(r[f"step{i}_ms"]) > 178
+            ],
+            [("2", 1, "181.140")],
+        )
+        with self.assertRaisesRegex(ValueError, "Historical round"):
+            table.with_historical_skydive(
+                current, table.load_rows("desktop-drag-stability")
+            )
 
     def test_historical_join_checks_rounds_and_preserves_order(self):
         current = table.load_rows("desktop-drag-first")
