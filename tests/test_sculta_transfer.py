@@ -8,7 +8,7 @@ from unittest.mock import AsyncMock, Mock, patch
 from reflexlab.modeling import ORIGIN
 from reflexlab.models import Stopped
 from scripts.sculta_bench import execute, finish, summarize
-from scripts.sculta_tasks import TASKS as ORIGINAL, probe
+from scripts.sculta_tasks import TASKS as ORIGINAL, distinct_heights, probe
 from scripts.sculta_transfer import TASKS, TARGETS, grade, margin
 
 
@@ -51,6 +51,15 @@ class TransferTests(unittest.TestCase):
                         self.assertEqual(margin(name, *pt) > 0, expected)
         with self.assertRaises(ValueError):
             margin("other", 0, 0, 1)
+
+    def test_coplanar_noise_and_real_steps(self):
+        # Two different near-zero Z values appeared on one planar STL floor.
+        first, second = 2**-49, 2**-48
+        raw = [first, second, 4, 9, 16, 21]
+        self.assertEqual(distinct_heights(raw), [first, 4, 9, 16, 21])
+        self.assertEqual(len(raw), 6)
+        self.assertEqual(distinct_heights([6, 6 + 1e-12, 6.001]), [6, 6.001])
+        self.assertEqual(distinct_heights([0, 8e-10, 16e-10]), [0, 16e-10])
 
     def test_full_diameter_and_missing_files(self):
         # Detect material beyond the first suite's 35 mm Y extent.

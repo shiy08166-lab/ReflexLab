@@ -226,6 +226,19 @@ def preview(data):
     return False
 
 
+def distinct_heights(levels):
+    """Coalesce numerical noise between coplanar STL facets, in millimeters.
+
+    Compare each level to the first one in its group to prevent drift. Keep
+    the original level values in the mesh record for independent inspection.
+    """
+    result = []
+    for height in sorted(levels):
+        if not result or height - result[-1] > 1e-9:
+            result.append(height)
+    return result
+
+
 def grade(name, folder, *, targets=TARGETS, material=margin):
     """No credit for a UI message, a command log, or a partial export."""
     target = targets[name]
@@ -242,6 +255,7 @@ def grade(name, folder, *, targets=TARGETS, material=margin):
         mesh, png = blobs
         faces = triangles(mesh)
         data = topology(faces)
+        levels = distinct_heights(data["levels"])
         expected = [
             [-target.width / 2, target.width / 2],
             [-target.depth / 2, target.depth / 2],
@@ -255,8 +269,8 @@ def grade(name, folder, *, targets=TARGETS, material=margin):
             bounds=all(
                 dist(a, b) < 0.02 for a, b in zip(data["bounds"], expected, strict=True)
             ),
-            heights=len(data["levels"]) == len(target.levels)
-            and dist(data["levels"], target.levels) < 0.02,
+            heights=len(levels) == len(target.levels)
+            and dist(levels, target.levels) < 0.02,
             volume=abs(data["volume_mm3"] - target.volume) <= 0.0015 * target.volume,
         )
         result.update(mesh=data, checks=checks)
