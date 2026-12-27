@@ -1,4 +1,4 @@
-"""User-selected model endpoints for a single, explicitly requested desktop sample."""
+"""User-selected endpoints for an authorized practice or live desktop task."""
 
 from __future__ import annotations
 
@@ -128,9 +128,9 @@ def _role(request, role):
     return Endpoint(kind, model, url, key)
 
 
-def model_pair(request):
+def model_pair(request, *, consent="one-sample"):
     """Validate both roles before the first request, without environment fallbacks."""
-    if request.get("consent") != "one-sample":
+    if request.get("consent") != consent:
         raise Stopped("No consent")
     endpoints = []
     for role in ("planner", "decision"):

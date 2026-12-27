@@ -45,7 +45,7 @@ import importlib.util
 import sys
 sys.path[:0] = [sys.argv[1], sys.argv[1] + '/packages']
 import AppKit, ApplicationServices, Quartz, httpx
-from reflexlab import desktop_catalog, mac_drag, trial_models
+from reflexlab import desktop_catalog, live_models, mac_drag, trial_models
 assert importlib.util.find_spec('freefall') is None
 from playwright.sync_api import sync_playwright
 with sync_playwright() as driver:
@@ -126,19 +126,41 @@ def check(app):
             "Clean profile",
         )
         require("Trial setup" in rejected.get("rejected", ""), "Unconfigured browser")
+        # Verify the private authorization path without dispatching a task.
+        authorize = dict(
+            method="arm_models",
+            consent="one-task",
+            planner="chat",
+            plannerModel="local",
+            plannerURL="http://127.0.0.1/v1",
+            decision="systemone",
+            decisionModel="local",
+            decisionURL="http://127.0.0.1/v1",
+        ) | {"for": "mcp"}
+        armed, revoked = ask("ui", authorize, {"method": "revoke_models"})
+        require(
+            armed["model_ready"] == "mcp" and revoked["model_ready"] is None,
+            "Authorize and revoke a model task",
+        )
         execute("reflexlab-host", "invalid", code=2)
         execute("reflexlab-regular-host", "invalid", code=2)
 
         def rpc(i, method, **params):
             return {"jsonrpc": "2.0", "id": i, "method": method, "params": params}
 
-        init, tools, status, denied = ask(
+        init, tools, status, denied, unarmed = ask(
             "mcp",
             rpc(1, "initialize", protocolVersion="2025-06-18"),
             {"jsonrpc": "2.0", "method": "notifications/initialized"},
             rpc(2, "tools/list"),
             rpc(3, "tools/call", name="reflexlab_status", arguments={}),
             rpc(4, "tools/call", name="reflexlab_cloud", arguments={}),
+            rpc(
+                5,
+                "tools/call",
+                name="reflexlab_shop",
+                arguments={"goal": "Search Apple for iPhone", "models": "live"},
+            ),
         )
         require(init["result"]["serverInfo"]["version"] == VERSION, "MCP version")
         names = sorted(item["name"] for item in tools["result"]["tools"])
@@ -155,8 +177,24 @@ def check(app):
             "MCP status",
         )
         require(denied["error"]["code"] == -32602, "No cloud tool")
+        opt_in = sorted(
+            item["name"]
+            for item in tools["result"]["tools"]
+            if item["inputSchema"]["properties"].get("models", {}).get("enum")
+            == ["live"]
+        )
+        require(opt_in == ["reflexlab_drag", "reflexlab_shop"], "Model opt-in")
+        require(
+            unarmed["result"]["isError"]
+            and "Authorize" in unarmed["result"]["content"][0]["text"],
+            "MCP requires local authorization",
+        )
         report.update(
-            tools=names, unconfigured_browser_blocked=True, cloud_tool_absent=True
+            tools=names,
+            unconfigured_browser_blocked=True,
+            cloud_tool_absent=True,
+            model_opt_in=opt_in,
+            revoked_task_blocked=True,
         )
     return report
 

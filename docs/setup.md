@@ -4,7 +4,7 @@ Start with the virtual environment in the [quick start](../README.md). Run the c
 
 ## Desktop alpha
 
-For the packaged Mac app, use the [trial guide](desktop-trial.md). The desktop app needs no Freefall installation or API keys for local exercises, searches, drags or MCP. The optional Models sample has [its own settings](desktop-trial.md#optional-cloud-sample). For a source installation of the menu bar app, see the [Desktop guide](desktop.md). The instructions below cover the benchmark CLI.
+For the packaged Mac app, use the [trial guide](desktop-trial.md). The desktop app needs no Freefall installation or API keys for local exercises, searches, drags or MCP. The [Models tab](desktop-trial.md#optional-cloud-sample) has separate settings for practice. The Alpha 2 source preview also supports [one live task at a time](desktop-trial.md#authorize-one-live-task) from the desktop panel or MCP. For a source installation of the menu bar app, see the [Desktop guide](desktop.md). The instructions below cover the benchmark CLI.
 
 ## Local mode
 

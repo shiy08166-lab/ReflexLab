@@ -15,6 +15,7 @@ from .catalog_locator import Vision
 from .catalog_pointer import NativeCatalog, Verification
 from .pointer import SPEEDS, Takeover
 from .desktop import LIVE, host_lock
+from .live_models import approved
 from .models import Stopped, now
 from .shopping import ACTIONS, need
 
@@ -89,7 +90,8 @@ class CatalogJob:
     async def checkpoint(self):
         while True:
             with self.engine._lock():
-                active = self.current()["phase"] == "running"
+                task = self.current()
+                active = task["phase"] == "running" and approved(task)
             need(not self.page.is_closed(), "The catalog tab closed.")
             need(len(self.page.context.pages) == 1, "Unexpected additional tab.")
             if active:
@@ -137,12 +139,7 @@ class CatalogJob:
                 if kind == "detail":
                     # Keep query strings and fragments out of the local receipt.
                     step["url"] = self.goal.origin + urlsplit(url).path
-                t["steps"].append(step)
-                if len(t["steps"]) == 3:
-                    self.engine._end(t, "done")
-                else:
-                    t["stage_begin"] = end
-                    self.engine._save(t)
+                self.engine._advance(t, step, end)
                 return
 
     def fail(self, reason, lookup=None):
