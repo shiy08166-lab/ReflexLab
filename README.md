@@ -42,12 +42,15 @@ Each run sends a practice goal and choices as text, with **one planning request 
 >
 > DeepSeek planned the steps, Qwen selected a control and Freefall executed the clicks. ReflexLab connected the three, checked the result of each click and recorded the timings.
 
-| Input to the decision model | Tasks passed | Steps verified | Mean step | P95 step | Steps ≤ 178 ms |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Screenshot | 20/20 | 60/60 | 394.75 ms | 744.00 ms | 0/60 |
-| Text from the macOS accessibility tree (AX) | 20/20 | 60/60 | **158.08 ms** | **175.66 ms** | **57/60** |
+| Metric | Screenshot | AX text |
+| --- | ---: | ---: |
+| Tasks passed | 20/20 | 20/20 |
+| Steps verified | 60/60 | 60/60 |
+| Mean step | 394.75 ms | **158.08 ms** |
+| P95 step | 744.00 ms | **175.66 ms** |
+| Steps ≤ 178 ms | 0/60 | **57/60** |
 
-Both [historical runs](docs/benchmark.md#historical-experiments) reused saved plans. Step times exclude initial planning and include any live fallback. The two tests also used different UI toolkits. The planner name comes from the [December 14 release](https://api-docs.deepseek.com/updates/) of the `deepseek-flash` alias.
+**AX text** means labels read from the macOS accessibility tree. The two [historical runs](docs/benchmark.md#historical-experiments) used different UI toolkits and reused the same saved plans. Step times exclude initial planning and include any live fallback. The logs record `deepseek-flash`, which [DeepSeek updated on December 14](https://api-docs.deepseek.com/updates/).
 
 The results below identify their own execution paths. The 3D retest ran locally. **178 ms is a project target.** We have no cost study or OSWorld score.
 
