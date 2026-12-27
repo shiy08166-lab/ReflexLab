@@ -183,20 +183,30 @@ struct Dashboard: View {
           Text(t("Slow", "慢速")).tag("slow")
           Text(t("Normal", "标准")).tag("normal")
           Text(t("Fast", "快速")).tag("fast")
+          Text(t("Rapid", "极速")).tag("rapid")
         }
         .labelsHidden().pickerStyle(.segmented).disabled(task.active)
         .accessibilityIdentifier("pointerSpeed")
       }
-      Text(
-        (task.active ? task.pointerSpeed == nil : engine.pointerSpeed == "browser")
-          ? t(
-            "Choose a speed for native catalog clicks or a Finder drag.",
-            "选择速度即可使用原生点击或准备 Finder 拖拽。")
-          : t(
-            "Move the mouse or type to take over. Resume with ⌃⌥P.",
-            "移动鼠标或输入即可接管。按 ⌃⌥P 继续。")
-      )
-      .font(.system(size: 12)).foregroundColor(muted)
+      if (task.active ? task.pointerSpeed : engine.pointerSpeed) == "rapid" {
+        Text(
+          t(
+            "Rapid is for prepared Finder drags. Move or type to take over.",
+            "极速仅用于准备好的 Finder 拖拽。移动鼠标或输入即可接管。")
+        )
+        .font(.system(size: 12)).foregroundColor(muted)
+      } else {
+        Text(
+          (task.active ? task.pointerSpeed == nil : engine.pointerSpeed == "browser")
+            ? t(
+              "Choose a speed for native catalog clicks or a Finder drag.",
+              "选择速度即可使用原生点击或准备 Finder 拖拽。")
+            : t(
+              "Move the mouse or type to take over. Resume with ⌃⌥P.",
+              "移动鼠标或输入即可接管。按 ⌃⌥P 继续。")
+        )
+        .font(.system(size: 12)).foregroundColor(muted)
+      }
     }
   }
   var editor: some View {

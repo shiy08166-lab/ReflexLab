@@ -5,6 +5,7 @@ import re
 from .pointer import SPEEDS
 from .shopping import need
 
+DRAG_SPEEDS = (*SPEEDS, "rapid")
 SAMPLES = ("Coral.txt", "Ocean.txt", "Pine.txt")
 NAME = r"[A-Za-z0-9][A-Za-z0-9_-]{0,29}\.txt"
 CN = (
@@ -50,7 +51,7 @@ def drag_plan(goal):
 def admit(session, plan, speed):
     need(session, "Prepare a Finder drag in ReflexLab first.")
     need(
-        session["speed"] in SPEEDS and speed in (None, session["speed"]),
+        session["speed"] in DRAG_SPEEDS and speed in (None, session["speed"]),
         "Use the speed chosen when preparing the drag.",
     )
     need(set(plan["files"]) <= set(session["files"]), "Use only prepared file names.")

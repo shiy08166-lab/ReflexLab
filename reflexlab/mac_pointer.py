@@ -68,7 +68,7 @@ class MacInput:
     def __init__(self, pid, region=None, *, viewport=None):
         self._bind(pid, region, viewport=viewport)
 
-    def _bind(self, pid, region, *, viewport=None, prepared=None):
+    def _bind(self, pid, region, *, viewport=None, prepared=None, standby=False):
         # A prepared transfer can start listening before restoring focus. All
         # ordinary callers must still supply the currently focused window.
         permissions()
@@ -126,7 +126,11 @@ class MacInput:
         self.last = None
         self.tap = self.source = None
         self.loop = CF.CFRunLoopGetCurrent()
-        self._listen()
+        # Drain the rapid input monitor independently of unrelated AppKit
+        # updates. No event filter or takeover condition changes.
+        self.mode = "lab.reflexlab.drag.input" if standby else CF.kCFRunLoopDefaultMode
+        if not standby:
+            self._listen()
 
     def _listen(self):
         # Listen-only. Never suppress, read or store a user's keystrokes.
@@ -154,7 +158,7 @@ class MacInput:
         if not self.tap:
             raise Stopped("Input Monitoring unavailable. No pointer input sent.")
         self.source = CF.CFMachPortCreateRunLoopSource(None, self.tap, 0)
-        CF.CFRunLoopAddSource(self.loop, self.source, CF.kCFRunLoopDefaultMode)
+        CF.CFRunLoopAddSource(self.loop, self.source, self.mode)
         Q.CGEventTapEnable(self.tap, True)
 
     def _observe(self, proxy, kind, event, context):
@@ -177,7 +181,7 @@ class MacInput:
         )
 
     def check_input(self):
-        CF.CFRunLoopRunInMode(CF.kCFRunLoopDefaultMode, 0, False)
+        CF.CFRunLoopRunInMode(self.mode, 0, False)
         state = Q.kCGEventSourceStateCombinedSessionState
         if (
             self.interrupted
@@ -273,8 +277,6 @@ class MacInput:
         if self.tap:
             Q.CGEventTapEnable(self.tap, False)
             if self.source:
-                CF.CFRunLoopRemoveSource(
-                    self.loop, self.source, CF.kCFRunLoopDefaultMode
-                )
+                CF.CFRunLoopRemoveSource(self.loop, self.source, self.mode)
             CF.CFMachPortInvalidate(self.tap)
             self.source = self.tap = None

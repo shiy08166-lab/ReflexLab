@@ -12,6 +12,7 @@ final class TaskPanel: NSPanel {
 final class AppController: NSObject, NSApplicationDelegate {
   private let engine = Bridge()
   private var panel: TaskPanel!
+  private var regularOrigin: NSPoint?
   private var item: NSStatusItem!
   private var keys: [UInt32: EventHotKeyRef] = [:]
   private var handler: EventHandlerRef?
@@ -41,7 +42,14 @@ final class AppController: NSObject, NSApplicationDelegate {
     panel.level = .floating
     panel.contentView = view
     panel.center()
-    engine.dismiss = { [weak self] in self?.panel.orderOut(nil) }
+    engine.dismiss = { [weak self] in
+      guard let self else { return }
+      let behavior = self.panel.animationBehavior
+      if self.engine.task.pointerSpeed == "rapid" { self.panel.animationBehavior = .none }
+      self.panel.orderOut(nil)
+      self.panel.animationBehavior = behavior
+    }
+    engine.speedChanged = { [weak self] speed in self?.positionPanel(rapid: speed == "rapid") }
     engine.changed = { [weak self] snapshot in self?.refresh(snapshot) }
     bindKeys()
     monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
@@ -58,6 +66,7 @@ final class AppController: NSObject, NSApplicationDelegate {
     item.button?.image = image
   }
   private func refresh(_ s: Snapshot) {
+    if panel.isVisible && s.dragSpeed == "rapid" { positionPanel(rapid: true) }
     setIcon(s.paused ? "pause.circle.fill" : s.active ? "bolt.circle.fill" : "bolt.horizontal.fill")
     if s.paused && s.pointerSpeed != nil {
       if shownPause != s.id {
@@ -120,8 +129,25 @@ final class AppController: NSObject, NSApplicationDelegate {
   @objc func toggle() {
     if panel.isVisible && panel.isKeyWindow { panel.orderOut(nil) } else { show() }
   }
+  private func positionPanel(rapid: Bool) {
+    if rapid, let screen = panel.screen ?? NSScreen.main {
+      // Keep the panel to the right of the workspace's short drag route.
+      guard regularOrigin == nil, screen.visibleFrame.width >= 1250 else { return }
+      regularOrigin = panel.frame.origin
+      var origin = panel.frame.origin
+      origin.x = screen.visibleFrame.maxX - panel.frame.width - 16
+      panel.setFrameOrigin(origin)
+    } else if let regularOrigin {
+      panel.setFrameOrigin(regularOrigin)
+      self.regularOrigin = nil
+    }
+  }
   func show() {
-    NSApp.activate(ignoringOtherApps: true)
+    let rapid = engine.pointerSpeed == "rapid" || engine.task.dragSpeed == "rapid"
+    positionPanel(rapid: rapid)
+    if !rapid {
+      NSApp.activate(ignoringOtherApps: true)
+    }
     panel.makeKeyAndOrderFront(nil)
     panel.orderFrontRegardless()
     NotificationCenter.default.post(name: .reflexFocus, object: nil)

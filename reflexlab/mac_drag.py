@@ -3,15 +3,17 @@
 import asyncio
 import math
 import secrets
+import select
 import subprocess
 import tempfile
+from contextlib import ExitStack, closing, contextmanager
 from pathlib import Path
 
 from .desktop import LIVE, atomic, host_lock
-from .drag import SAMPLES, check_names, expected_text
+from .drag import DRAG_SPEEDS, SAMPLES, check_names, expected_text
 from .mac_pointer import AX, App, MacInput, attribute as attr, frame, permissions
 from .models import Stopped, now
-from .pointer import Pointer, Region, SPEEDS, Takeover
+from .pointer import Pointer, Region, Takeover
 from .shopping import need
 
 FINDER = "com.apple.finder"
@@ -64,7 +66,7 @@ def raise_window(window):
         raise Takeover("Restore the prepared windows and dismiss any dialogs.")
     # Both activation and AXRaise are requests. Recheck the actual focus and
     # hit targets before posting input, even if both calls report success.
-    if not app.isActive():
+    if not attr(AX.AXUIElementCreateApplication(pid), "Frontmost"):
         app.activateWithOptions_(App.NSApplicationActivateIgnoringOtherApps)
     AX.AXUIElementPerformAction(window, "AXRaise")
 
@@ -116,7 +118,7 @@ class Transfer:
                 return False
         return True
 
-    async def open(self):
+    async def open(self, *, rapid=False):
         permissions()
         screen = unique(App.NSScreen.screens())
         visible = screen.visibleFrame()
@@ -166,9 +168,16 @@ class Transfer:
         )
         self.region = Region(a[0], a[1], a[2] + b[2], a[3])
         x, y, w, h = frame(self.area)
-        self.drop = (x + int(w * 0.46), y + int(h * 0.58))
+        # Keep the rapid endpoint below the short sample list, inside the
+        # text area and away from its edge. Require the same AX hit test.
+        self.drop = (
+            (x + min(32, w // 2), y + min(148, h // 2))
+            if rapid
+            else (x + int(w * 0.46), y + int(h * 0.58))
+        )
         self.validate([])
         self.check_drop()
+        self.prepared_fields = self.fields() if rapid else None
         self.item(self.names[0])
 
     def content(self):
@@ -197,25 +206,34 @@ class Transfer:
         if hit(self.drop) != self.area:
             raise WindowNotReady("The drop area is covered.")
 
-    def item(self, name):
-        visible = []
+    def fields(self):
+        visible, lists = [], []
         for node in controls(self.finder):
             role = attr(node, "Role")
             if role == "AXOutline" and frame(node)[2] > self.bounds[0][2] * 0.5:
-                rows = attr(node, "Rows") or []
-                need(
-                    len(rows) <= 12
-                    and sum(bool(attr(r, "Selected")) for r in rows) <= 1,
-                    "Clear the Finder multi-selection before dragging.",
-                )
+                rows = tuple(attr(node, "Rows") or ())
+                need(len(rows) <= 12, "Unexpected Finder list size.")
+                lists.append((node, rows))
                 visible.extend(c for row in rows for c in controls(row))
             elif role == "AXTextField":
                 visible.append(node)
-        field = unique(
-            c
-            for c in visible
-            if attr(c, "Role") == "AXTextField"
-            and attr(c, "Value") in (name, Path(name).stem)
+        return [c for c in visible if attr(c, "Role") == "AXTextField"], lists
+
+    def item(self, name):
+        # Only cache handles from this disposable workspace. Re-read the row
+        # set, selection, label, ownership, geometry and hit before each press.
+        fields, lists = self.prepared_fields or self.fields()
+        for node, rows in lists:
+            need(tuple(attr(node, "Rows") or ()) == rows, "The Finder list changed.")
+            need(
+                sum(bool(attr(r, "Selected")) for r in rows) <= 1,
+                "Clear the Finder multi-selection before dragging.",
+            )
+        field = unique(c for c in fields if attr(c, "Value") in (name, Path(name).stem))
+        need(
+            attr(field, "Role") == "AXTextField"
+            and attr(field, "Window") == self.finder,
+            "The prepared file changed.",
         )
         x, y, w, h = frame(field)
         point = (x + int(w / 2), y + int(h / 2))
@@ -227,15 +245,24 @@ class Transfer:
 class DragInput(MacInput):
     """Only allow the source and destination windows along the drag path."""
 
-    def __init__(self, pair):
+    def __init__(self, pair, *, standby=False):
         self.pair = pair
         rc, pid = AX.AXUIElementGetPid(pair.finder, None)
         need(not rc, "Lost the Finder window.")
         rc, editor_pid = AX.AXUIElementGetPid(pair.target, None)
         need(not rc, "Lost the TextEdit window.")
         self.editor = AX.AXUIElementCreateApplication(editor_pid)
-        self._bind(pid, Region(*pair.bounds[0]), prepared=pair.finder)
+        self._bind(pid, Region(*pair.bounds[0]), prepared=pair.finder, standby=standby)
         self.region = pair.region
+        self.standby = standby
+
+    def arm(self):
+        need(self.standby and self.tap is None, "Prepare a new drag workspace.")
+        self.standby = False
+        # Create a fresh monitor after submission. No input events from the
+        # preparation interval should be collected or silently discarded.
+        self._listen()
+        self.check_input()
 
     def check(self):
         self.check_input()
@@ -259,11 +286,15 @@ class DragInput(MacInput):
         raise Takeover("The prepared Finder window lost focus.")
 
     def check_path(self, start):
-        # Look for overlays before pressing, then check every actual motion event.
+        self.check()
+        DragInput.scan_path(self, start)
+        self.check()
+
+    def scan_path(self, start):
+        # Read-only. Never pump the input tap or post events on the AX worker.
         finish = self.pair.drop
         segments = max(1, math.ceil(math.dist(start, finish) / 30))
         for i in range(1, segments):
-            self.check()
             self._check_drag(
                 tuple(a + (b - a) * i / segments for a, b in zip(start, finish))
             )
@@ -282,6 +313,56 @@ class DragInput(MacInput):
         if math.dist(self.position(), point) > 2 or hit(point) != self.pair.area:
             raise Takeover("The destination changed.")
         self.check()
+
+
+class RapidDrag(Pointer):
+    """Opt-in, short gestures only for the prepared Finder and TextEdit pair."""
+
+    supported_speeds = ("rapid",)
+    press_delay = 0.003
+    release_delay = 0.008
+
+    async def _move(self, target, held):
+        b = self.backend
+        b.region.check(target)
+        self.check()
+        start = b.region.clamp(b.position())
+        length = math.dist(start, target)
+        started = now()
+        # Take a small first step inside Finder to start the native drag.
+        # Bound spacing even on larger displays. Never skip a guarded point
+        # if an accessibility call or the event loop takes longer than usual.
+        lead = min(0.25, 14 / max(1, length)) if held else 0
+        inset = min(0.25, 16 / max(1, length)) if held else 0
+        count = max(3, math.ceil(length / (135 if held else 210)))
+        for i in range(0 if held else 1, count + 1):
+            if i:
+                due = started + (6 + (i - 1) * 1.75 if held else i)
+                await asyncio.sleep(max(0, (due - now()) / 1000))
+            self.check()
+            f = lead + (1 - lead - inset) * i / count
+            point = (
+                target
+                if i == count and not held
+                else tuple(a + (z - a) * f for a, z in zip(start, target))
+            )
+            b.emit("drag" if held else "move", b.region.check(point))
+            self.stats["moves"] += 1
+        if held:
+            # The previous waypoint is at most 16 pt from the 32 pt inset
+            # target. Give TextEdit a drag update inside its content before up.
+            await asyncio.sleep(0.004)
+            self.check()
+            b.emit("drag", target)
+            self.stats["moves"] += 1
+        part = "carry" if held else "approach"
+        elapsed = now() - started
+        for key, value in (
+            (part + "_ms", elapsed),
+            (part + "_pt", length),
+            ("movement_ms", elapsed),
+        ):
+            self.stats[key] = round(self.stats.get(key, 0) + value, 3)
 
 
 class Job:
@@ -315,12 +396,33 @@ class Job:
             self.device.close()
             self.device = None
 
+    def first_read(self, name, previous):
+        self.pair.validate(previous)
+        try:
+            if self.device.focused():
+                self.pair.check_drop()
+                return self.pair.item(name)
+        except WindowNotReady:
+            pass  # The synchronous check below handles focus and obstructions.
+        return None
+
     async def wait_for_source(self, name, previous, stats):
         pair, device = self.pair, self.device
         started = now()
         deadline = started + 1500
-        next_raise = started
+        next_raise = {}
         last = None
+        if self.speed == "rapid" and device.standby:
+            # Overlap the first read-only AX sample with listener setup.
+            # All input, including focus requests, stays on the main thread.
+            self.guard()
+            sample = asyncio.get_running_loop().run_in_executor(
+                None, self.first_read, name, previous
+            )
+            try:
+                device.arm()
+            finally:
+                last = await sample
         while now() < deadline:
             self.guard()
             device.check_input()
@@ -334,6 +436,9 @@ class Job:
             # Finder may be active with a different window in front.
             window = pair.target
             try:
+                if self.speed == "rapid" and not device.focused():
+                    window = pair.finder
+                    raise WindowNotReady("Waiting for the prepared Finder window.")
                 pair.check_drop()
                 window = pair.finder
                 if not device.focused():
@@ -342,40 +447,61 @@ class Job:
             except WindowNotReady:
                 last = None
                 stats["window_waits"] += 1
-                if now() >= next_raise:
+                source = window == pair.finder
+                initial = (
+                    started + 24 if not source and self.speed == "rapid" else started
+                )
+                if now() >= next_raise.get(source, initial):
                     self.guard()
                     device.check_input()
                     raise_window(window)
                     stats["window_raises"] += 1
-                    next_raise = now() + 200
+                    next_raise[source] = now() + 200
             else:
                 if last == point:
                     stats["readiness_ms"] += round(now() - started, 3)
                     return point
                 last = point
-            await asyncio.sleep(0.035)
+            await asyncio.sleep(0.001 if self.speed == "rapid" else 0.035)
         raise Takeover("Check focus and uncover the prepared windows before resuming.")
 
     async def perform(self, index, name):
         pair, previous = self.pair, self.names[:index]
+        entered = now()
         while True:
             await self.ready()
             if self.device is None:
                 self.device = DragInput(pair)
             device = self.device
-            mouse = Pointer(device, self.speed, guard=self.guard)
+            pointer = RapidDrag if self.speed == "rapid" else Pointer
+            mouse = pointer(device, self.speed, guard=self.guard)
             stats = mouse.stats
             stats.update(window_waits=0, window_raises=0, readiness_ms=0, rechecks=0)
+            stats["binding_ms"] = round(now() - entered, 3)
 
             async def verify():
+                start = now()
                 pair.validate(previous)
-                device.check_path(point)
+                if route is None:
+                    device.check_path(point)
+                else:
+                    await route
+                    device.check()
                 pair.check_drop()
                 need(pair.item(name) == point, "Source moved during approach.")
+                stats["verify_ms"] = round(now() - start, 3)
 
             try:
                 while True:
                     point = await self.wait_for_source(name, previous, stats)
+                    route = None
+                    if self.speed == "rapid":
+                        device.check()
+                        # Inspect the corridor during the unpressed approach.
+                        # Join before down and check every actual held point.
+                        route = asyncio.get_running_loop().run_in_executor(
+                            None, device.scan_path, point
+                        )
                     try:
                         await mouse.drag(point, pair.drop, verify=verify)
                         break
@@ -385,6 +511,9 @@ class Job:
                         if stats["downs"] or stats["rechecks"]:
                             raise
                         stats["rechecks"] += 1
+                    finally:
+                        if route is not None:
+                            await asyncio.gather(route, return_exceptions=True)
                 break
             except Takeover:
                 if stats["downs"]:
@@ -401,11 +530,13 @@ class Job:
                         self.engine._save(task)
         # Confirm the result even if another window has since covered it.
         # Visibility and focus are required again before any further input.
-        for _ in range(100):
-            await asyncio.sleep(0.02)
+        released = now()
+        while now() - released < 2000:
+            await asyncio.sleep(0.002 if self.speed == "rapid" else 0.02)
             value = pair.content()
             if value == pair.expected(self.names[: index + 1]):
                 pair.validate(self.names[: index + 1])
+                stats["confirmation_ms"] = round(now() - released, 3)
                 return mouse.stats
             need(value == pair.expected(self.names[:index]), "Unexpected drop content.")
         raise Stopped("TextEdit did not confirm the drop.")
@@ -456,35 +587,66 @@ class Job:
                 self.release_device()
 
 
-async def serve(engine, pair, speed, seconds=300):
+@contextmanager
+def watch_grant(path, speed):
+    """Wake when Desktop consumes the single-use grant, with a polling fallback."""
+    if speed != "rapid" or not hasattr(select, "kqueue"):
+        yield None
+        return
+    with ExitStack() as stack:
+        try:
+            grant = stack.enter_context(path.open("rb"))
+            queue = select.kqueue()
+            stack.callback(queue.close)
+            event = select.kevent(
+                grant.fileno(),
+                filter=select.KQ_FILTER_VNODE,
+                flags=select.KQ_EV_ADD | select.KQ_EV_CLEAR,
+                fflags=select.KQ_NOTE_DELETE | select.KQ_NOTE_RENAME,
+            )
+            queue.control([event], 0, 0)
+        except OSError:
+            # Registration is optional. The task record is authoritative
+            # even when the request arrived before the watcher was armed.
+            queue = None
+        yield queue
+
+
+async def serve(engine, pair, speed, seconds=300, *, standby=None):
     path = engine.root / "drag-ready.json"
     with host_lock(engine.root, "drag-ready"):
         with engine._lock():
             atomic(path, dict(id=pair.key, speed=speed, files=pair.names))
         try:
-            until = now() + seconds * 1000
-            while now() < until:
-                with engine._lock():
-                    task = engine._load()
-                    if task.get("drag_session") == pair.key:
-                        if task["phase"] in LIVE:
-                            break
+            with watch_grant(path, speed) as queue:
+                until = now() + seconds * 1000
+                while now() < until:
+                    with engine._lock():
+                        task = engine._load()
+                        if task.get("drag_session") == pair.key:
+                            if task["phase"] in LIVE:
+                                break
+                            return
+                        if not path.exists():
+                            return
+                    if not attr(pair.finder, "Title") or not attr(pair.target, "Title"):
                         return
-                    if not path.exists():
-                        return
-                if not attr(pair.finder, "Title") or not attr(pair.target, "Title"):
+                    if queue is None:
+                        await asyncio.sleep(0.025)
+                    else:
+                        await asyncio.to_thread(queue.control, None, 1, 0.1)
+                else:
                     return
-                await asyncio.sleep(0.025)
-            else:
-                return
         finally:
             with engine._lock():
                 path.unlink(missing_ok=True)
-        await Job(engine, task, pair).run()
+        job = Job(engine, task, pair)
+        job.device = standby
+        await job.run()
 
 
 async def prepare(engine, args):
-    if not args or args[0] not in SPEEDS:
+    if not args or args[0] not in DRAG_SPEEDS:
         return 2
     try:
         permissions()
@@ -494,8 +656,12 @@ async def prepare(engine, args):
                 "Stop the current task first.",
             )
             pair = Transfer(args[1:] or SAMPLES)
-            await pair.open()
-            await serve(engine, pair, args[0])
+            await pair.open(rapid=args[0] == "rapid")
+            if args[0] == "rapid":
+                with closing(DragInput(pair, standby=True)) as device:
+                    await serve(engine, pair, args[0], standby=device)
+            else:
+                await serve(engine, pair, args[0])
         return 0
     except (Stopped, OSError, ValueError):
         return 1

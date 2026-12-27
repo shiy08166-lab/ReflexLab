@@ -12,7 +12,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from .catalog_commands import catalog_plan
-from .drag import admit, drag_plan
+from .drag import DRAG_SPEEDS, admit, drag_plan
 from .metrics import describe
 from .models import Stopped, now
 from .pointer import SPEEDS
@@ -214,7 +214,7 @@ class Desktop:
                         (generic or dragging)
                         and source == "desktop"
                         and isinstance(pointer_speed, str)
-                        and pointer_speed in SPEEDS,
+                        and pointer_speed in (DRAG_SPEEDS if dragging else SPEEDS),
                         "Choose a named catalog and a valid native pointer speed.",
                     )
                 parse_ms = round(now() - start, 3)

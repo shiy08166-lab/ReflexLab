@@ -48,8 +48,12 @@ class Region:
 class Pointer:
     """The backend owns one window. Any interruption unwinds a held button."""
 
+    supported_speeds = SPEEDS
+    press_delay = 0.035
+    release_delay = 0.035
+
     def __init__(self, backend, speed="normal", *, guard=None):
-        if not isinstance(speed, str) or speed not in SPEEDS:
+        if not isinstance(speed, str) or speed not in self.supported_speeds:
             raise Stopped("Choose slow, normal or fast pointer speed.")
         self.backend = backend
         self.speed = speed
@@ -115,10 +119,10 @@ class Pointer:
             if end is not None:
                 self.stats["drags"] += 1
                 # The destination needs a chance to capture the pointer after down.
-                await asyncio.sleep(0.035)
+                await asyncio.sleep(self.press_delay)
                 await self._move(end, True)
                 # Allow the last dragged event to reach the destination before release.
-                await asyncio.sleep(0.035)
+                await asyncio.sleep(self.release_delay)
                 self.check()
                 b.confirm(end)
         finally:
