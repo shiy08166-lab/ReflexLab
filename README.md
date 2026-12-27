@@ -8,6 +8,22 @@ This is a small experiment with DeepSeek Flash, a decision model and Freefall. T
 
 ## Benchmark results
 
+### Three 3D modeling tasks
+
+**Both clients finished 3/3.** Each pair produced byte-identical STL meshes and PNG previews. On these three prepared tasks, ReflexLab averaged **0.206 s** from prompt submission to export and Skydive averaged **9.352 s**.
+
+| Spacer | Recessed tray | Offset mount |
+| :---: | :---: | :---: |
+| ![Circular spacer with a central bore](docs/images/sculta-spacer.png) | ![Rectangular pocket with an offset drain](docs/images/sculta-tray.png) | ![Raised pad with two through holes](docs/images/sculta-mount.png) |
+| ReflexLab **186 ms** | ReflexLab **168 ms** | ReflexLab **263 ms** |
+| Skydive 7,765 ms | Skydive 7,880 ms | Skydive 12,411 ms |
+
+Both used the same local browser controls backed by Sculta MCP. ReflexLab used a task-specific English grammar and DOM controls. Skydive interpreted the prompts through its desktop interface. Setup and prompt entry were outside the timer. The ratio of mean times, **45.46×**, applies only to these three tasks on one Mac.
+
+[Run the modeling benchmark](docs/sculta.md) · [Inspect the six timing records](docs/data/sculta-modeling.csv)
+
+### Desktop drags and browser tasks
+
 **SwiftUI finished 10/10 similar-name tasks after the takeover changes. Codex MCP finished 9/10.** Both clients kept mean and P95 step times below 178 ms. An input signal paused the last MCP task before any file crossed into TextEdit. [See the retest and the safety checks](docs/drag-takeover.md).
 
 The first two sections use the same ten Skydive runs with similar filenames. Different rounds qualified for timing in each section. The three [distinct-name retests](docs/drag-first.md) share a separate [historical Skydive reference](docs/drag-stability.md). All drag tests start with prepared Finder and TextEdit windows.

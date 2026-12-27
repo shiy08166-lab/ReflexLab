@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Sculta Studio · ReflexLab</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--ink:#172c43;--faint:#546a80;--blue:#134fbc;--line:#d7e0ea}
+body{margin:0;color:var(--ink);font:15px/1.42 -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;background:#f3f6fa}
+header,footer,.line,button,.heading{display:flex;align-items:center;gap:10px}
+header,footer,.line{justify-content:space-between}
+header{background:#152b46;color:white;padding:0 28px;height:68px}
+strong{font-size:20px;font-weight:620;letter-spacing:-.6px}
+header small{color:#b2c7df;font-size:13px;margin-left:8px;border-left:1px solid #637990;padding-left:16px}
+button,input{font:inherit;border:1px solid #c7d2e0;border-radius:7px;color:var(--ink);background:white}
+button{cursor:pointer;min-height:42px;padding:9px 15px;justify-content:center;font-weight:550}
+button:hover:enabled{background:#e7effa;border-color:#5595f0}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus{outline:3px solid #3680ef66;outline-offset:1px;border-color:#276fd5}
+button[aria-pressed=true],button[aria-pressed=true]:hover:enabled{color:#104599;background:#e9f1ff;border-color:#1f6be2;box-shadow:0 0 0 .5px #1f6be2}
+#export{background:#fff;color:#183656;min-width:208px}
+#export:disabled{opacity:.66}
+svg{flex-shrink:0}
+main{display:grid;grid-template-columns:minmax(344px,30%) minmax(340px,1fr);min-height:calc(100vh - 68px)}
+aside{background:white;padding:24px 24px 38px;border-right:1px solid var(--line)}
+h2,h3,p{margin:0}
+h2{font-size:17px;font-weight:630}
+h3,footer,.kicker{font-size:11px;letter-spacing:1.4px;font-weight:640;text-transform:uppercase;color:var(--faint)}
+#tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 22px}
+#tools button{justify-content:flex-start;padding:9px 10px;gap:8px;font-size:14px}
+#tools button:last-child{grid-column:1 / -1}
+#fields{display:block;margin:9px 0;font-size:15px;font-weight:580}
+input{width:100%;padding:10px 12px;font-size:18px;font-variant-numeric:tabular-nums}
+p{font-size:13px;color:var(--faint);margin:7px 0 13px}
+#apply{width:100%;background:var(--blue);border-color:var(--blue);color:white}
+#apply:hover:enabled{background:#113e8d}
+#undo{min-height:32px;font-size:13px;padding:5px 10px}
+.history{border-top:1px solid var(--line);margin-top:22px;padding-top:15px}
+ol{padding:0;list-style:none;margin:8px 0 0;counter-reset:features}
+li{display:flex;align-items:center;gap:9px;counter-increment:features;border-bottom:1px solid #eff2f6;padding:7px 0;font-size:14px}
+li:before{content:counter(features,decimal-leading-zero);color:#6b8299;font:12px ui-monospace,monospace}
+li span{margin-left:auto;color:#355470;font:12px ui-monospace,monospace}
+ol:empty:after{content:'No features yet';font-size:13px;color:var(--faint)}
+section{display:flex;flex-direction:column;min-width:0;padding:22px 28px;background:linear-gradient(#f5f8fb,#e6ecf4)}
+#status{font-size:14px;background:#def3eb;color:#105e4e;border:1px solid #bbdfd3;border-radius:18px;padding:6px 14px;font-weight:600}
+#status.warn{color:#913b0d;background:#ffefe1;border-color:#f2c59b}
+#status.done{background:#0f6654;color:white}
+.view{display:grid;place-items:center;flex:1;position:relative;min-height:280px;margin-top:8px}
+#preview{position:absolute;width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply}
+.empty{position:absolute;inset:3% 0;display:grid;place-items:center;background:radial-gradient(#bacde1 .9px,transparent 1px) 0 0/20px 20px;mask-image:radial-gradient(ellipse,#000 37%,transparent 82%)}
+#guide{position:relative;text-align:center;padding:14px 24px;border:1px solid var(--line);border-radius:10px;background:#f5f8fb}
+#guide p{margin:4px 0 0}
+[hidden]{display:none!important}
+footer{padding-top:15px;border-top:1px solid #c9d6e3;margin-top:10px}
+@media(max-height:760px){aside{padding:14px 20px}.history{margin-top:14px;padding-top:10px}#tools{margin:9px 0 12px}li{padding:5px 0}header{height:56px}main{min-height:calc(100vh - 56px)}}
+@media(max-width:744px){main{display:flex;flex-direction:column}header small{display:none}header{padding:0 12px}#export{min-width:0}section{min-height:420px}strong{font-size:17px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="heading"><svg width="28" height="30" viewBox="0 0 28 30" fill="none" stroke="#8cc4ff" stroke-width="2" aria-hidden="true"><path d="m14 2 12 7-12 7L2 9zM2 15l12 7 12-7M2 21l12 7 12-7"/></svg>
+ <strong>Sculta Studio</strong><small>ReflexLab</small></div>
+ <button id="export" disabled>Export STL + PNG</button>
+</header>
+<main>
+<aside>
+ <h2>Shape tools</h2><div id="tools"></div>
+ <div class="line"><h3>Dimensions</h3><span class="kicker">mm</span></div>
+ <label id="fields" for="dims">Choose a tool</label>
+ <input id="dims" aria-label="Dimensions" type="text" autocomplete="off" spellcheck="false" maxlength="100" disabled>
+ <p>Separate values with spaces or commas. X and Y are offsets from the base center.</p>
+ <button id="apply" disabled>Apply feature</button>
+ <div class="history"><div class="line"><h2>Features</h2><button id="undo" disabled>Undo</button></div><ol aria-label="Features" id="stack"></ol></div>
+</aside>
+<section>
+ <div class="line"><h2 id="model">New part</h2><div id="status" role="status" aria-live="polite">Starting</div></div>
+ <div class="view">
+  <div class="empty" id="grid"></div>
+  <div id="guide"><h2>Start with a base</h2><p>Choose a shape, enter its dimensions and apply.</p></div>
+  <img id="preview" alt="Isometric preview of your solid" hidden>
+ </div>
+ <footer><span>Isometric view</span><span>Z up &nbsp; · &nbsp; Millimeters</span></footer>
+</section>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const icons = [
+ 'M3 7a9 4 0 1 0 18 0a9 4 0 1 0-18 0M3 7v10a9 4 0 0 0 18 0V7',
+ 'M12 2L2 7v10l10 5 10-5V7L12 2M2 7l10 5 10-5M12 12v10',
+ 'M2 17l10 5 10-5v-4l-4-2V6l-6-3-6 3v5l-4 2v4M6 6l6 3 6-3m-6 3v6M6 11l6 4 6-4',
+ 'M2 7l10-5 10 5v10l-10 5-10-5zM2 7l10 5 10-5M12 12v10M7 7l5-2 5 2-5 2z',
+ 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0'
+];
+let spec, state, selected, pending=false;
+function sync() {
+ const locked = pending || state.exported, has = state.items.length>0;
+ for(const b of $('tools').children){
+   b.disabled = locked || b.textContent.endsWith('base')===has;
+   b.setAttribute('aria-pressed',String(b.textContent===selected));
+ }
+ $('dims').disabled = $('apply').disabled = locked || !selected;
+ $('undo').disabled = locked || state.items.length<=state.locked;
+ $('export').disabled = locked || !has;
+ $('fields').textContent = selected ? spec[selected].join(', ') : 'Choose a tool';
+}
+function choose(label) {
+ selected=label;
+ $('dims').value='';
+ sync();
+ if(selected) $('dims').focus();
+}
+async function paint(value) {
+ state=value;
+ $('stack').replaceChildren(...state.items.map(([label,dims])=>{
+   const li=document.createElement('li'), item=document.createElement('span');
+   li.append(document.createTextNode(label),item);
+   item.textContent=dims;
+   return li;
+ }));
+ const ready=Boolean(state.image);
+ $('preview').hidden=!ready;
+ $('guide').hidden=$('grid').hidden=ready;
+ $('model').textContent=state.exported?'part.stl + part.png':state.locked?'Existing part':'New part';
+ if(ready){ $('preview').src=state.image; await $('preview').decode(); }
+ $('status').className=state.exported?'done':state.message.startsWith('Check')?'warn':'';
+ $('status').textContent=state.message;
+ pending=false;
+ if(!state.message.startsWith('Check')) choose(null);
+ else sync();
+}
+async function act(action){
+ if(pending||state.exported) return;
+ pending=true;
+ sync();
+ $('status').textContent=action==='export'?'Exporting…':'Building…';
+ try{await paint(await window.studioAction(action,selected,$('dims').value));}
+ catch{ $('status').textContent='Session stopped'; }
+}
+async function boot(data,initial){
+ spec=data;
+ Object.keys(data).forEach((label,i)=>{
+  const b=document.createElement('button');
+  b.innerHTML='<svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="'+icons[i]+'"/></svg>';
+  b.append(document.createTextNode(label));
+  b.onclick=()=>choose(label);
+  $('tools').append(b);
+ });
+ $('dims').onkeydown=e=>{if(e.key==='Enter'&&!$('apply').disabled) act('apply');};
+ for(const k of ['apply','undo','export']) $(k).onclick=()=>act(k);
+ await paint(initial);
+}
+</script>
+</body>
+</html>

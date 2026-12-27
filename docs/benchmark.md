@@ -10,7 +10,7 @@ reflexlab compare reports/a.json reports/b.json
 
 Run `python scripts/benchmark.py` to automate two five-repeat smoke runs. Add `--site books --chrome` for two live sandbox runs with installed Chrome.
 
-A positive delta means the second run took longer. Compare rejects mismatched protocol fields and incomplete or failed workloads. Match browser versions, hardware, network and thermal state separately. The exact-label example tests reporting. For substantive model evaluation use cloud mode or bring an adapter implementing the same candidate contract.
+A positive delta means the second run took longer. Compare rejects protocol mismatches and incomplete or failed workloads. Match browser, hardware, network and thermal state separately. Exact labels test reporting. For model evaluation use cloud mode or a compatible candidate adapter.
 
 The four synthetic tasks each contain three stages with six choices. The test stops a task on an unverified stage. Task success requires every stage. In cloud mode the planner receives the goal, the decision model receives one intent and the visible choices, and only the verifier has the expected ID. A confidence below 0.8 skips the first click by default. A fallback cannot erase a recorded wrong click. Local lexical scores are heuristic.
 
@@ -21,6 +21,10 @@ The four synthetic tasks each contain three stages with six choices. The test st
 - `run` contains per-task and per-stage observations. Native timing includes the UI update, candidate selection, click and verification. Initial planning is reported separately. A missing or aborted stage does not contribute a zero.
 - Browser time starts after setup. The bookstore starts planning and preparation at the first step. Consecutive verification timestamps count overlap once. Use `including_warmup_ms` to charge the optional HEAD request to the first step. Other page loads can overlap. Do not add all navigation durations together.
 - P95 is the observation at rank ceil(0.95 × n) after sorting. With 12 or fewer steps it equals the maximum. One run is a diagnostic, not evidence of stable tail performance.
+
+## 3D modeling
+
+[Sculta tasks and mesh scoring](sculta.md)
 
 ## Finder to TextEdit
 
