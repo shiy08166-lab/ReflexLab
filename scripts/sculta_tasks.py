@@ -6,7 +6,7 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass
 from bisect import bisect
 import hashlib
-from math import dist, isfinite, pi
+from math import ceil, dist, isfinite, pi
 from pathlib import Path
 import struct
 import zlib
@@ -158,13 +158,13 @@ def section(faces, z):
             yield hits
 
 
-def probe(faces, name, levels):
+def probe(faces, name, levels, *, material=margin, x_extent=49, y_extent=35):
     total = wrong = 0
     for lo, hi in zip(levels, levels[1:]):
         for fraction in (0.13, 0.5, 0.87):
             z = lo + fraction * (hi - lo)
             segments = list(section(faces, z))
-            for row in range(-35, 36):
+            for row in range(-y_extent, y_extent + 1):
                 y = row + 0.371
                 xs = sorted(
                     x1 + (x2 - x1) * (y - y1) / (y2 - y1)
@@ -173,10 +173,10 @@ def probe(faces, name, levels):
                 )
                 if len(xs) % 2:
                     raise ValueError("Open section")
-                for col in range(-49, 50):
+                for col in range(-x_extent, x_extent + 1):
                     x = col + 0.239
-                    m = margin(name, x, y, z)
-                    # The 96-sided cylinders deviate from a circle by <0.02 mm here.
+                    m = material(name, x, y, z)
+                    # The largest 96-sided circle here has <0.027 mm radial error.
                     if abs(m) < 0.035:
                         continue
                     total += 1
@@ -226,9 +226,22 @@ def preview(data):
     return False
 
 
-def grade(name, folder):
+def distinct_heights(levels):
+    """Coalesce numerical noise between coplanar STL facets, in millimeters.
+
+    Compare each level to the first one in its group to prevent drift. Keep
+    the original level values in the mesh record for independent inspection.
+    """
+    result = []
+    for height in sorted(levels):
+        if not result or height - result[-1] > 1e-9:
+            result.append(height)
+    return result
+
+
+def grade(name, folder, *, targets=TARGETS, material=margin):
     """No credit for a UI message, a command log, or a partial export."""
-    target = TARGETS[name]
+    target = targets[name]
     result = {"pass": False}
     try:
         blobs = []
@@ -242,6 +255,7 @@ def grade(name, folder):
         mesh, png = blobs
         faces = triangles(mesh)
         data = topology(faces)
+        levels = distinct_heights(data["levels"])
         expected = [
             [-target.width / 2, target.width / 2],
             [-target.depth / 2, target.depth / 2],
@@ -255,13 +269,21 @@ def grade(name, folder):
             bounds=all(
                 dist(a, b) < 0.02 for a, b in zip(data["bounds"], expected, strict=True)
             ),
-            heights=len(data["levels"]) == len(target.levels)
-            and dist(data["levels"], target.levels) < 0.02,
+            heights=len(levels) == len(target.levels)
+            and dist(levels, target.levels) < 0.02,
             volume=abs(data["volume_mm3"] - target.volume) <= 0.0015 * target.volume,
         )
         result.update(mesh=data, checks=checks)
         if all(checks.values()):
-            result["sections"] = probe(faces, name, target.levels)
+            # Retain the first suite's grid and expand it to bound larger parts.
+            result["sections"] = probe(
+                faces,
+                name,
+                target.levels,
+                material=material,
+                x_extent=max(49, ceil(target.width / 2) + 1),
+                y_extent=max(35, ceil(target.depth / 2) + 1),
+            )
             checks["material"] = result["sections"]["mismatches"] == 0
         result["pass"] = all(checks.values())
     except (ValueError, OSError, struct.error, zlib.error) as exc:

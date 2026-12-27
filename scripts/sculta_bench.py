@@ -19,10 +19,10 @@ def stock_for(task):
     return Feature("Box base", task.stock) if task.stock else None
 
 
-def finish(task, studio, elapsed, failure=None):
+def finish(task, studio, elapsed, failure=None, *, grader=grade):
     """Time ends at the return of the first export. Verification is independent."""
     t = now()
-    verdict = grade(task.name, studio.folder)
+    verdict = grader(task.name, studio.folder)
     check_ms = round(now() - t, 3)
     events = list(studio.events)
     final = events[-1] if events else None
@@ -64,10 +64,10 @@ def finish(task, studio, elapsed, failure=None):
     )
 
 
-def summarize(rows):
+def summarize(rows, *, tasks=TASKS):
     if not rows:
         raise ValueError("No trials")
-    expected = {task.name: task.prompt for task in TASKS}
+    expected = {task.name: task.prompt for task in tasks}
     groups = {}
     for row in rows:
         name = row["task"]
@@ -105,6 +105,7 @@ def summarize(rows):
             step=describe(s for r in good for s in r["steps_ms"]),
             engine_per_task=describe(r["engine_ms"] for r in good),
             matched_task=describe(trials[k]["total_ms"] for k in matched),
+            matched_step=describe(s for k in matched for s in trials[k]["steps_ms"]),
             fastest=sum(
                 trials[k]["total_ms"] == min(t[k]["total_ms"] for t in groups.values())
                 for k in matched
@@ -114,7 +115,15 @@ def summarize(rows):
 
 
 async def execute(
-    page, studio, task, client, submit=None, watchdog=None, checkpoint=None
+    page,
+    studio,
+    task,
+    client,
+    submit=None,
+    watchdog=None,
+    checkpoint=None,
+    *,
+    grader=grade,
 ):
     """External clients provide a submission callback returning a perf_counter_ns timestamp."""
     if page.url != ORIGIN + "/" or studio.started is not None or studio.events:
@@ -125,6 +134,7 @@ async def execute(
     studio.started = stamp / 1e6
     last = -1
     failure = None
+    stop_reason = None
     trace = None
     try:
         if checkpoint:
@@ -148,15 +158,25 @@ async def execute(
                 await asyncio.sleep(0.025)
     except TimeoutError:
         failure = "timeout"
-    except Stopped:
+    except Stopped as exc:
         failure = "stopped"
-    record = finish(task, studio, now() - studio.started, failure)
+        # Store a stable category, never raw exception text from external clients.
+        if client == "reflexlab" and str(exc) == "Unsupported modeling instruction.":
+            stop_reason = "unsupported_instruction"
+    record = finish(task, studio, now() - studio.started, failure, grader=grader)
+    if stop_reason:
+        record["stop_reason"] = stop_reason
     record.update(client=client, start_ns=stamp, planner=trace)
     return record
 
 
 async def main(args):
     from playwright.async_api import async_playwright
+
+    if args.suite == "transfer":
+        from scripts.sculta_transfer import TASKS as tasks, grade as grader
+    else:
+        tasks, grader = TASKS, grade
 
     folder = args.output.resolve()
     folder.mkdir(mode=0o700, parents=True, exist_ok=False)
@@ -179,7 +199,7 @@ async def main(args):
                 executable_path=args.browser, headless=not (args.manual or args.show)
             )
             try:
-                for task in TASKS:
+                for task in tasks:
                     ctx = await browser.new_context(
                         service_workers="block", accept_downloads=False
                     )
@@ -198,6 +218,7 @@ async def main(args):
                             task,
                             "manual" if args.manual else "reflexlab",
                             time.perf_counter_ns,
+                            grader=grader,
                         )
                         save(task.name + ".json", row)
                         print(task.name, row["outcome"], row["observed_ms"], "ms")
@@ -209,7 +230,7 @@ async def main(args):
     finally:
         if args.codex:
             transport.close()
-    summary = summarize(results)
+    summary = summarize(results, tasks=tasks)
     save("summary.json", summary)
     print(json.dumps(summary, indent=2))
     if not all(r["success"] for r in results):
@@ -218,6 +239,12 @@ async def main(args):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--suite",
+        choices=("original", "transfer"),
+        default="original",
+        help="Choose the original three tasks or the harder transfer tasks",
+    )
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument(
         "--server", type=Path, help="Path to the native sculta-mcp executable"

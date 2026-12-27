@@ -8,7 +8,21 @@ This is a small experiment with DeepSeek Flash, a decision model and Freefall. T
 
 ## Benchmark results
 
-### Three 3D modeling tasks
+### Three new 3D designs with the same planner
+
+**Skydive finished 3/3 and ReflexLab finished 2/3 after a scoring audit.** ReflexLab handled longer sequences of familiar operations. It stopped before its first edit when the prompt specified a bolt circle and left the four hole positions to the client.
+
+| Two-pocket manifold | Two-height saddle | Bolt-circle flange |
+| :---: | :---: | :---: |
+| ![Two recesses with offset drains and two holes through the center rib](docs/images/sculta-manifold.png) | ![Unequal raised pads with a recessed center channel](docs/images/sculta-saddle.png) | ![Skydive export with a square recess, central bore and four perimeter holes](docs/images/sculta-flange.png) |
+| ReflexLab **444 ms** | ReflexLab **430 ms** | ReflexLab stopped |
+| Skydive 19,868 ms | Skydive 20,362 ms | Skydive **20,214 ms** |
+
+On the **two designs both completed**, each client made 15 steps. ReflexLab averaged **58.25 ms** per step with a **75.22 ms** P95. Skydive averaged **2,681.99 ms** with a **4,991.23 ms** P95. Both produced identical files on those designs. The first scoring pass counted two nearly identical floor heights as separate surfaces and rejected both saddle exports. The audit used the original files and timestamps.
+
+[New tasks, raw scores and audit](docs/sculta-transfer.md) · [Six timing records](docs/data/sculta-transfer.csv)
+
+### Original three 3D modeling tasks
 
 **Both clients finished 3/3.** Each pair produced byte-identical STL meshes and PNG previews. On these three prepared tasks, ReflexLab averaged **0.206 s** from prompt submission to export and Skydive averaged **9.352 s**.
 
