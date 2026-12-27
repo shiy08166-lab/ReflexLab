@@ -28,6 +28,7 @@ class BenchmarkTableTests(unittest.TestCase):
 
     def test_matched_browser_timings_and_unranked_drag(self):
         (
+            similar,
             first,
             rapid,
             focus,
@@ -39,6 +40,12 @@ class BenchmarkTableTests(unittest.TestCase):
             adaptive,
             standard,
         ) = table.sections()
+        self.assertEqual(similar[2:4], (10, 9))
+        self.assertEqual(similar[4][0], (9, 10))
+        self.assertEqual(similar[4][1], (128.255, 129.497))
+        self.assertEqual(similar[4][2], (171.761, 170.615))
+        self.assertEqual(similar[4][3], (384.764, 388.492))
+        self.assertEqual(similar[4][4], (371.3, 386.355))
         self.assertEqual(first[2:4], (10, 10))
         self.assertEqual(first[4][0], (10, 10))
         self.assertEqual(first[4][1], (130.914, 133.942))
@@ -57,7 +64,7 @@ class BenchmarkTableTests(unittest.TestCase):
         self.assertEqual(focus[4][2], (1563.07, 1548.672))
         self.assertEqual(focus[4][3], (4414.226, 4428.286))
         self.assertEqual(focus[4][4], (4428.374, 4427.796))
-        self.assertEqual(table.text_table().count("Not run"), 15)
+        self.assertEqual(table.text_table().count("Not run"), 20)
         self.assertEqual(hard[2], 3)
         self.assertEqual(stability[2:4], (10, 7))
         self.assertEqual(stability[4][0], (8, 8, 10))
@@ -127,6 +134,49 @@ class BenchmarkTableTests(unittest.TestCase):
         self.assertEqual(
             [r["group"] for r in pairs], [g for g in earlier for _ in range(2)]
         )
+
+    def test_similar_names_count_the_pause_without_timing_it(self):
+        def records(stem):
+            path = table.DOCS / f"data/desktop-drag-{stem}.csv"
+            with path.open(newline="", encoding="utf-8") as source:
+                return list(csv.DictReader(source))
+
+        reference = [r for r in records("challenge") if r["client"] == "sky"]
+        cases = [r["group"].split("-", 1)[1] for r in reference]
+        self.assertEqual(cases, ["digits", "separators", "versions"])
+        rows = records("similar")
+        self.assertEqual(
+            [(r["group"], r["client"]) for r in rows],
+            [
+                (f"{i:02d}-{case}", client)
+                for i, case in enumerate(cases * 3 + cases[:1], 1)
+                for client in ("swift", "codex")
+            ],
+        )
+        paused = [r for r in rows if r["outcome"] != "verified"]
+        self.assertEqual(paused, [rows[2]])
+        self.assertEqual(rows[2]["outcome"], "paused")
+        self.assertEqual(rows[2]["observed_ms"], "69.670")
+        self.assertEqual(rows[2]["crossings"], "0")
+        self.assertTrue(
+            all(not rows[2][k] for k in ("step1_ms", "step2_ms", "step3_ms", "total_ms"))
+        )
+        clients = summarize(rows, reflexlab_only=True)["clients"]
+        for name, count, average in (("swift", 27, 128.255), ("codex", 30, 127.697)):
+            client = clients[name]
+            self.assertEqual(client["crossings"], count)
+            summary = client["all_verified"]["full_step"]
+            self.assertEqual(summary["n"], count)
+            self.assertEqual(summary["mean_ms"], average)
+            self.assertEqual(client["matched"]["full_step"]["n"], 27)
+        steps = [
+            float(r[f"step{i}_ms"])
+            for r in rows
+            if r["outcome"] == "verified"
+            for i in (1, 2, 3)
+        ]
+        self.assertEqual(len(steps), 57)
+        self.assertEqual(max(steps), 177.196)
 
     def test_ties_and_missing_times(self):
         self.assertEqual(

@@ -9,6 +9,7 @@ from scripts import summarize_cold, summarize_drag
 DOCS = Path(__file__).resolve().parents[1] / "docs"
 CHART = DOCS / "images/benchmark-results.svg"
 DATASETS = (
+    ("Drag · Similar names, Rapid", "desktop-drag-similar", "ReflexLab only"),
     ("Drag · Rapid startup", "desktop-drag-first", "ReflexLab only"),
     ("Drag · Rapid", "desktop-drag-speed", "ReflexLab only"),
     ("Drag · Window checks", "desktop-drag-focus", "ReflexLab only"),
@@ -38,6 +39,7 @@ def sections():
             "desktop-drag-focus",
             "desktop-drag-speed",
             "desktop-drag-first",
+            "desktop-drag-similar",
         )
         with (DOCS / f"data/{stem}.csv").open(encoding="utf-8", newline="") as f:
             rows = csv.DictReader(f)
