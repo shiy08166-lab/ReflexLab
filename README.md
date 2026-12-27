@@ -8,9 +8,9 @@ This is a small experiment with DeepSeek Flash, a decision model and Freefall. T
 
 ## Benchmark results
 
-![All clients finished three ordered-path tasks. SwiftUI averaged 4.86 s, Codex MCP 4.96 s and Skydive 18.29 s. The previous strict test and browser comparisons appear separately.](docs/images/benchmark-results.svg)
+![First-attempt completion, mean and P95 full step and mean and median task times for three clients across four drag and three browser experiments. The text version follows.](docs/images/benchmark-results.svg)
 
-All attempts count toward completion. Times compare clients that finished the same file order or the same site and round. When no group has three finishes, we show each client's own completed tasks without ranking their times. **A dash means no completed sample.**
+All submissions count toward completion. The chart compares times only in rounds where all three clients finished the same task. When no group has three finishes, we show each client's own completed tasks without ranking their times. **A dash means no completed sample.**
 
 <details>
 <summary>Read the results as text and check the timing rules</summary>
@@ -19,34 +19,49 @@ All attempts count toward completion. Times compare clients that finished the sa
 
 | Experiment | Metric | SwiftUI | Codex MCP | Skydive |
 | --- | --- | ---: | ---: | ---: |
-| Drag · Ordered paths | Tasks completed | 3 / 3 | 3 / 3 | 3 / 3 |
-| Drag · Ordered paths | Mean full step | 1,619 ms | 1,654 ms | 6,095 ms |
-| Drag · Ordered paths | P95 full step | 1,736 ms | 1,737 ms | 33,910 ms |
-| Drag · Ordered paths | Mean task | 4.86 s | 4.96 s | 18.29 s |
+| Drag · Ten rounds | Tasks completed | 8 / 10 | 8 / 10 | 10 / 10 |
+| Drag · Ten rounds | Mean full step | 1,653 ms | 1,658 ms | 3,148 ms |
+| Drag · Ten rounds | P95 full step | 1,717 ms | 1,730 ms | 6,909 ms |
+| Drag · Ten rounds | Mean task | 4.96 s | 4.97 s | 9.45 s |
+| Drag · Ten rounds | Median task | 4.98 s | 4.98 s | 8.66 s |
+| Drag · Similar filenames | Tasks completed | 3 / 3 | 3 / 3 | 3 / 3 |
+| Drag · Similar filenames | Mean full step | 1,627 ms | 1,634 ms | 2,772 ms |
+| Drag · Similar filenames | P95 full step | 1,712 ms | 1,692 ms | 6,187 ms |
+| Drag · Similar filenames | Mean task | 4.88 s | 4.90 s | 8.32 s |
+| Drag · Similar filenames | Median task | 4.90 s | 4.89 s | 8.03 s |
+| Drag · Original three rounds | Tasks completed | 3 / 3 | 3 / 3 | 3 / 3 |
+| Drag · Original three rounds | Mean full step | 1,619 ms | 1,654 ms | 6,095 ms |
+| Drag · Original three rounds | P95 full step | 1,736 ms | 1,737 ms | 33,910 ms |
+| Drag · Original three rounds | Mean task | 4.86 s | 4.96 s | 18.29 s |
+| Drag · Original three rounds | Median task | 4.93 s | 4.96 s | 7.91 s |
 | Drag · Strict placement | Tasks completed | 3 / 3 | 3 / 3 | 0 / 3 |
 | Drag · Strict placement | Mean full step | 1,638 ms | 1,654 ms | — |
 | Drag · Strict placement | P95 full step | 1,741 ms | 1,693 ms | — |
 | Drag · Strict placement | Mean task | 4.91 s | 4.96 s | — |
+| Drag · Strict placement | Median task | 4.97 s | 4.97 s | — |
 | Cold browser · Native pointer | Tasks completed | 6 / 6 | 6 / 6 | 6 / 6 |
 | Cold browser · Native pointer | Mean full step | 1,470 ms | 1,405 ms | 4,880 ms |
 | Cold browser · Native pointer | P95 full step | 3,142 ms | 2,278 ms | 16,665 ms |
 | Cold browser · Native pointer | Mean task | 9.60 s | 9.34 s | 20.39 s |
+| Cold browser · Native pointer | Median task | 7.55 s | 7.70 s | 19.50 s |
 | Cold browser · Adaptive waits | Tasks completed | 6 / 6 | 6 / 6 | 6 / 6 |
 | Cold browser · Adaptive waits | Mean full step | 1,281 ms | 1,261 ms | 5,426 ms |
 | Cold browser · Adaptive waits | P95 full step | 6,135 ms | 5,766 ms | 22,891 ms |
 | Cold browser · Adaptive waits | Mean task | 8.71 s | 7.55 s | 20.17 s |
+| Cold browser · Adaptive waits | Median task | 8.47 s | 7.52 s | 17.16 s |
 | Cold browser · Standard input | Tasks completed | 5 / 6 | 6 / 6 | 5 / 6 |
 | Cold browser · Standard input | Mean full step | 873 ms | 878 ms | 6,464 ms |
 | Cold browser · Standard input | P95 full step | 1,677 ms | 2,246 ms | 25,117 ms |
 | Cold browser · Standard input | Mean task | 5.76 s | 6.86 s | 23.72 s |
+| Cold browser · Standard input | Median task | 5.67 s | 4.13 s | 25.01 s |
 
 <!-- benchmark-table:end -->
 
-A full step ends at observable evidence, including the wait for a page change or an inserted path. Cold browser task totals also include launching the browser and loading the first page. Drag tasks start with prepared windows. Codex MCP timing starts at tool invocation and excludes model deliberation. P95 is the largest step in each of these small samples.
+A full step ends at observable evidence, including the wait for a page change or an inserted path. Cold browser task totals also include launching the browser and loading the first page. Drag tasks start with prepared windows. Codex MCP timing starts at tool invocation and excludes model deliberation. We use nearest-rank P95. For 30 steps the rank is 29. For 18 or fewer it is the maximum.
 
 The browser rows come from three earlier experiments. Compare clients within a row. The site conditions and matched groups can differ across runs.
 
-[Ordered paths](docs/ordered-drag.md) · [Strict placement](docs/benchmark.md#drag-comparison-after-the-fix) · [Native pointer](docs/benchmark.md#native-pointer-comparison) · [Adaptive waits](docs/benchmark.md#adaptive-catalog-waits) · [Standard input](docs/benchmark.md#cold-browser-comparison)
+[Ten rounds and similar filenames](docs/drag-stability.md) · [Ordered paths](docs/ordered-drag.md) · [Strict placement](docs/benchmark.md#drag-comparison-after-the-fix) · [Native pointer](docs/benchmark.md#native-pointer-comparison) · [Adaptive waits](docs/benchmark.md#adaptive-catalog-waits) · [Standard input](docs/benchmark.md#cold-browser-comparison)
 
 Run `python3 -m scripts.benchmark_table` from the repository root to rebuild both versions of the table from the [source CSVs](docs/data).
 
@@ -67,7 +82,15 @@ The local parser recognizes a limited set of search, filter, open and drag instr
 
 ## Finder to TextEdit
 
-All three clients completed **3/3** tasks when the observer accepted the three full paths in order and allowed corrections within the original submission. SwiftUI finished first in all three groups. Mean task times were **4.86 s** for SwiftUI, **4.96 s** for Codex MCP and **18.29 s** for Skydive.
+**Skydive completed 10/10 tasks. SwiftUI and Codex MCP each completed 8/10.** Three of the four ReflexLab stops involved a covered or inactive window. In the seven rounds all three clients finished, tasks averaged **4.96 s** for SwiftUI, **4.97 s** for MCP and **9.45 s** for Skydive.
+
+In three separate rounds with similar filenames, each client finished **3/3**. These tasks used fresh samples, prearranged windows and a 75-second deadline. The client could correct mistakes during the original submission.
+
+[See all 39 attempts, median times and failure details](docs/drag-stability.md) · [Standard CSV](docs/data/desktop-drag-stability.csv) · [Similar filenames CSV](docs/data/desktop-drag-challenge.csv)
+
+### Earlier comparisons
+
+In the earlier three-round test, all three clients completed **3/3** tasks when the observer accepted the three full paths in order and allowed corrections within the original submission. SwiftUI finished first in all three groups. Mean task times were **4.86 s** for SwiftUI, **4.96 s** for Codex MCP and **18.29 s** for Skydive.
 
 One Skydive attempt took **39.12 s** including a correction. Its other two took **7.91 s** and **7.82 s**. Median task times were **4.93 s**, **4.96 s** and **7.91 s** for SwiftUI, MCP and Skydive, respectively. These results cover prepared windows and a small set of disposable files.
 

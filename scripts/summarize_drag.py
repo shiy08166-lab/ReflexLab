@@ -73,9 +73,12 @@ def summarize(records):
     matched = [g for g in groups.values() if all(r["ok"] for r in g.values())]
 
     def timings(rows):
+        totals = [r["observed"] for r in rows]
+        task = stats(totals)
+        task["median_ms"] = statistics.median(totals) if totals else None
         return dict(
             full_step=stats(t for r in rows for t in r["steps"]),
-            task=stats(r["observed"] for r in rows),
+            task=task,
         )
 
     clients = {}

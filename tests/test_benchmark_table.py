@@ -27,7 +27,14 @@ class BenchmarkTableTests(unittest.TestCase):
         self.assertEqual(report["clients"]["sky"]["all_verified"]["task"]["n"], 0)
 
     def test_matched_browser_timings_and_unranked_drag(self):
-        ordered, drag, pointer, adaptive, standard = table.sections()
+        stability, hard, ordered, drag, pointer, adaptive, standard = table.sections()
+        self.assertEqual(hard[2], 3)
+        self.assertEqual(stability[2:4], (10, 7))
+        self.assertEqual(stability[4][0], (8, 8, 10))
+        self.assertEqual(stability[4][3], (4958.335, 4972.726, 9445.42))
+        self.assertEqual(hard[4][0], (3, 3, 3))
+        self.assertEqual(hard[4][4], (4898.698, 4890.77, 8031.385))
+        self.assertEqual(ordered[4][4], (4928.435, 4964.457, 7909.371))
         self.assertEqual(ordered[3], 3)
         self.assertEqual(ordered[4][0], (3, 3, 3))
         self.assertEqual(ordered[4][1], (1618.708, 1653.753, 6095.044))
