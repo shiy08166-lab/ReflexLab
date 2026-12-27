@@ -33,7 +33,7 @@ footer{font-size:13px;color:#536472}
 <body><main>
 <header><div class="brand"><div class="logo"><svg width="28" height="24" viewBox="0 0 28 24" aria-hidden="true"><path fill="currentColor" d="M2 14 16 3l-3 7 13-1-15 12 4-8z"/></svg></div>ReflexLab Trial</div><nav><a href="Explorer.html">Explore 3D results</a><a href="#cn" lang="zh-Hans">中文</a></nav></header>
 <h1>Try a task on your Mac.</h1>
-<p>Version 0.3.0 Alpha 1 for Apple Silicon and macOS 14 or later. The local sample works without Python setup, an API key or desktop permissions.</p>
+<p>Version 0.3.0 Alpha 2 for Apple Silicon and macOS 14 or later. The local sample works without Python setup, an API key or desktop permissions.</p>
 <ol>
 <li><h3>Copy the app</h3><p>Drag <strong>ReflexLab Trial</strong> onto <strong>Applications</strong>. Wait for the copy to finish, eject the disk image and launch the app from Applications.</p></li>
 <li><h3>Run the offline test</h3><p>Choose <strong>Try it → Run offline test</strong>. The app checks 12 simulated choices across four short tasks. It never moves the pointer or changes your documents in this test.</p></li>
@@ -42,9 +42,14 @@ footer{font-size:13px;color:#536472}
 <aside><strong>Early build.</strong> This app is ad hoc signed and has no Apple notarization. macOS may block a downloaded copy. If this happens, you can close the prompt and open <a href="Explorer.html">the offline 3D explorer</a> here. Leave system security settings in place.</aside>
 <h2>Optional connections</h2>
 <div class="two">
-<article><h3>Models</h3><p>The paid sample needs your own DeepSeek and Qwen keys and an explicit confirmation. It sends one built-in exercise to DeepSeek and up to three text choices to Qwen. Keys are for one run only. Other features work without these keys.</p></article>
+<article><h3>Models</h3><p>Choose a planner and a decision model independently in <strong>Models</strong>. Start with DeepSeek Flash and Qwen or replace either with a compatible endpoint. Only this sample sends a practice task and candidate labels to models. Enter your own keys for one run and review the cost prompt.</p></article>
 <article><h3>Codex</h3><p>With the Codex CLI installed, select <strong>Add to Codex</strong> to register the local MCP server <code>reflexlab-trial</code>. Open a new session. Other clients can use the executable path shown in the app.</p></article>
 </div>
+<details><summary>Which models can I use?</summary>
+<p><strong>Recommended pair</strong> · DeepSeek Flash plans the steps and Qwen <code>decision-model</code> chooses among the options. With Qwen Token Plan, enter your plan key. A Beijing Model Studio account needs its workspace ID and key instead.</p>
+<p><strong>Custom chat</strong> supports Chat Completions for either role. Enter a trusted HTTPS URL ending in <code>/v1</code> or <code>/chat/completions</code>, a model ID and your key. The planner must return a JSON array of three instructions. A chat decision model must return an available ID and a numeric confidence. Choose <strong>System One</strong> for a decision endpoint ending in <code>/systemone</code>. Local HTTP works only for a loopback server with no key.</p>
+<p>One run makes at most one planning request and three decision requests. Your providers may charge you. The app clears both keys when you submit or leave. The desktop controls and MCP server stay independent of this exercise.</p>
+</details>
 <details><summary>Shortcuts, privacy and removal</summary>
 <p>Press <kbd>⌃⌥R</kbd> to toggle the panel, <kbd>⌃⌥P</kbd> to pause or resume and <kbd>⌃⌥S</kbd> to stop. The menu bar icon also opens the panel. Browser mode is the default. Native input is optional and requires Accessibility and Input Monitoring.</p>
 <p>The app keeps task history, search terms and any test profile in <code>~/Library/Application Support/ReflexLab Trial</code>. No account, profile, model balance or telemetry is shared by the publisher.</p>
@@ -55,7 +60,8 @@ footer{font-size:13px;color:#536472}
 <h2>中文快速上手</h2>
 <p>适用于 Apple 芯片 Mac 和 macOS 14 及以上版本。把 ReflexLab Trial 拖到「应用程序」，等复制完成后推出映像，从「应用程序」打开。选择「体验 → 运行离线测试」。4 个模拟任务、12 次选择，无需配置 Python、密钥或桌面权限。</p>
 <p>在「浏览器」中选择独立的 Chrome for Testing，或按提示为普通 Chrome 加载扩展。打开操作面板，输入「在苹果官网搜索 iPhone」，按 ⌘ Return 运行。⌃⌥R 显示或隐藏窗口，⌃⌥P 暂停或继续，⌃⌥S 停止。</p>
-<p>仅云端示例需要自备 DeepSeek 和千问密钥，确认后可能计费。密钥只用于本次示例。Codex 接入也完全自愿。试用版仅做了本地签名，未经苹果公证。若 macOS 阻止打开，请保留系统安全设置，直接体验<a href="Explorer.html">离线 3D 报告</a>。</p>
+<p>在「模型」里可分别选择规划模型和决策模型，推荐 DeepSeek Flash 与千问 decision-model。两者都可换成兼容 Chat Completions 的服务，决策端也支持 System One。使用千问 Token Plan 只需填写套餐密钥，无需业务空间 ID。密钥仅用于当次示例，确认后可能产生费用。Codex 接入也完全自愿。试用版仅做了本地签名，未经苹果公证。若 macOS 阻止打开，请保留系统安全设置，直接体验<a href="Explorer.html">离线 3D 报告</a>。</p>
 </section>
+<p>The original native benchmark uses <a href="https://github.com/walidboulanouar/freefall">Freefall</a> for click execution. This desktop app uses Chrome and macOS Quartz directly. No Freefall installation is required.</p>
 <footer>ReflexLab contributors · MIT · Third-party notices are included in the app’s Resources folder.</footer>
 </main></body></html>

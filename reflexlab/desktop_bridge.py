@@ -16,7 +16,7 @@ from .desktop import Desktop, EXTENSION, HOME, child_environment, host_lock
 from .models import Stopped
 
 LIMIT = 65536
-VERSION = "0.3.0-alpha.1"
+VERSION = "0.3.0-alpha.2"
 
 
 def start_browser(browser, extension, profile):

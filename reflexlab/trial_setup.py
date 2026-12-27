@@ -168,8 +168,12 @@ def handle(resources, root, request):
         return local_demo()
     if method == "cloud":
         from .trial_demo import cloud_demo
+        from .trial_models import InvalidModel
 
-        return cloud_demo(request)
+        try:
+            return cloud_demo(request)
+        except InvalidModel as exc:
+            return {"result": "badPlanner" if str(exc) == "planner" else "badDecision"}
     if method == "inspect":
         settings = browser_settings(resources, root)
         mode = "dedicated" if settings["browser"] else "regular"
