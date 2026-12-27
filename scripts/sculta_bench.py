@@ -1,0 +1,245 @@
+"""Run the Sculta tasks in a fresh browser profile. See docs/sculta.md."""
+
+import argparse
+import asyncio
+import json
+from pathlib import Path
+import time
+
+from reflexlab.metrics import describe
+from reflexlab.modeling import Feature, ORIGIN, operate
+from reflexlab.models import Stopped, now
+from reflexlab.sculta import Studio, Stdio
+from scripts.sculta_tasks import TASKS, grade
+
+TIMEOUT_MS = 150_000
+
+
+def stock_for(task):
+    return Feature("Box base", task.stock) if task.stock else None
+
+
+def finish(task, studio, elapsed, failure=None):
+    """Time ends at the return of the first export. Verification is independent."""
+    t = now()
+    verdict = grade(task.name, studio.folder)
+    check_ms = round(now() - t, 3)
+    events = list(studio.events)
+    final = events[-1] if events else None
+    committed = bool(
+        studio.exported and final and final["action"] == "export" and final["ok"]
+    )
+    observed = final["end_ms"] if committed else round(elapsed, 3)
+    success = bool(
+        not failure and committed and observed <= TIMEOUT_MS and verdict["pass"]
+    )
+    outcome = (
+        "verified"
+        if success
+        else failure
+        or (
+            "timeout"
+            if observed > TIMEOUT_MS
+            else "invalid"
+            if committed
+            else "incomplete"
+        )
+    )
+    # A step is a published feature, undo or export. Failed edits accrue to the next one.
+    stamps = [e["end_ms"] for e in events if e["ok"]] if success else []
+    durations = [round(b - a, 3) for a, b in zip([0] + stamps, stamps)]
+    return dict(
+        task=task.name,
+        prompt=task.prompt,
+        stock=task.stock,
+        events=events,
+        success=success,
+        outcome=outcome,
+        observed_ms=observed,
+        total_ms=observed if success else None,
+        steps_ms=durations,
+        engine_ms=round(sum(e.get("engine_ms", 0) for e in events), 3),
+        grading_ms=check_ms,
+        grade=verdict,
+    )
+
+
+def summarize(rows):
+    if not rows:
+        raise ValueError("No trials")
+    expected = {task.name: task.prompt for task in TASKS}
+    groups = {}
+    for row in rows:
+        name = row["task"]
+        if name not in expected or row["prompt"] != expected[name]:
+            raise ValueError("Unexpected task or prompt")
+        trials = groups.setdefault(row["client"], {})
+        if name in trials:
+            raise ValueError("Duplicate submission")
+        if row["success"] != (row["outcome"] == "verified"):
+            raise ValueError("Outcome mismatch")
+        if row["success"]:
+            steps = row["steps_ms"]
+            if (
+                not row["grade"]["pass"]
+                or not steps
+                or not all(0 < t <= TIMEOUT_MS for t in steps)
+                or not 0 < row["total_ms"] == row["observed_ms"] <= TIMEOUT_MS
+                or abs(sum(steps) - row["total_ms"]) > 0.002
+            ):
+                raise ValueError("Inconsistent completion")
+        elif row["total_ms"] is not None or row["steps_ms"]:
+            raise ValueError("Incomplete submissions have no completion time")
+        trials[name] = row
+    if any(set(t) != set(expected) for t in groups.values()):
+        raise ValueError("Need one first submission per task per client")
+    matched = [k for k in expected if all(t[k]["success"] for t in groups.values())]
+    clients = {}
+    for client, trials in groups.items():
+        good = [r for r in trials.values() if r["success"]]
+        clients[client] = dict(
+            attempts=len(trials),
+            verified=len(good),
+            success_rate=len(good) / len(trials),
+            task=describe(r["total_ms"] for r in good),
+            step=describe(s for r in good for s in r["steps_ms"]),
+            engine_per_task=describe(r["engine_ms"] for r in good),
+            matched_task=describe(trials[k]["total_ms"] for k in matched),
+            fastest=sum(
+                trials[k]["total_ms"] == min(t[k]["total_ms"] for t in groups.values())
+                for k in matched
+            ),
+        )
+    return dict(matched=matched, clients=clients)
+
+
+async def execute(
+    page, studio, task, client, submit=None, watchdog=None, checkpoint=None
+):
+    """External clients provide a submission callback returning a perf_counter_ns timestamp."""
+    if page.url != ORIGIN + "/" or studio.started is not None or studio.events:
+        raise Stopped("Expected one unused studio page.")
+    if client != "reflexlab" and submit is None:
+        raise ValueError("Missing external client.")
+    stamp = time.perf_counter_ns() if client == "reflexlab" else submit()
+    studio.started = stamp / 1e6
+    last = -1
+    failure = None
+    trace = None
+    try:
+        if checkpoint:
+            checkpoint(stamp, [])
+            last = 0
+        async with asyncio.timeout(TIMEOUT_MS / 1000):
+            if client == "reflexlab":
+                trace = await operate(page, task.prompt)
+            while not studio.exported:
+                if (
+                    page.is_closed()
+                    or page.url != ORIGIN + "/"
+                    or len(page.context.pages) != 1
+                ):
+                    raise Stopped("Workbench closed or another page opened.")
+                if watchdog:
+                    watchdog()
+                if checkpoint and last != len(studio.events):
+                    checkpoint(stamp, studio.events)
+                    last = len(studio.events)
+                await asyncio.sleep(0.025)
+    except TimeoutError:
+        failure = "timeout"
+    except Stopped:
+        failure = "stopped"
+    record = finish(task, studio, now() - studio.started, failure)
+    record.update(client=client, start_ns=stamp, planner=trace)
+    return record
+
+
+async def main(args):
+    from playwright.async_api import async_playwright
+
+    folder = args.output.resolve()
+    folder.mkdir(mode=0o700, parents=True, exist_ok=False)
+    if args.codex:
+        from scripts.sculta_codex import CodexSculta
+
+        transport = CodexSculta(folder)
+    else:
+        transport = Stdio(args.server, folder)
+
+    def save(filename, obj):
+        (folder / filename).write_text(
+            json.dumps(obj, indent=2, allow_nan=False) + "\n", encoding="utf-8"
+        )
+
+    results = []
+    try:
+        async with async_playwright() as pw:
+            browser = await pw.chromium.launch(
+                executable_path=args.browser, headless=not (args.manual or args.show)
+            )
+            try:
+                for task in TASKS:
+                    ctx = await browser.new_context(
+                        service_workers="block", accept_downloads=False
+                    )
+                    try:
+                        studio = Studio(folder / task.name, transport, stock_for(task))
+                        page = await studio.open(ctx)
+                        if args.manual:
+                            print(task.prompt, flush=True)
+                            await asyncio.to_thread(
+                                input,
+                                "Press Return to start the timer, then complete the task in the studio. ",
+                            )
+                        row = await execute(
+                            page,
+                            studio,
+                            task,
+                            "manual" if args.manual else "reflexlab",
+                            time.perf_counter_ns,
+                        )
+                        save(task.name + ".json", row)
+                        print(task.name, row["outcome"], row["observed_ms"], "ms")
+                        results.append(row)
+                    finally:
+                        await ctx.close()
+            finally:
+                await browser.close()
+    finally:
+        if args.codex:
+            transport.close()
+    summary = summarize(results)
+    save("summary.json", summary)
+    print(json.dumps(summary, indent=2))
+    if not all(r["success"] for r in results):
+        raise SystemExit(1)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument(
+        "--server", type=Path, help="Path to the native sculta-mcp executable"
+    )
+    mode.add_argument(
+        "--codex",
+        action="store_true",
+        help="Use the Sculta server registered in Codex CLI instead",
+    )
+    parser.add_argument(
+        "--output",
+        type=Path,
+        required=True,
+        help="New private result folder under the allowed root",
+    )
+    parser.add_argument(
+        "--browser", help="Optional path to Chromium or Chrome for Testing"
+    )
+    parser.add_argument(
+        "--manual", action="store_true", help="Operate the same UI yourself"
+    )
+    parser.add_argument(
+        "--show", action="store_true", help="Show the browser while ReflexLab runs"
+    )
+    asyncio.run(main(parser.parse_args()))
