@@ -29,7 +29,12 @@ struct Snapshot: Decodable, Equatable {
 final class Bridge: ObservableObject {
   @Published var task = Snapshot()
   @Published var text = ""
-  @Published var pointerSpeed = "browser"
+  @Published var pointerSpeed = "browser" {
+    didSet {
+      if pointerSpeed != oldValue { speedChanged?(pointerSpeed) }
+    }
+  }
+  var speedChanged: ((String) -> Void)?
   @Published var warning = ""
   @Published var available = false
   @Published var shortcut = true

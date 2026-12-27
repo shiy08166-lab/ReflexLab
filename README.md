@@ -8,7 +8,7 @@ This is a small experiment with DeepSeek Flash, a decision model and Freefall. T
 
 ## Benchmark results
 
-![Completion, full steps and task times across five drag and three browser experiments. The first experiment compares SwiftUI with Codex MCP. The others include Skydive. The text version follows.](docs/images/benchmark-results.svg)
+![Completion, full steps and task times across six drag and three browser experiments. The first two experiments compare SwiftUI with Codex MCP. The others include Skydive. The text version follows.](docs/images/benchmark-results.svg)
 
 All submissions count toward completion. The chart compares times within rounds where every participating client finished. If no round qualifies, each client's own finishes appear without a ranking. **Not run** marks a client outside the experiment. A dash means no completed sample.
 
@@ -19,6 +19,11 @@ All submissions count toward completion. The chart compares times within rounds 
 
 | Experiment | Metric | SwiftUI | Codex MCP | Skydive |
 | --- | --- | ---: | ---: | ---: |
+| Drag · Rapid | Tasks completed | 10 / 10 | 10 / 10 | Not run |
+| Drag · Rapid | Mean full step | 134 ms | 132 ms | Not run |
+| Drag · Rapid | P95 full step | 182 ms | 191 ms | Not run |
+| Drag · Rapid | Mean task | 0.40 s | 0.40 s | Not run |
+| Drag · Rapid | Median task | 0.40 s | 0.40 s | Not run |
 | Drag · Window checks | Tasks completed | 10 / 10 | 10 / 10 | Not run |
 | Drag · Window checks | Mean full step | 1,471 ms | 1,476 ms | Not run |
 | Drag · Window checks | P95 full step | 1,563 ms | 1,549 ms | Not run |
@@ -66,7 +71,7 @@ A full step ends at observable evidence, including the wait for a page change or
 
 The browser rows come from three earlier experiments. Compare clients within a row. The site conditions and matched groups can differ across runs.
 
-[Window checks](docs/drag-focus.md) · [Ten rounds and similar filenames](docs/drag-stability.md) · [Ordered paths](docs/ordered-drag.md) · [Strict placement](docs/benchmark.md#drag-comparison-after-the-fix) · [Native pointer](docs/benchmark.md#native-pointer-comparison) · [Adaptive waits](docs/benchmark.md#adaptive-catalog-waits) · [Standard input](docs/benchmark.md#cold-browser-comparison)
+[Rapid drags](docs/drag-speed.md) · [Window checks](docs/drag-focus.md) · [Ten rounds and similar filenames](docs/drag-stability.md) · [Ordered paths](docs/ordered-drag.md) · [Strict placement](docs/benchmark.md#drag-comparison-after-the-fix) · [Native pointer](docs/benchmark.md#native-pointer-comparison) · [Adaptive waits](docs/benchmark.md#adaptive-catalog-waits) · [Standard input](docs/benchmark.md#cold-browser-comparison)
 
 Run `python3 -m scripts.benchmark_table` from the repository root to rebuild both versions of the table from the [source CSVs](docs/data).
 
@@ -87,11 +92,19 @@ The local parser recognizes a limited set of search, filter, open and drag instr
 
 ## Finder to TextEdit
 
+### Rapid drags
+
+**Both clients finished 10/10 tasks. Mean full steps fell below 178 ms, but P95 still exceeded it.** On prepared Finder and TextEdit windows, SwiftUI averaged 134 ms per file with a P95 of 182 ms. Codex MCP averaged 132 ms with a P95 of 191 ms. All four steps over the target were first drops. Each three-file task took about 0.40 s on average, down from about 4.42 s in the previous session.
+
+Rapid is an opt-in setting for sample drags. The comparison uses the same ten file orders across separate sessions. We reused the historical Skydive timings. These results apply to this task on one Mac.
+
+[See the per-round comparison and timing rules](docs/drag-speed.md) · [Rapid CSV](docs/data/desktop-drag-speed.csv)
+
 ### Window checks
 
-**SwiftUI and Codex MCP both completed 10/10 tasks** after the window checks changed. Mean task time was **4.41 s** for SwiftUI and **4.43 s** for MCP. The earlier Skydive run finished **10/10** and averaged **8.68 s** on the same file orders. We did not rerun Skydive. All 60 new full steps exceeded 178 ms at normal pointer speed.
+**SwiftUI and Codex MCP both completed 10/10 tasks** after the window checks changed. Mean task time was **4.41 s** for SwiftUI and **4.43 s** for MCP. The earlier Skydive run finished **10/10** and averaged **8.68 s** on the same file orders. We did not rerun Skydive. All 60 full steps in that session exceeded 178 ms at normal pointer speed.
 
-[See per-round timings and the historical comparison](docs/drag-focus.md) · [Twenty new observations](docs/data/desktop-drag-focus.csv)
+[See per-round timings and the historical comparison](docs/drag-focus.md) · [Window checks CSV](docs/data/desktop-drag-focus.csv)
 
 ### Earlier three-client baseline
 

@@ -118,7 +118,7 @@ For an offline check, use the executable path returned by Playwright above. This
 
 Try a real cross-app drag with disposable files. This feature requires the [native pointer setup](#native-pointer-on-macos), a single display with at least 1,282 × 510 usable points and a visible Finder file list. Browser mode remains the default. A drag is an explicit local opt-in.
 
-1. Select **Normal** in SwiftUI, then choose **More → Prepare Finder drag…**. This opens a new Finder folder and a plain TextEdit document. Leave the windows side by side and wait until the footer says **Finder drag ready**.
+1. Select **Normal** in SwiftUI for visible movement or **Rapid** for the shortest sample route, then choose **More → Prepare Finder drag…**. This opens a new Finder folder and a plain TextEdit document. Leave the windows side by side and wait until the footer says **Finder drag ready**.
 2. In the panel, use the example below and press **Run**, or have a connected Codex session call `reflexlab_drag` with the same sentence as its `goal`. One preparation accepts one task for up to five minutes.
 3. Watch the cursor drag each file separately. TextEdit inserts full paths at the end of the sample document. A step passes only after the expected path appears in order and the source files are unchanged. The worker leaves the windows open for inspection.
 
@@ -126,7 +126,9 @@ Try a real cross-app drag with disposable files. This feature requires the [nati
 
 > 从 Finder 的 RL-Files 窗口依次把 Ocean.txt、Pine.txt、Coral.txt 逐个拖到右侧文本编辑的 RL-List 文稿末尾。
 
-To prepare from Terminal, run this command in a separate tab before submitting the goal. Choose `slow`, `normal` or `fast`. You can append one to three distinct sample names such as `Blue.txt Green.txt`. Each stem starts with a letter or digit and contains up to 30 ASCII letters, digits, hyphens or underscores.
+**Rapid** moves the panel aside on wide displays, follows a short route into TextEdit and gives you less time to intervene. Use a slower setting to watch the pointer. Move the mouse or type to take over. Rapid only applies to a locally prepared Finder drag. It leaves browser clicks and the macOS tracking speed unchanged. See the [Rapid measurements and limitations](drag-speed.md).
+
+To prepare from Terminal, run this command in a separate tab before submitting the goal. Choose `slow`, `normal`, `fast` or `rapid`. For example, replace `--prepare-drag normal` with `--prepare-drag rapid` to use Rapid from MCP. You can append one to three distinct sample names such as `Blue.txt Green.txt`. Each stem starts with a letter or digit and contains up to 30 ASCII letters, digits, hyphens or underscores.
 
 ~~~sh
 "$HOME/Applications/ReflexLab.app/Contents/Resources/reflexlab-catalog" --prepare-drag normal
@@ -135,6 +137,8 @@ To prepare from Terminal, run this command in a separate tab before submitting t
 Each workspace creates new text samples and a scratch document in a private temporary folder. Use the exact prepared names. The MCP tool accepts no paths, target apps, coordinates, speeds or requests to prepare a workspace. Only the prepared Finder list and TextEdit document participate. This alpha cannot move existing personal files. Close the sample windows when finished. The document contains local paths, so keep it private.
 
 Use `reflexlab_status` with the returned task ID. Look for `engine` equal to `drag`, the ordered `steps` and a terminal `phase`. Each completed step records the time spent checking the windows in `native.readiness_ms`. The counters `window_waits`, `window_raises` and `rechecks` distinguish failed readiness checks, requests to bring a window forward and repeated approaches before pressing.
+
+In Rapid mode, `approach_ms` measures the move toward the file and `carry_ms` measures movement with the button down. The corresponding `approach_pt` and `carry_pt` values measure straight-line distances in screen points. Some checks run during motion. Use the observed document changes for full step latency.
 
 Before each drag, the worker checks the prepared Finder window, the exact file and the TextEdit drop area. It waits up to 1.5 seconds for two consistent readings. A brief obstruction on approach permits one more check before pressing. If an obstruction persists or you take control, inspect the windows before choosing **Resume**. The worker never dismisses dialogs. An unexpected document or file change stops the transfer.
 
