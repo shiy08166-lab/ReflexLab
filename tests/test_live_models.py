@@ -162,9 +162,12 @@ class LiveModels(unittest.TestCase):
             try:
                 t = self.begin()
                 self.assertTrue(entered.wait(2))
-                self.assertEqual(self.engine.exchange("owner")["phase"], "running")
-                for i, data in enumerate((SEARCH, FILTER, FILTER["products"][1])):
-                    self.send_page(t, i, data)
+                command = self.engine.exchange("owner")
+                self.assertEqual(command["phase"], "running")
+                self.assertTrue(command["needsFilter"])
+                self.assertTrue(self.send_page(t, 0, SEARCH)["preload"])
+                self.send_page(t, 1, FILTER)
+                self.send_page(t, 2, FILTER["products"][1])
                 final = self.state()
                 self.assertEqual(final["phase"], "done")
                 self.assertEqual(final["models"]["decision_requests"], 0)
@@ -193,6 +196,19 @@ class LiveModels(unittest.TestCase):
             self.assertEqual(self.state()["id"], second["id"])
             self.assertNotIn("models", self.state())
             self.client.post.assert_called_once()
+
+    def test_no_product_hint_for_incomplete_or_implicit_requests(self):
+        for suffix in ("", " and open a result"):
+            with self.subTest(suffix=suffix), host_lock(self.root):
+                self.client.post.return_value = chat(["search", "filter", "open"])
+                self.authorize(policy="adaptive")
+                task = self.begin(
+                    "Search Sanmin for Python, filter Traditional Chinese books"
+                    + suffix
+                )
+                self.assertFalse(self.send_page(task, 0, SEARCH)["preload"])
+                self.engine.request("stop", task_id=task["id"])
+                self.until(lambda: not list(self.root.glob("models-*.lock")))
 
     def test_implicit_filter_waits_for_plan_but_ordinal_stays_local(self):
         entered, release = threading.Event(), threading.Event()

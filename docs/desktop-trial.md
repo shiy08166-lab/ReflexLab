@@ -86,6 +86,8 @@ Choose a mode in **Models** after selecting **Next desktop task** or **Next MCP 
 
 In **On demand**, the instruction below specifies both the category and the result number. A request to “open details” without a number asks the decision model to check the proposed default against the available ordinals, using that step from the plan. If the plan fails, any action that needs it stays blocked. A fully explicit task can complete independently. Missing, duplicate or changed targets still stop verification. To avoid all provider requests, run locally without authorizing a model task.
 
+For a fully specified Apple US or Sanmin search, filter and open task, **On demand** may send one extra anonymous request for the observed product while checking the filtered list. The browser still verifies the real page. [How page readiness and preloading work](desktop.md#checking-page-readiness).
+
 **Desktop.** Choose **Authorize one desktop task**, then **Open task panel**. With the browser connected, enter `Search Apple for iPhone, filter Accessories and open the first result`. Check the footer for **Models · Desktop ready** or **On demand · Desktop ready** and choose **Run with models**. The app checks the search results, the selected category and the product heading.
 
 **Codex or another MCP client.** [Connect the trial's MCP executable](#optional-codex-or-mcp-connection). Select your mode and choose **Authorize one MCP task**. Keep the app running. Ask your client to call `reflexlab_shop` with these arguments and poll `reflexlab_status` using the returned `task_id`.

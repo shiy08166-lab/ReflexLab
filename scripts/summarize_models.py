@@ -58,6 +58,7 @@ def receipt(path):
     if sum(times) > total + 0.005:
         raise ValueError("Step times exceed the task clock")
     settled = total
+    timing = models
     if policy == "adaptive" and plans:
         # A planner can finish after the immutable task record is saved.
         sidecar = (
@@ -65,7 +66,6 @@ def receipt(path):
             if path.name == "raw.json"
             else path.parent / "planning" / (task_id + ".json")
         )
-        timing = models
         if sidecar.is_file():
             timing = json.loads(sidecar.read_text(encoding="utf-8"))
             if timing["task_id"] != task_id:
@@ -82,6 +82,7 @@ def receipt(path):
         planned=planned,
         local=local,
         plans=plans,
+        planner_state=timing.get("planner_state") if plans else None,
         calls=calls,
     )
 
@@ -96,6 +97,8 @@ def summarize(rows):
     planned = sum(r["planned"] for r in rows)
     local = sum(r["local"] for r in rows)
     plans = sum(r["plans"] for r in rows)
+    ready = sum(r["planner_state"] == "ready" for r in rows)
+    failed = sum(r["planner_state"] == "failed" for r in rows)
     calls = sum(r["calls"] for r in rows)
     completed = sum(r["success"] for r in rows)
     return dict(
@@ -111,6 +114,9 @@ def summarize(rows):
         missing_planner_timings=sum(r["settled_ms"] is None for r in rows),
         planner_requests=plans,
         planner_task_rate=plans / len(rows),
+        planner_ready=ready,
+        planner_failed=failed,
+        planner_unknown=plans - ready - failed,
         decision_requests=calls,
         decision_request_rate=calls / planned,
         verified_local_steps=local,
@@ -129,6 +135,6 @@ if __name__ == "__main__":
         result = summarize(receipt(p) for p in args.reports)
     except (ValueError, KeyError, TypeError, OSError, OverflowError):
         parser.error(
-            "Use distinct completed trial reports for one policy. Check their planner receipts."
+            "Use distinct terminal trial reports for one policy. Check their planner receipts."
         )
     print(json.dumps(result, indent=2, allow_nan=False))

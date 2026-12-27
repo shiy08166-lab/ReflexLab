@@ -22,6 +22,40 @@ The four synthetic tasks each contain three stages with six choices. The test st
 - Browser time starts after setup. The bookstore starts planning and preparation at the first step. Consecutive verification timestamps count overlap once. Use `including_warmup_ms` to charge the optional HEAD request to the first step. Other page loads can overlap. Do not add all navigation durations together.
 - P95 is the observation at rank ceil(0.95 × n) after sorting. With 12 or fewer steps it equals the maximum. One run is a diagnostic, not evidence of stable tail performance.
 
+## Web readiness in Alpha 2
+
+**Both clients verified the Apple US task on the first attempt. All six steps exceeded 178 ms.** The new build listens for tab and DOM changes, checks controls as they become usable and requests one anonymous product preload alongside local validation.
+
+> Search Apple for iPhone, filter Accessories and open the first result
+
+| Build and client | Search (ms) | Filter (ms) | Open (ms) | Mean step (ms) | P95 step (ms) | Task (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| [#111](https://github.com/shiy08166-lab/ReflexLab/pull/111) · SwiftUI | 1,636.40 | 1,194.57 | 1,634.92 | 1,488.63 | 1,636.40 | 4,465.89 |
+| Event-driven · SwiftUI | 1,228.38 | 2,213.24 | 918.33 | 1,453.32 | 2,213.24 | 4,359.97 |
+| #111 · Codex MCP | 775.14 | 257.66 | 503.72 | 512.18 | 775.14 | 1,536.53 |
+| Event-driven · Codex MCP | 926.11 | 398.76 | 501.79 | 608.89 | 926.11 | 1,826.66 |
+
+Across the six steps, mean latency rose from 1,000.40 to **1,031.10 ms** (+3.07%) and P95 rose from 1,636.40 to **2,213.24 ms** (+35.25%). The mean time to open a detail page fell from 1,069.32 to 710.06 ms. Filtering took longer in both clients. The SwiftUI filter alone spent 2,194.90 ms waiting in the document for a verified selection and usable cards. These measurements cannot separate site response time from rendering and local checks.
+
+**Planning and decisions.** Both clients requested a fresh `deepseek-flash` plan. SwiftUI received a valid plan in 828.73 ms. The MCP request produced no usable plan after 357.31 ms. The receipt records only the failure status. Both tasks used explicit local choices and completed without waiting for the plan. Qwen `decision-model` received **0 requests in 6 steps**. Task success was 2/2 and usable plans were 1/2, down from 2/2 in the previous build. Both planning attempts ended before their respective tasks finished.
+
+**What the clock covers.** Each build used one SwiftUI task followed by one Codex app-server MCP tool call on the same Mac. The reference measurements come from the preceding run. Each task started with a fresh Chrome for Testing profile and a blank tab. The clock starts at engine admission, includes all in-task preloading, navigation and DOM verification, and stops at the verified product heading. Browser startup, model authorization and client setup are separate. The MCP client used no outer model turn. Both builds opened the same product and verified the same heading.
+
+**What changed in Chrome.** The worker issued 11 inspection calls across the new runs, down from 28. A single call can now perform multiple DOM checks. Five of six outcomes were visible before the document finished loading. The two preload requests targeted the final product. The extension dispatched them only 12.4 ms and 4.5 ms before requesting navigation. Cache reuse is unknown. One task per client cannot establish long-term reliability or isolate any single optimization. With six steps, nearest-rank P95 is the maximum.
+
+### Offline check of the verification delay
+
+This separate check starts **when the page exposes the required state** and ends when the extension receives the matching inspection result. It excludes the time needed for the page to produce that state.
+
+| Chrome worker | Verified states | Mean after readiness | P95 after readiness |
+| --- | ---: | ---: | ---: |
+| #111 · 110 ms polling | 15/15 | 64.92 ms | 113.00 ms |
+| Event-driven | 15/15 | 9.85 ms | 36.60 ms |
+
+A local fixture exposed an enabled category, a complete product card and a correct heading after staggered delays of 40, 80, 120, 160 and 200 ms per state. Each packaged worker saw the same five delay sequences. The previous build ran first. The fixture intercepted browser traffic, blocked the optional preload and used a local planner stub. These 30 observations are excluded from the live totals.
+
+Run `node --test tests/desktop_extension.cjs` for the deterministic behavior tests. To compare your own live builds, follow [the one-task instructions](desktop-trial.md#authorize-one-live-task), keep the browser setup and goal fixed and [summarize each build separately](#summarize-your-own-model-runs).
+
 ## On-demand decisions in Alpha 2
 
 **All four new tasks passed on the first attempt.** SwiftUI and Codex MCP each ran one search and one prepared drag on the same Mac. Both drags met the 178 ms target for mean and P95 per step. All six web steps exceeded it.
@@ -61,7 +95,7 @@ runs="$HOME/Library/Application Support/ReflexLab Trial/runs"
 python -m scripts.summarize_models "$runs/<first-task-id>.json" "$runs/<second-task-id>.json"
 ~~~
 
-Keep the `planning` subfolder next to the task reports. The script counts failed and stopped attempts in the success denominator. It calculates step latency from verified outcomes. The planner rate uses tasks as its denominator. The decision request rate uses planned steps. A separate field measures the share of verified steps that used a model. If a background result is missing, its completion time remains unknown. The script prints aggregate numbers and omits prompts, filenames and task IDs.
+Keep the `planning` subfolder next to the task reports. The script counts failed and stopped attempts in the success denominator. It calculates step latency from verified outcomes. The planner rate uses tasks as its denominator. The script reports usable, failed and unknown planner outcomes separately from task success. The decision request rate uses planned steps. A separate field measures the share of verified steps that used a model. If a background result is missing, its completion time remains unknown. The script prints aggregate numbers and omits prompts, filenames and task IDs.
 
 ## 3D modeling
 
