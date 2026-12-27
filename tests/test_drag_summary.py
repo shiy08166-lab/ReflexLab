@@ -45,6 +45,28 @@ class DragSummary(unittest.TestCase):
             self.assertEqual(client["matched"]["full_step"]["p95_ms"], 8)
             self.assertEqual(client["matched"]["task"]["mean_ms"], 20)
 
+    def test_median_uses_complete_tasks_and_separates_matched_groups(self):
+        trials = rows()
+        trials[3].update(step3_ms="18", total_ms="30", observed_ms="30")
+        trials[5].update(outcome="timeout", total_ms="", observed_ms="75000")
+        data = summarize(trials)["clients"]
+        self.assertEqual(data["swift"]["all_verified"]["task"]["median_ms"], 25)
+        self.assertEqual(data["swift"]["matched"]["task"]["median_ms"], 20)
+        self.assertEqual(data["sky"]["all_verified"]["task"]["median_ms"], 20)
+
+    def test_full_step_p95_uses_rank_29_of_30(self):
+        trials = rows() * 5
+        trials = [
+            dict(r, order=str(i + 1), group=str(i // 3)) for i, r in enumerate(trials)
+        ]
+        for i, value in enumerate((10, 25, 100)):
+            total = str(12 + value)
+            trials[3 * i].update(step3_ms=str(value), total_ms=total, observed_ms=total)
+        timing = summarize(trials)["clients"]["swift"]["all_verified"]
+        self.assertEqual(timing["full_step"]["n"], 30)
+        self.assertEqual(timing["full_step"]["p95_ms"], 25)
+        self.assertEqual(timing["task"]["median_ms"], 20)
+
     def test_first_attempt_dataset(self):
         with DEFAULT.open(newline="", encoding="utf-8") as file:
             data = summarize(csv.DictReader(file))
@@ -55,6 +77,7 @@ class DragSummary(unittest.TestCase):
             self.assertEqual(client["verified"], int(name == "sky"))
             self.assertEqual(client["matched"]["task"]["n"], 0)
             self.assertIsNone(client["matched"]["full_step"]["mean_ms"])
+            self.assertIsNone(client["matched"]["task"]["median_ms"])
             if name != "sky":
                 self.assertIsNone(client["all_verified"]["full_step"]["p95_ms"])
         sky = data["clients"]["sky"]["all_verified"]

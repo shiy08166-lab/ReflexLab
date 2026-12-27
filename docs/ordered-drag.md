@@ -1,5 +1,7 @@
 # Finder to TextEdit with corrections
 
+See [ten more rounds](drag-stability.md) for the separate stability run with the same instructions and scoring.
+
 All three clients finished **3 of 3** tasks on revision `c21c009`. SwiftUI finished first in every file order. This run used the [same three Chinese instructions](benchmark.md#nine-first-attempts), client rotation and window sizes as the [strict comparison](benchmark.md#drag-comparison-after-the-fix). Only the external scoring and observation rules changed. The two rounds use separate samples.
 
 ## What counted

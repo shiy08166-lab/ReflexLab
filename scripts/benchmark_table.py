@@ -9,14 +9,23 @@ from scripts import summarize_cold, summarize_drag
 DOCS = Path(__file__).resolve().parents[1] / "docs"
 CHART = DOCS / "images/benchmark-results.svg"
 DATASETS = (
-    ("Drag · Ordered paths", "desktop-drag-ordered", "Corrections allowed"),
+    ("Drag · Ten rounds", "desktop-drag-stability", "Corrections allowed"),
+    ("Drag · Similar filenames", "desktop-drag-challenge", "Three harder orders"),
+    ("Drag · Original three rounds", "desktop-drag-ordered", "Corrections allowed"),
     ("Drag · Strict placement", "desktop-drag-rematch", "Stop on first error"),
     ("Cold browser · Native pointer", "catalog-pointer", "Visible clicks"),
     ("Cold browser · Adaptive waits", "catalog-readiness", "Early page checks"),
     ("Cold browser · Standard input", "cold-catalog", "Default page waits"),
 )
 CLIENTS = ("swift", "codex", "sky")
-LABELS = ("Tasks completed", "Mean full step", "P95 full step", "Mean task")
+LABELS = (
+    "Tasks completed",
+    "Mean full step",
+    "P95 full step",
+    "Mean task",
+    "Median task",
+)
+GROUP_HEIGHT = 48 + 46 * len(LABELS)
 
 
 def sections():
@@ -40,7 +49,13 @@ def sections():
             step = times["full_step"]
             task = times["task" if drag else "total_ms"]
             values.append(
-                (r["verified"], step["mean_ms"], step["p95_ms"], task["mean_ms"])
+                (
+                    r["verified"],
+                    step["mean_ms"],
+                    step["p95_ms"],
+                    task["mean_ms"],
+                    task["median_ms"],
+                )
             )
         yield name, note, total, matched, list(zip(*values, strict=True))
 
@@ -48,7 +63,7 @@ def sections():
 def format_row(index, values, attempts):
     if index == 0:
         labels = [f"{x} / {attempts}" for x in values]
-    elif index == 3:
+    elif index in (3, 4):
         labels = ["—" if x is None else f"{x / 1000:.2f} s" for x in values]
     else:
         labels = ["—" if x is None else f"{x:,.0f} ms" for x in values]
@@ -74,7 +89,7 @@ def text_table():
 def render():
     groups = list(sections())
     width = 1120
-    bottom = 158 + 232 * len(groups)
+    bottom = 158 + GROUP_HEIGHT * len(groups)
     height = bottom + 108
     ink = "#151c27"
     muted = "#475668"
@@ -111,7 +126,7 @@ def render():
     for x, caption in [(516, "SwiftUI"), (748, "Codex MCP"), (980, "Skydive")]:
         text(x, 140 if x != 980 else 131, caption, 21, 700, ink, "middle")
     for idx, (name, note, total, matched, rows) in enumerate(groups):
-        top = 158 + 232 * idx
+        top = 158 + GROUP_HEIGHT * idx
         box(0, top, width, 48, "#e9eef4")
         text(32, top + 31, name, 21, 700)
         text(632, top + 31, note, 18, 500, muted, "middle")
@@ -139,7 +154,7 @@ def render():
             box(24, y + 45, width - 48, 1, "#d6dfe7")
     box(631, 118, 1, 40, "#c5dcf6")
     for idx in range(len(groups)):
-        box(631, 206 + 232 * idx, 1, 184, "#c5dcf6")
+        box(631, 206 + GROUP_HEIGHT * idx, 1, GROUP_HEIGHT - 48, "#c5dcf6")
     box(400, 82, 464, bottom - 82, "none", ' rx="10" stroke="#3885dc" stroke-width="2"')
     text(
         32,
