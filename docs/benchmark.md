@@ -24,7 +24,9 @@ The four synthetic tasks each contain three stages with six choices. The test st
 
 ## 3D modeling
 
-[Original Sculta tasks and mesh scoring](sculta.md) · [Three new designs with the unchanged planner](sculta-transfer.md)
+[Geometry planner retest](sculta-constraints.md) · [First transfer run](sculta-transfer.md) · [Original Sculta tasks and mesh scoring](sculta.md)
+
+The retest used identical prompts, starting solids, client order, workbench and audited checker. Each client submitted the three jobs again. For a planner-to-planner speed comparison, use the two designs that both ReflexLab versions finished.
 
 The transfer suite reports the original decisions and the offline scoring audit separately. The common-task comparison includes only designs that both clients completed. An unsupported prompt counts against completion and has no completion time.
 
