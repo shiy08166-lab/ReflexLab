@@ -24,7 +24,7 @@ The four synthetic tasks each contain three stages with six choices. The test st
 
 ## Finder to TextEdit
 
-See [Rapid drags](drag-speed.md), [window checks](drag-focus.md), the [three-client baseline](drag-stability.md) and the [first trials allowing corrections](ordered-drag.md). The earlier tests below required exact placement.
+See [first-drop timings](drag-first.md), [Rapid drags](drag-speed.md), [window checks](drag-focus.md), the [three-client baseline](drag-stability.md) and the [first trials allowing corrections](ordered-drag.md). The earlier tests below required exact placement.
 
 ### Drag comparison after the fix
 

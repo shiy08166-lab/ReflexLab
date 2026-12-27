@@ -27,9 +27,24 @@ class BenchmarkTableTests(unittest.TestCase):
         self.assertEqual(report["clients"]["sky"]["all_verified"]["task"]["n"], 0)
 
     def test_matched_browser_timings_and_unranked_drag(self):
-        rapid, focus, stability, hard, ordered, drag, pointer, adaptive, standard = (
-            table.sections()
-        )
+        (
+            first,
+            rapid,
+            focus,
+            stability,
+            hard,
+            ordered,
+            drag,
+            pointer,
+            adaptive,
+            standard,
+        ) = table.sections()
+        self.assertEqual(first[2:4], (10, 10))
+        self.assertEqual(first[4][0], (10, 10))
+        self.assertEqual(first[4][1], (130.914, 133.942))
+        self.assertEqual(first[4][2], (172.092, 164.512))
+        self.assertEqual(first[4][3], (392.743, 401.825))
+        self.assertEqual(tuple(round(x, 4) for x in first[4][4]), (399.4305, 400.894))
         self.assertEqual(rapid[2:4], (10, 10))
         self.assertEqual(rapid[4][0], (10, 10))
         self.assertEqual(rapid[4][1], (133.992, 132.158))
@@ -42,7 +57,7 @@ class BenchmarkTableTests(unittest.TestCase):
         self.assertEqual(focus[4][2], (1563.07, 1548.672))
         self.assertEqual(focus[4][3], (4414.226, 4428.286))
         self.assertEqual(focus[4][4], (4428.374, 4427.796))
-        self.assertEqual(table.text_table().count("Not run"), 10)
+        self.assertEqual(table.text_table().count("Not run"), 15)
         self.assertEqual(hard[2], 3)
         self.assertEqual(stability[2:4], (10, 7))
         self.assertEqual(stability[4][0], (8, 8, 10))
@@ -71,6 +86,21 @@ class BenchmarkTableTests(unittest.TestCase):
         previous = records("stability")
         pairs = records("focus")
         rapid = records("speed")
+        first = records("first")
+        self.assertEqual(
+            [(r["group"], r["client"]) for r in first],
+            [(r["group"], r["client"]) for r in rapid],
+        )
+        self.assertTrue(all(r["crossings"] == "3" for r in first))
+        self.assertEqual(
+            [
+                (r["client"], r["group"], i, r[f"step{i}_ms"])
+                for r in first
+                for i in range(1, 4)
+                if float(r[f"step{i}_ms"]) > 178
+            ],
+            [("swift", "08-sea", 1, "179.257")],
+        )
         self.assertEqual(
             [(r["group"], r["client"]) for r in rapid],
             [(r["group"], r["client"]) for r in pairs],
