@@ -1,5 +1,7 @@
 # Three new Sculta designs with a frozen planner
 
+**Historical result at the original planner freeze.** The [local decision retest](sculta-local-decisions.md) used the same instructions.
+
 **Both clients completed all three first submissions.** ReflexLab met the pooled 178 ms mean and P95 targets. Its first step on the sensor plate exceeded the target. The decision model helped on that task alone. The full sequence of edits, including a correction by Skydive, is reflected in the [six timing records](data/sculta-composition.csv).
 
 | Sensor plate | Diagonal rail | Offset carousel |
@@ -94,6 +96,6 @@ python3 -m pip install -e '.[web,cloud]'
 python3 -m scripts.sculta_bench --suite composition --decision --codex --show --output outputs/sculta-workspace/composition-01
 ~~~
 
-The optional [decision path](sculta-constraints.md#when-the-decision-model-runs) requires `QWEN_API_KEY` in the environment when an unresolved feature term has a locally valid interpretation. Omit `--decision` for offline planning. In that mode, expect the sensor plate to stop on the unknown term. A stop is recorded and the suite still attempts the remaining tasks. Use a different output folder with `--manual` and omit `--decision` for a separate manual run.
+The optional [decision path](sculta-constraints.md#when-the-decision-model-runs) requires `QWEN_API_KEY` in the environment when an unresolved feature term has a locally valid interpretation. Omit `--decision` for offline planning. At revision `73cb0ce` the sensor plate stops on the unknown term in that mode. The newer planner resolves it locally. A stop is recorded and the suite still attempts the remaining tasks. Use a different output folder with `--manual` and omit `--decision` for a separate manual run.
 
 The public CLI uses fresh page contexts in a shared browser. The measured harness started a separate browser and transport per submission. The CLI never operates a Skydive account. To verify the public results offline using only Python, run `python3 -m unittest discover -s tests -p 'test_sculta_composition*.py'`. The CSV includes ordered durations and export hashes. Raw desktop traces remain local.

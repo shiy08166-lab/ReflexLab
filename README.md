@@ -8,29 +8,49 @@ This is a small experiment with DeepSeek Flash, a decision model and Freefall. T
 
 ## Benchmark results
 
-### Three new parts with the planner frozen
+### Local decisions on three ten-feature designs
 
-**Both clients finished 3/3 on the first submission.** Each design uses all ten features the Sculta workbench allows. ReflexLab met the 178 ms mean and P95 targets across 32 steps. The first step on the sensor plate took **316.09 ms**, including a 234.36 ms Qwen call.
+**Both clients completed 3/3 on their first submissions.** ReflexLab met the 178 ms mean and P95 step targets on each design. On the sensor plate, local shape matching replaced one Qwen call. The first step fell from 316.09 to 60.19 ms. The other two parts took slightly longer than before.
+
+[**Explore the 3D benchmark**](docs/sculta-explorer.html) · Save the HTML file and open it in a browser. Rotate each verified part, compare the first run with the retest and select any step to see both timings. The file works offline.
+
+[![3D benchmark preview showing the sensor plate, both clients’ results and all ten step times. Both clients passed 3/3. ReflexLab used DOM controls and Skydive used the desktop.](docs/images/sculta-explorer.png)](docs/sculta-explorer.html)
+
+<details>
+<summary>See the three exported parts and their individual task times</summary>
 
 | Sensor plate | Diagonal rail | Offset carousel |
 | :---: | :---: | :---: |
 | ![Recess with two drains and six mounting holes spaced from the edges](docs/images/sculta-sensor.png) | ![Three raised pads with successively larger bores and a separate recessed drain](docs/images/sculta-rail.png) | ![Five rectangular pockets around an offset hub and a pair of locating holes](docs/images/sculta-carousel.png) |
-| ReflexLab **1,008 ms** | ReflexLab **546 ms** | ReflexLab **540 ms** |
-| Skydive 30,945 ms | Skydive 25,743 ms | Skydive 42,954 ms |
+| ReflexLab **587 ms** | ReflexLab **551 ms** | ReflexLab **562 ms** |
+| Skydive 40,865 ms | Skydive 30,896 ms | Skydive 34,875 ms |
+
+</details>
+
+| Client | Mean step | P95 step | Steps ≤ 178 ms | Mean task | Qwen use |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| ReflexLab | **53.13 ms** | **67.03 ms** | **32/32** | **0.567 s** | 0/3 |
+| Skydive | 3,332.37 ms | 7,301.61 ms | 0/32 | 35.545 s | Unobserved |
+
+Every submission started with a fresh browser. The ReflexLab decision cache started empty and recorded zero hits. A separate model request stopped without a usable answer, so this run provides no estimate of live cache savings.
+
+These are three known prompts on one Sculta workbench. ReflexLab drives visible controls through the DOM. Skydive uses its desktop interface. Both may self-correct before export. Times span submission through export, with setup and prompt entry separate.
+
+[Per-design results and fairness checks](docs/sculta-local-decisions.md) · [Six timing records](docs/data/sculta-local-decisions.csv) · [Run the suite](docs/sculta-local-decisions.md#reproduce-the-run) · [Try your own design](docs/sculta-constraints.md#try-your-own-design)
+
+<details>
+<summary>Earlier Sculta runs and the original scoring audit</summary>
+
+### First run with the frozen planner
+
+The earlier client asked Qwen on 1/3 tasks. Both clients completed 3/3. The sensor plate exceeded the per-design P95 target.
 
 | Client | First submissions | Mean step | P95 step | Steps ≤ 178 ms | Mean task |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | ReflexLab | 3/3 | **65.44 ms** | **150.37 ms** | **31/32** | **0.698 s** |
 | Skydive | 3/3 | 3,113.78 ms | 5,998.55 ms | 0/32 | 33.214 s |
 
-ReflexLab asked Qwen for help on **1/3 tasks (33.3%)**. Skydive corrected one rejected edit before export. All three pairs produced byte-identical STL, PNG and source files. Timing includes planning, corrections and rendering from submission through export. Browser setup and prompt entry are separate.
-
-The planner and solver were frozen before the prompts were written. The authors knew the supported operations. This is a small comparison on one Sculta workbench using DOM controls for ReflexLab and desktop interaction for Skydive.
-
-[Prompts, scoring and timings](docs/sculta-composition.md) · [Run these tasks](docs/sculta-composition.md#run-the-suite) · [Six timing records](docs/data/sculta-composition.csv) · [Try your own design](docs/sculta-constraints.md#try-your-own-design)
-
-<details>
-<summary>Earlier Sculta runs and the original scoring audit</summary>
+[Original prompts and timings](docs/sculta-composition.md) · [First six records](docs/data/sculta-composition.csv)
 
 ### 3D modeling with geometric constraints
 

@@ -11,6 +11,7 @@ import re
 
 from .model_geometry import Feature, LIMIT, solve
 from .model_layout import COUNT, N, integer, placement
+from .model_semantics import DecisionCache, semantic_kind
 from .models import Candidate, Stopped, now
 
 PREFIX = "Use only the visible controls of Sculta Studio in Chrome for Testing. "
@@ -41,10 +42,17 @@ class PlanningTrace:
     layouts: list = field(default_factory=list)
     decisions: list = field(default_factory=list)
     solve_ms: float = 0.0
+    cache_hits: int = 0
+    cache_misses: int = 0
+    prediction: dict = field(default_factory=dict)
 
     def summary(self):
         return dict(
             local_clauses=self.local_clauses,
+            semantic_hits=sum(x["via"] == "semantic" for x in self.layouts),
+            cache_hits=self.cache_hits,
+            cache_misses=self.cache_misses,
+            prediction=self.prediction,
             layouts=self.layouts,
             decision_calls=len(self.decisions),
             decisions=self.decisions,
@@ -162,7 +170,7 @@ def _options(head):
         head,
     ):
         raise Stopped(_UNSUPPORTED)
-    term = r"[a-z]{2,20}(?: [a-z]{2,20}){0,2}"
+    term = r"(?P<term>[a-z]{2,20}(?: [a-z]{2,20}){0,2}?)"
     for pattern, kinds in (
         (_RECT, ("Raised pad", "Pocket")),
         (_RECESS, ("Pocket",)),
@@ -170,11 +178,14 @@ def _options(head):
     ):
         m = _sized(head, term, pattern)
         if m:
-            return kinds, tuple(map(float, m.groups()))
+            idx = m.re.groupindex["term"]
+            size = tuple(float(v) for i, v in enumerate(m.groups(), 1) if i != idx)
+            frame = {_RECT: "box", _RECESS: "depth", _DIAMETER: "diameter"}[pattern]
+            return kinds, size, m["term"], frame
     raise Stopped(_UNSUPPORTED)
 
 
-def _resolve(sentence, alternatives, decision, trace):
+def _resolve(sentence, alternatives, decision, trace, pending):
     if decision is None:
         raise Stopped(_UNSUPPORTED)
     if not re.fullmatch(r"[a-z0-9 ,().+=ø°-]{1,240}", sentence):
@@ -186,6 +197,14 @@ def _resolve(sentence, alternatives, decision, trace):
     candidates.append(
         Candidate("STOP", "Unclear, incomplete or none of these operations.")
     )
+    cache = getattr(decision, "cache", None)
+    if isinstance(cache, DecisionCache):
+        key = cache.key(decision.model, sentence, candidates)
+        cached = cache.get(key)
+        if cached in alternatives:
+            trace.cache_hits += 1
+            return cached, "cache"
+        trace.cache_misses += 1
     record = {"clause": len(trace.layouts) + 2, "accepted": False}
     trace.decisions.append(record)
     start = now()
@@ -202,7 +221,86 @@ def _resolve(sentence, alternatives, decision, trace):
         raise Stopped("No confident interpretation.")
     kind = choices[answer.id]
     record.update(accepted=True, kind=kind, confidence=answer.confidence)
-    return kind
+    if isinstance(cache, DecisionCache) and answer.confidence >= 0.9:
+        pending.append((cache, key, kind))
+    return kind, "decision"
+
+
+@dataclass(frozen=True)
+class Edit:
+    sentence: str
+    verb: str
+    where: str
+    count: int
+    size: tuple[float, ...]
+    kinds: tuple[str, ...]
+    via: str
+
+
+def prepare(instruction: str):
+    """Predict feature types for every clause without a browser, API or stock."""
+    clauses = iter(_clauses(instruction))
+    _, base_verb, base_body = next(clauses)
+    edits = []
+    for sentence, verb, body in clauses:
+        if verb in ("keep", "retain", "use", "start with"):
+            raise Stopped("Expected an edit after the starting solid.")
+        head, where, count = _split_edit(body)
+        literal = _interpret(head)
+        if literal:
+            kind, size = literal
+            kinds = (kind,)
+            via = "local"
+        else:
+            kinds, size, term, frame = _options(head)
+            hint = semantic_kind(verb, term, frame, size, count)
+            if hint and hint not in kinds:
+                raise Stopped("Conflicting semantic and dimensional cues.")
+            if hint:
+                kinds = (hint,)
+            via = "semantic" if hint else "unresolved"
+        edits.append(Edit(sentence, verb, where, count, size, kinds, via))
+    return (base_verb, base_body), tuple(edits)
+
+
+def complete(prepared, existing, decision, trace):
+    """Resolve geometry against observed stock before accepting any choice."""
+    (verb, body), edits = prepared
+    stock = [_base(verb, body, existing)]
+    trace.local_clauses += 1
+    pending = []
+    for edit in edits:
+        start = now()
+        layout = placement(edit.where, edit.count, stock)
+        options = {}
+        for kind in edit.kinds:
+            if (kind == "Raised pad" and edit.verb in ("cut", "carve")) or (
+                edit.verb in ("drill", "bore") and kind != "Through hole"
+            ):
+                continue
+            try:
+                options[kind] = solve(stock, kind, edit.size, layout)
+            except Stopped:
+                if edit.via != "unresolved":
+                    raise
+        if not options:
+            raise Stopped("No feasible interpretation.")
+        trace.solve_ms += now() - start
+        via = edit.via
+        if via == "unresolved":
+            kind, via = _resolve(edit.sentence, options, decision, trace, pending)
+        else:
+            kind = edit.kinds[0]
+            trace.local_clauses += 1
+        trace.layouts.append(dict(feature=kind, **asdict(layout), via=via))
+        stock.extend(options[kind])
+    actions = stock[int(existing is not None) :]
+    if not actions:
+        raise Stopped("Expected a nonempty edit.")
+    # Discard tentative choices if a later constraint invalidates the plan.
+    for cache, key, kind in pending:
+        cache.put(key, kind)
+    return actions
 
 
 def plan(
@@ -211,52 +309,4 @@ def plan(
     """Resolve the entire part before applying even the first UI edit."""
     if trace is None:
         trace = PlanningTrace()
-    clauses = iter(_clauses(instruction))
-    _, verb, body = next(clauses)
-    stock = [_base(verb, body, existing)]
-    trace.local_clauses += 1
-    for sentence, verb, body in clauses:
-        head, where, count = _split_edit(body)
-        local = _interpret(head)
-        start = now()
-        layout = placement(where, count, stock)
-        if verb in ("keep", "retain", "use", "start with"):
-            raise Stopped("Expected an edit after the starting solid.")
-        if local:
-            kind, size = local
-            if (kind == "Raised pad" and verb in ("cut", "drill", "bore", "carve")) or (
-                kind == "Pocket" and verb in ("drill", "bore")
-            ):
-                raise Stopped("Conflicting operation.")
-            items = solve(stock, kind, size, layout)
-            trace.local_clauses += 1
-        else:
-            kinds, size = _options(head)
-            options = {}
-            for candidate in kinds:
-                if (candidate == "Raised pad" and verb in ("cut", "carve")) or (
-                    verb in ("drill", "bore") and candidate != "Through hole"
-                ):
-                    continue
-                try:
-                    options[candidate] = solve(stock, candidate, size, layout)
-                except Stopped:
-                    continue
-            if not options:
-                raise Stopped("No feasible interpretation.")
-        trace.solve_ms += now() - start
-        if not local:
-            kind = _resolve(sentence, options, decision, trace)
-            items = options[kind]
-        trace.layouts.append(
-            dict(
-                feature=kind,
-                **asdict(layout),
-                via="local" if local else "decision",
-            )
-        )
-        stock.extend(items)
-    actions = stock[int(existing is not None) :]
-    if not actions:
-        raise Stopped("Expected a nonempty edit.")
-    return actions
+    return complete(prepare(instruction), existing, decision, trace)

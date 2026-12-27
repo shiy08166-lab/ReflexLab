@@ -12,11 +12,44 @@ from .model_language import (
     FINISH as FINISH,
     PREFIX as PREFIX,
     PlanningTrace,
+    prepare,
+    complete,
     plan as plan,
 )
 
 ORIGIN = "https://studio.test"
 EXPORT = "Export STL + PNG"
+
+
+async def predict_while_reading(instruction, read_stock, trace):
+    """Start only local work at handoff. Never speculate about the stock."""
+
+    def predict():
+        started = now()
+        result = prepare(instruction)
+        return result, started, now()
+
+    # Wait for both tasks even if one failed. No browser, cache or provider
+    # operation is available to the prediction worker.
+    async def read():
+        started = now()
+        stock = await read_stock()
+        return stock, started, now()
+
+    predicted, observed = await asyncio.gather(
+        asyncio.to_thread(predict), read(), return_exceptions=True
+    )
+    for result in (observed, predicted):
+        if isinstance(result, BaseException):
+            raise result
+    draft, a, b = predicted
+    stock, c, d = observed
+    trace.prediction = dict(
+        local_ms=round(b - a, 3),
+        read_stock_ms=round(d - c, 3),
+        overlap_ms=round(max(0, min(b, d) - max(a, c)), 3),
+    )
+    return draft, stock
 
 
 async def operate(page, instruction: str, *, decision=None, trace=None):
@@ -51,8 +84,9 @@ async def operate(page, instruction: str, *, decision=None, trace=None):
             )
         )
 
-    try:
-        steps = page.get_by_role("list", name="Features").get_by_role("listitem")
+    steps = page.get_by_role("list", name="Features").get_by_role("listitem")
+
+    async def read_stock():
         count = await steps.count()
         stock = None
         if count:
@@ -60,15 +94,19 @@ async def operate(page, instruction: str, *, decision=None, trace=None):
             if count != 1 or labels[0] != "Box base" or len(labels) != 2:
                 raise Stopped("Unexpected starting model.")
             stock = Feature(labels[0], tuple(float(x) for x in labels[1].split(", ")))
+        return stock
+
+    try:
         planning = now()
         trace = trace if trace is not None else PlanningTrace()
-        if decision is None:
-            operations = plan(instruction, stock, trace=trace)
-        else:
-            # A chooser can do network I/O. Keep browser callbacks responsive.
+        prepared, stock = await predict_while_reading(instruction, read_stock, trace)
+        count = int(stock is not None)
+        if decision is not None and any(e.via == "unresolved" for e in prepared[1]):
             operations = await asyncio.to_thread(
-                plan, instruction, stock, decision=decision, trace=trace
+                complete, prepared, stock, decision, trace
             )
+        else:
+            operations = complete(prepared, stock, decision, trace)
         parse_ms = now() - planning
         for item in operations:
             await press(item.kind)

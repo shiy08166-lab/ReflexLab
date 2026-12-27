@@ -23,4 +23,4 @@ reflexlab = "reflexlab.__main__:main"
 packages = ["reflexlab"]
 
 [tool.setuptools.package-data]
-reflexlab = ["catalog_dom.js", "catalog_vision.swift", "studio.html"]
+reflexlab = ["catalog_dom.js", "catalog_vision.swift", "studio.html", "shape_terms.json"]
