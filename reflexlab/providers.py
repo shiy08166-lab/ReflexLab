@@ -127,7 +127,10 @@ class ModelDecision:
 
     model = Qwen.model
 
-    def __init__(self, key_source=None):
+    def __init__(self, key_source=None, *, cache=True):
+        from .model_semantics import DecisionCache
+
+        self.cache = DecisionCache() if cache else None
         self.key_source = key_source or (lambda: os.environ.get("QWEN_API_KEY", ""))
 
     def choose(self, intent, candidates):

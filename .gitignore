@@ -12,6 +12,7 @@ outputs/
 logs/
 *.json
 !desktop/extension/manifest.json
+!reflexlab/shape_terms.json
 *.db*
 *.pem
 *.key
