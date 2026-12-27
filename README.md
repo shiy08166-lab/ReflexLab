@@ -8,7 +8,9 @@ This is a small experiment with DeepSeek Flash, a decision model and Freefall. T
 
 ## Benchmark results
 
-![Completion, full steps and task times across six drag and three browser experiments. The first two experiments compare SwiftUI with Codex MCP. The others include Skydive. The text version follows.](docs/images/benchmark-results.svg)
+**SwiftUI and Codex MCP each completed 10/10 three-file drags with mean and P95 full steps below 178 ms.** One of 60 steps exceeded the target. These timings start with prepared Finder and TextEdit windows. [See the task, timing rules and first-drop analysis](docs/drag-first.md).
+
+![Completion, full steps and task times across seven drag and three browser experiments. The first three experiments compare SwiftUI with Codex MCP. The others include Skydive. The text version follows.](docs/images/benchmark-results.svg)
 
 All submissions count toward completion. The chart compares times within rounds where every participating client finished. If no round qualifies, each client's own finishes appear without a ranking. **Not run** marks a client outside the experiment. A dash means no completed sample.
 
@@ -19,6 +21,11 @@ All submissions count toward completion. The chart compares times within rounds 
 
 | Experiment | Metric | SwiftUI | Codex MCP | Skydive |
 | --- | --- | ---: | ---: | ---: |
+| Drag · Rapid startup | Tasks completed | 10 / 10 | 10 / 10 | Not run |
+| Drag · Rapid startup | Mean full step | 131 ms | 134 ms | Not run |
+| Drag · Rapid startup | P95 full step | 172 ms | 165 ms | Not run |
+| Drag · Rapid startup | Mean task | 0.39 s | 0.40 s | Not run |
+| Drag · Rapid startup | Median task | 0.40 s | 0.40 s | Not run |
 | Drag · Rapid | Tasks completed | 10 / 10 | 10 / 10 | Not run |
 | Drag · Rapid | Mean full step | 134 ms | 132 ms | Not run |
 | Drag · Rapid | P95 full step | 182 ms | 191 ms | Not run |
@@ -71,7 +78,7 @@ A full step ends at observable evidence, including the wait for a page change or
 
 The browser rows come from three earlier experiments. Compare clients within a row. The site conditions and matched groups can differ across runs.
 
-[Rapid drags](docs/drag-speed.md) · [Window checks](docs/drag-focus.md) · [Ten rounds and similar filenames](docs/drag-stability.md) · [Ordered paths](docs/ordered-drag.md) · [Strict placement](docs/benchmark.md#drag-comparison-after-the-fix) · [Native pointer](docs/benchmark.md#native-pointer-comparison) · [Adaptive waits](docs/benchmark.md#adaptive-catalog-waits) · [Standard input](docs/benchmark.md#cold-browser-comparison)
+[First drop](docs/drag-first.md) · [Rapid drags](docs/drag-speed.md) · [Window checks](docs/drag-focus.md) · [Ten rounds and similar filenames](docs/drag-stability.md) · [Ordered paths](docs/ordered-drag.md) · [Strict placement](docs/benchmark.md#drag-comparison-after-the-fix) · [Native pointer](docs/benchmark.md#native-pointer-comparison) · [Adaptive waits](docs/benchmark.md#adaptive-catalog-waits) · [Standard input](docs/benchmark.md#cold-browser-comparison)
 
 Run `python3 -m scripts.benchmark_table` from the repository root to rebuild both versions of the table from the [source CSVs](docs/data).
 
@@ -92,7 +99,15 @@ The local parser recognizes a limited set of search, filter, open and drag instr
 
 ## Finder to TextEdit
 
-### Rapid drags
+### Rapid startup
+
+With the same ten file orders as the preceding run, SwiftUI averaged **131 ms** per full step (P95 **172 ms**) and Codex MCP averaged **134 ms** (P95 **165 ms**). Mean first-step latency fell by about 17 ms for each client. SwiftUI's mean task time fell from 402 to 393 ms. MCP's rose from 396 to 402 ms.
+
+The first drop in SwiftUI round 8 took **179.257 ms**. The other 59 steps met the target. P95 uses the 29th of 30 sorted steps for each client. Setup, instruction staging and model deliberation are outside the timer. Skydive was last measured in an earlier session.
+
+[Compare all ten rounds](docs/drag-first.md) · [Rapid startup CSV](docs/data/desktop-drag-first.csv)
+
+### Earlier Rapid drags
 
 **Both clients finished 10/10 tasks. Mean full steps fell below 178 ms, but P95 still exceeded it.** On prepared Finder and TextEdit windows, SwiftUI averaged 134 ms per file with a P95 of 182 ms. Codex MCP averaged 132 ms with a P95 of 191 ms. All four steps over the target were first drops. Each three-file task took about 0.40 s on average, down from about 4.42 s in the previous session.
 

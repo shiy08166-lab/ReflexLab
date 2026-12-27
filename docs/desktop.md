@@ -126,7 +126,7 @@ Try a real cross-app drag with disposable files. This feature requires the [nati
 
 > 从 Finder 的 RL-Files 窗口依次把 Ocean.txt、Pine.txt、Coral.txt 逐个拖到右侧文本编辑的 RL-List 文稿末尾。
 
-**Rapid** moves the panel aside on wide displays, follows a short route into TextEdit and gives you less time to intervene. Use a slower setting to watch the pointer. Move the mouse or type to take over. Rapid only applies to a locally prepared Finder drag. It leaves browser clicks and the macOS tracking speed unchanged. See the [Rapid measurements and limitations](drag-speed.md).
+**Rapid** moves the panel aside on wide displays, follows a short route into TextEdit and gives you less time to intervene. Use a slower setting to watch the pointer. Move the mouse or type to take over. Rapid only applies to a locally prepared Finder drag. It leaves browser clicks and the macOS tracking speed unchanged. See the [first-drop retest](drag-first.md) and the [earlier Rapid measurements](drag-speed.md).
 
 To prepare from Terminal, run this command in a separate tab before submitting the goal. Choose `slow`, `normal`, `fast` or `rapid`. For example, replace `--prepare-drag normal` with `--prepare-drag rapid` to use Rapid from MCP. You can append one to three distinct sample names such as `Blue.txt Green.txt`. Each stem starts with a letter or digit and contains up to 30 ASCII letters, digits, hyphens or underscores.
 
@@ -138,7 +138,9 @@ Each workspace creates new text samples and a scratch document in a private temp
 
 Use `reflexlab_status` with the returned task ID. Look for `engine` equal to `drag`, the ordered `steps` and a terminal `phase`. Each completed step records the time spent checking the windows in `native.readiness_ms`. The counters `window_waits`, `window_raises` and `rechecks` distinguish failed readiness checks, requests to bring a window forward and repeated approaches before pressing.
 
-In Rapid mode, `approach_ms` measures the move toward the file and `carry_ms` measures movement with the button down. The corresponding `approach_pt` and `carry_pt` values measure straight-line distances in screen points. Some checks run during motion. Use the observed document changes for full step latency.
+Rapid prepares a disabled, listen-only input monitor before advertising the workspace. It enables the monitor on submission and checks for takeover before moving. If macOS does not acknowledge the deliberate disable, the worker creates a fresh monitor at submission. Real input, loss of monitoring and unexpected window changes still interrupt the operation.
+
+In Rapid mode, `arm_ms` records the first activation check. `first_move_ms` measures the first movement command within the approach. `drag_start_ms` measures the interval from posting the button press to posting the first held movement. These diagnostics overlap other intervals. `approach_ms` measures the move toward the file and `carry_ms` measures movement with the button down. The corresponding `approach_pt` and `carry_pt` values measure straight-line distances in screen points. Some checks run during motion. Use the observed document changes for full step latency.
 
 Before each drag, the worker checks the prepared Finder window, the exact file and the TextEdit drop area. It waits up to 1.5 seconds for two consistent readings. A brief obstruction on approach permits one more check before pressing. If an obstruction persists or you take control, inspect the windows before choosing **Resume**. The worker never dismisses dialogs. An unexpected document or file change stops the transfer.
 
