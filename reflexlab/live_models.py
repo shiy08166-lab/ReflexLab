@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from contextlib import ExitStack
 import json
 import re
 import secrets
@@ -9,7 +10,7 @@ import threading
 import time
 
 from .models import Candidate, Stopped, now
-from .shopping import FILTERS, clean, need
+from .shopping import ACTIONS, FILTERS, clean, need
 
 READY = "models-ready.json"
 TTL = 300
@@ -42,6 +43,8 @@ def configure(engine, request):
             path.unlink(missing_ok=True)
         return engine.request("status")
 
+    policy = request.get("policy", "serial")
+    need(policy in ("serial", "adaptive"), "Unknown model policy.")
     source = request.get("for")
     need(source in ("desktop", "mcp"), "Choose Desktop or MCP.")
     try:
@@ -49,7 +52,9 @@ def configure(engine, request):
     except InvalidModel as exc:
         raise Stopped("Check the selected " + str(exc) + " settings.") from None
     ticket = secrets.token_hex(8)
-    grant = dict(id=ticket, source=source, expires=time.monotonic() + TTL)
+    grant = dict(
+        id=ticket, source=source, policy=policy, expires=time.monotonic() + TTL
+    )
     with engine._lock():
         need(engine._load()["phase"] not in LIVE, "Finish the active task first.")
         need(not ready(engine), "Revoke the previous model grant first.")
@@ -81,7 +86,13 @@ def bind(engine, task, grant, files=None):
     (engine.root / READY).unlink()
     task["model_ticket"] = grant["id"]
     task["models"] = dict(
-        phase="planning", planner_requests=0, decision_requests=0, decisions=[]
+        policy=grant.get("policy", "serial"),
+        phase="planning",
+        planner_state="pending",
+        planner_requests=0,
+        decision_requests=0,
+        local_decisions=0,
+        decisions=[],
     )
     if files:
         task["model_files"] = list(files)
@@ -108,6 +119,10 @@ def planning_goal(plan):
             goal += ", and open " + (
                 plan.get("title") or "result " + str(plan.get("position", 1))
             )
+    if plan.get("defaults"):
+        goal += ". Treat the following as proposed defaults: " + ", ".join(
+            plan["defaults"]
+        )
     return goal + ". Preserve exact labels, file names, ordinals and order."
 
 
@@ -125,26 +140,57 @@ def operations(plan):
 
 def offer(task, observation=None):
     """Limit each choice to task operations, observed public labels or prepared names."""
+    started = now()
     plan = task["plan"]
     index = len(task["steps"])
+    tracking = task["models"]
     if task.get("engine") == "drag":
+        reason = "prepared_file"
         labels = [f"Drag {name} to RL-List" for name in task["model_files"]]
         target = task["model_files"].index(plan["files"][index])
     elif observation is not None and index == 1:
+        reason = "exact_filter"
         categories = [clean(label) for label in observation["categories"]]
         need(categories.count(plan["category"]) == 1, "Ambiguous or missing filter.")
         categories = [label for label in categories if label in FILTERS]
         labels = ["Filter by " + label for label in categories]
         target = categories.index(plan["category"])
     elif observation is not None and index == 2:
+        reason = "explicit_ordinal"
         # Ordinals are enough to choose a result. Keep page text and URLs local.
         labels = [f"Open result {i + 1}" for i in range(len(observation["products"]))]
         target = plan["position"] - 1
     else:
+        need(index == 0 or task.get("engine") == "catalog", "Missing page evidence.")
+        reason = "parsed_search" if index == 0 else "named_target"
         labels, target = operations(plan), index
+
+    need(
+        len(tracking["decisions"]) == index and 0 <= target < len(labels),
+        "Unexpected choice.",
+    )
+    if tracking["policy"] == "adaptive":
+        if ACTIONS[index] not in plan.get("defaults", ()):
+            # Only a requested, unique action can proceed without a model.
+            # The executor still has to verify the actual page or file effect.
+            need(labels.count(labels[target]) == 1, "Ambiguous local action.")
+            tracking["decisions"].append(
+                dict(
+                    index=index,
+                    source="local",
+                    reason=reason,
+                    id=f"C{target + 1}",
+                    accepted=True,
+                    candidates=len(labels),
+                    elapsed_ms=round(now() - started, 3),
+                )
+            )
+            tracking["local_decisions"] += 1
+            tracking["phase"] = "executing"
+            return
     task["model_offer"] = dict(index=index, labels=labels, target=target)
     if index:
-        task["models"]["phase"] = "deciding"
+        tracking["phase"] = "deciding"
 
 
 def approved(task):
@@ -189,15 +235,22 @@ def _worker(engine, grant, lease, pair):
     ticket = grant["id"]
     path = engine.root / READY
     try:
-        while True:
-            with engine._lock():
-                task = _current(engine, ticket)
-                if task:
-                    break
-                if ready(engine) != grant:
-                    return
-            time.sleep(0.02)
-        with _client() as client:
+        with ExitStack() as resources:
+            # Initialize the local HTTP client after consent, without sending
+            # anything until an admitted task consumes this particular grant.
+            client = None
+            if grant.get("policy") == "adaptive":
+                client = resources.enter_context(_client())
+            while True:
+                with engine._lock():
+                    task = _current(engine, ticket)
+                    if task:
+                        break
+                    if ready(engine) != grant:
+                        return
+                time.sleep(0.02)
+            if client is None:
+                client = resources.enter_context(_client())
             _run(engine, ticket, pair, client)
     except Exception:
         with engine._lock():
@@ -219,6 +272,32 @@ def _worker(engine, grant, lease, pair):
             (engine.root / ("models-" + ticket + ".lock")).unlink(missing_ok=True)
 
 
+def _plan(engine, task, planner, client):
+    """Time the actual request, including one that returns after the last effect."""
+    from .desktop import atomic
+
+    plan = task["plan"]
+    start = now()
+    try:
+        intents, _ = planner.plan(client, planning_goal(plan), plan["count"])
+    except Exception:
+        intents = None
+    end = now()
+    timing = dict(
+        planner_state="ready" if intents else "failed",
+        planning_ms=round(end - start, 3),
+        planner_start_ms=round(start - task["begin"], 3),
+        planner_end_ms=round(end - task["begin"], 3),
+    )
+    if task["models"]["policy"] == "adaptive":
+        # Never rewrite the terminal task or attach late output to a new task.
+        # The separate receipt contains no model text, URLs or credentials.
+        folder = engine.root / "runs" / "planning"
+        folder.mkdir(parents=True, exist_ok=True, mode=0o700)
+        atomic(folder / (task["id"] + ".json"), dict(task_id=task["id"], **timing))
+    return intents, timing
+
+
 def _run(engine, ticket, pair, client):
     planner, chooser = pair
     intents = None
@@ -227,11 +306,11 @@ def _run(engine, ticket, pair, client):
             task = _current(engine, ticket)
             if not task:
                 return
-            if task["phase"] == "running" and not approved(task):
+            planning = intents is None
+            pending = task["phase"] == "running" and (planning or not approved(task))
+            if pending:
                 tracking = task["models"]
-                offer_data = task["model_offer"]
-                index = offer_data["index"]
-                if intents is None:
+                if planning:
                     tracking.update(
                         planner=planner.protocol,
                         decision=chooser.protocol,
@@ -242,37 +321,63 @@ def _run(engine, ticket, pair, client):
                         if chooser.model == "decision-model"
                         else "custom",
                         planner_requests=1,
+                        planner_state="running",
                     )
                 else:
-                    need(index == tracking["decision_requests"], "Unexpected step.")
-                    tracking.update(phase="deciding", decision_requests=index + 1)
+                    offer_data = task["model_offer"]
+                    index = offer_data["index"]
+                    need(
+                        index == len(task["steps"]) == len(tracking["decisions"]),
+                        "Unexpected step.",
+                    )
+                    tracking["phase"] = "deciding"
+                    tracking["decision_requests"] += 1
                 engine._save(task)
-                pending = True
-            else:
-                pending = False
         if not pending:
             time.sleep(0.008)
             continue
 
+        if planning:
+            intents, timing = _plan(engine, task, planner, client)
+            with engine._lock():
+                task = _current(engine, ticket)
+                if not task:
+                    return
+                tracking = task["models"]
+                tracking.update(timing)
+                # Local steps may have completed while the planner was busy.
+                # A fully explicit task never needs to retain either model.
+                if tracking["policy"] == "adaptive" and not task["plan"].get(
+                    "defaults"
+                ):
+                    task.pop("model_ticket")
+                    engine._save(task)
+                    return
+                if not intents:
+                    tracking["failed_request_ms"] = timing["planning_ms"]
+                    engine._end(
+                        task, "failed", "Model planning failed. No automatic retry."
+                    )
+                    return
+                if not approved(task):
+                    tracking["phase"] = "deciding"
+                engine._save(task)
+            continue
+
+        options = [
+            Candidate(f"C{i + 1}", label)
+            for i, label in enumerate(offer_data["labels"])
+        ]
+        options.append(Candidate("STOP", "Stop if no option matches"))
         start = now()
         try:
-            if intents is None:
-                plan = task["plan"]
-                result, _ = planner.plan(client, planning_goal(plan), plan["count"])
-            else:
-                options = [
-                    Candidate(f"C{i + 1}", label)
-                    for i, label in enumerate(offer_data["labels"])
-                ]
-                options.append(Candidate("STOP", "Stop if no option matches"))
-                result = chooser.choose(client, intents[index], options)
+            result = chooser.choose(client, intents[index], options)
         except Exception:
             with engine._lock():
                 task = _current(engine, ticket)
                 if task:
                     task["models"]["failed_request_ms"] = round(now() - start, 3)
             raise
-
         duration = round(now() - start, 3)
         with engine._lock():
             task = _current(engine, ticket)
@@ -280,32 +385,32 @@ def _run(engine, ticket, pair, client):
                 return
             tracking = task["models"]
             need(task.get("model_offer") == offer_data, "Model choices changed.")
-            if intents is None:
-                intents = result
-                tracking.update(phase="deciding", planning_ms=duration)
-            else:
-                accepted = (
-                    result.id == f"C{offer_data['target'] + 1}"
-                    and result.confidence >= MIN_CONFIDENCE
+            accepted = (
+                result.id == f"C{offer_data['target'] + 1}"
+                and result.confidence >= MIN_CONFIDENCE
+            )
+            tracking["decisions"].append(
+                dict(
+                    index=index,
+                    source="model",
+                    reason="inferred_default"
+                    if tracking["policy"] == "adaptive"
+                    else "every_step",
+                    model=chooser.protocol,
+                    id=result.id,
+                    confidence=result.confidence,
+                    accepted=accepted,
+                    elapsed_ms=duration,
+                    candidates=len(options),
                 )
-                tracking["decisions"].append(
-                    dict(
-                        index=index,
-                        model=chooser.protocol,
-                        id=result.id,
-                        confidence=result.confidence,
-                        accepted=accepted,
-                        elapsed_ms=duration,
-                        candidates=len(options),
-                    )
+            )
+            if not accepted:
+                engine._end(
+                    task,
+                    "failed",
+                    "Decision did not confidently match the requested action.",
                 )
-                if not accepted:
-                    engine._end(
-                        task,
-                        "failed",
-                        "Decision did not confidently match the requested action.",
-                    )
-                    return
-                tracking["phase"] = "executing"
-                task.pop("model_offer")
+                return
+            tracking["phase"] = "executing"
+            task.pop("model_offer")
             engine._save(task)

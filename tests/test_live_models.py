@@ -75,7 +75,7 @@ class LiveModels(unittest.TestCase):
         self.factory = patch.object(
             live, "_client", return_value=nullcontext(self.client)
         )
-        self.factory.start()
+        self.make_client = self.factory.start()
         self.addCleanup(self.factory.stop)
         self.addCleanup(self.disconnect)
 
@@ -113,6 +113,205 @@ class LiveModels(unittest.TestCase):
 
     def state(self):
         return self.engine.request("status")
+
+    def send_page(self, task, index, observation):
+        return self.engine.exchange(
+            "owner", dict(id=task["id"], index=index, observation=observation)
+        )
+
+    def test_only_the_grant_issuer_can_choose_adaptive_routing(self):
+        with self.assertRaises(Stopped):
+            self.authorize(policy="other")
+        self.authorize("mcp", policy="adaptive")
+        self.assertEqual(self.state()["model_policy"], "adaptive")
+        for extra in ({"policy": "serial"}, {"models": "adaptive"}):
+            self.assertIn("error", self.call("shop", goal=SHOP, **extra))
+        self.assertEqual(self.state()["model_ready"], "mcp")
+        self.client.post.assert_not_called()
+
+    def test_adaptive_client_setup_cannot_send_a_request_on_its_own(self):
+        self.authorize(policy="adaptive")
+        self.until(lambda: self.make_client.called)
+        self.assertEqual(self.state()["phase"], "idle")
+        live.configure(self.engine, {"method": "revoke_models"})
+        self.until(lambda: not list(self.root.glob("models-*.lock")))
+        self.client.post.assert_not_called()
+
+    def test_adaptive_plan_failure_cannot_authorize_an_inferred_choice(self):
+        self.authorize(policy="adaptive")
+        self.client.post.side_effect = RuntimeError("never record provider errors")
+        with host_lock(self.root):
+            self.begin("Search Sanmin for Python and open the second result")
+            self.until(lambda: self.state()["phase"] == "failed")
+        self.assertEqual(self.state()["models"]["planner_state"], "failed")
+        self.assertEqual(self.state()["models"]["decision_requests"], 0)
+        self.assertNotIn("never record", str(self.state()))
+        self.client.post.assert_called_once()
+
+    def test_explicit_steps_finish_before_plan_without_rewriting_history(self):
+        entered, release = threading.Event(), threading.Event()
+
+        def slow(*args, **kwargs):
+            entered.set()
+            release.wait(3)
+            return chat(["first", "second", "third"])
+
+        self.client.post.side_effect = slow
+        self.authorize(policy="adaptive")
+        with host_lock(self.root):
+            try:
+                t = self.begin()
+                self.assertTrue(entered.wait(2))
+                self.assertEqual(self.engine.exchange("owner")["phase"], "running")
+                for i, data in enumerate((SEARCH, FILTER, FILTER["products"][1])):
+                    self.send_page(t, i, data)
+                final = self.state()
+                self.assertEqual(final["phase"], "done")
+                self.assertEqual(final["models"]["decision_requests"], 0)
+                self.assertEqual(final["models"]["local_decisions"], 3)
+                self.assertEqual(
+                    [s["decision"]["reason"] for s in final["steps"]],
+                    ["parsed_search", "exact_filter", "explicit_ordinal"],
+                )
+                self.assertTrue(
+                    all(s["decision"]["source"] == "local" for s in final["steps"])
+                )
+                raw = self.root / "runs" / (t["id"] + ".json")
+                original = raw.read_bytes()
+                second = self.engine.request("run", goal=SHOP)
+            finally:
+                release.set()
+            plan = self.root / "runs" / "planning" / raw.name
+            self.until(plan.is_file)
+            self.until(lambda: not list(self.root.glob("models-*.lock")))
+            self.assertEqual(raw.read_bytes(), original)
+            audit = json.loads(plan.read_text())
+            self.assertGreaterEqual(audit["planner_end_ms"], final["total_ms"])
+            self.assertEqual(audit["task_id"], t["id"])
+            self.assertNotIn("first", str(audit))
+            self.assertNotIn("private-", str(audit))
+            self.assertEqual(self.state()["id"], second["id"])
+            self.assertNotIn("models", self.state())
+            self.client.post.assert_called_once()
+
+    def test_implicit_filter_waits_for_plan_but_ordinal_stays_local(self):
+        entered, release = threading.Event(), threading.Event()
+
+        def slow(*args, **kwargs):
+            if "messages" in kwargs["json"]:
+                entered.set()
+                release.wait(3)
+                return chat(["Search", "Check filter", "Open"])
+            self.assertEqual(kwargs["json"]["state"], "Check filter")
+            return choose(2)
+
+        self.client.post.side_effect = slow
+        self.authorize(policy="adaptive")
+        with host_lock(self.root):
+            try:
+                t = self.begin("Search Sanmin for Python and open the second result")
+                self.assertTrue(entered.wait(2))
+                self.assertEqual(self.send_page(t, 0, SEARCH)["phase"], "deciding")
+                self.assertEqual(self.send_page(t, 1, FILTER)["phase"], "deciding")
+                self.assertEqual(len(self.state()["steps"]), 1)
+                self.assertEqual(self.client.post.call_count, 1)
+            finally:
+                release.set()
+            self.until(lambda: self.engine.exchange("owner")["phase"] == "running")
+            self.assertEqual(self.send_page(t, 1, FILTER)["index"], 2)
+            self.send_page(t, 2, FILTER["products"][1])
+        final = self.state()
+        self.assertEqual(final["phase"], "done")
+        self.assertEqual(
+            [d["source"] for d in final["models"]["decisions"]],
+            ["local", "model", "local"],
+        )
+        self.assertEqual(self.client.post.call_count, 2)
+
+    def test_two_inferred_choices_use_their_own_intents(self):
+        self.authorize("mcp", policy="adaptive")
+        self.client.post.side_effect = [
+            chat(["Search", "Choose a category", "Open a book"]),
+            choose(2),
+            choose(1),
+        ]
+        with host_lock(self.root):
+            call = self.call(
+                "shop",
+                goal="Search Sanmin for Python 3 and open details",
+                models="live",
+            )
+            t = json.loads(call["result"]["content"][0]["text"])
+            self.assertEqual(t["plan"]["defaults"], ["filter", "open"])
+            self.until(lambda: self.state()["models"]["planner_state"] == "ready")
+            self.assertEqual(self.client.post.call_count, 1)
+            self.send_page(t, 0, SEARCH | {"url": SEARCH["url"] + "%203"})
+            self.until(lambda: self.engine.exchange("owner")["phase"] == "running")
+            self.send_page(t, 1, FILTER | {"url": SEARCH["url"] + "%203&pt=t"})
+            self.until(lambda: self.engine.exchange("owner")["phase"] == "running")
+            self.send_page(t, 2, FILTER["products"][0])
+        self.assertEqual(self.state()["phase"], "done")
+        self.assertEqual(self.state()["models"]["decision_requests"], 2)
+        self.assertEqual(
+            [c.kwargs["json"]["state"] for c in self.client.post.call_args_list[1:]],
+            ["Choose a category", "Open a book"],
+        )
+
+    def test_wrong_or_uncertain_default_cannot_open_a_product(self):
+        for response in (choose(1, 0.79), choose(2), RuntimeError("secret")):
+            self.client.post.side_effect = [
+                chat(["search", "filter", "open"]),
+                response,
+            ]
+            self.authorize(policy="adaptive")
+            with host_lock(self.root):
+                t = self.begin(
+                    "Search Sanmin for Python, filter traditional books and open details"
+                )
+                self.send_page(t, 0, SEARCH)
+                self.assertEqual(self.send_page(t, 1, FILTER)["phase"], "deciding")
+                self.until(lambda: self.state()["phase"] == "failed")
+            self.assertEqual(len(self.state()["steps"]), 2)
+            self.assertNotIn("secret", str(self.state()))
+            self.assertEqual(self.engine.exchange("owner"), {"phase": "idle"})
+
+    def test_missing_or_duplicate_filter_does_not_ask_a_model_to_guess(self):
+        self.client.post.side_effect = [
+            chat(["search", "filter", "open"]),
+            chat(["search", "filter", "open"]),
+        ]
+        for categories in (["外文書"], ["繁體書", "繁體書"]):
+            self.authorize(policy="adaptive")
+            with host_lock(self.root):
+                t = self.begin()
+                self.until(lambda: self.state()["models"]["planner_state"] == "ready")
+                self.send_page(t, 0, SEARCH | {"categories": categories})
+            self.assertEqual(self.state()["phase"], "failed")
+            self.assertEqual(self.state()["models"]["decision_requests"], 0)
+
+    def test_pause_and_stop_while_waiting_for_inferred_filter(self):
+        entered, release = threading.Event(), threading.Event()
+
+        def slow(*args, **kw):
+            entered.set()
+            release.wait(3)
+            return chat(["search", "filter", "open"])
+
+        self.client.post.side_effect = slow
+        self.authorize(policy="adaptive")
+        with host_lock(self.root):
+            try:
+                t = self.begin("Search Sanmin for Python and open second")
+                self.assertTrue(entered.wait(2))
+                self.send_page(t, 0, SEARCH)
+                self.engine.request("pause", task_id=t["id"])
+            finally:
+                release.set()
+            self.until(lambda: self.state()["models"]["planner_state"] == "ready")
+            self.assertEqual(self.state()["phase"], "paused")
+            self.engine.request("stop", task_id=t["id"])
+        self.assertEqual(self.state()["phase"], "stopped")
+        self.client.post.assert_called_once()
 
     def test_scoped_one_shot_permission_and_no_agent_configuration(self):
         for args in (

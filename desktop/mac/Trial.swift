@@ -117,6 +117,7 @@ struct TrialView: View {
   @State private var tokenPlan = true
   @State private var confirm = false
   @State private var purpose = "sample"
+  @State private var policy = "serial"
   @State private var regular = false
   @State private var copied = false
 
@@ -349,6 +350,12 @@ struct TrialView: View {
           ? tr("One MCP task authorized", "已授权一次 MCP 任务")
           : tr("One desktop task authorized", "已授权一次桌面任务"))
       note(
+        engine.task.modelPolicy == "adaptive"
+          ? tr("On demand · Explicit steps run locally while the planner works.",
+               "按需决策 · 本地执行明确步骤，规划模型同时工作。")
+          : tr("Every step · Wait for a model decision before each action.",
+               "逐步决策 · 每次操作前等待模型确认。"))
+      note(
         scope == "mcp"
           ? tr(
             "Keep this app open. Ask Codex to call reflexlab_shop or reflexlab_drag with models set to live.",
@@ -393,6 +400,16 @@ struct TrialView: View {
         Text(tr("Next desktop task", "下一次桌面任务")).tag("desktop")
         Text(tr("Next MCP task", "下一次 MCP 任务")).tag("mcp")
       }.pickerStyle(.segmented).labelsHidden().accessibilityIdentifier("modelPurpose")
+      if purpose != "sample" {
+        HStack {
+          Text(tr("Mode", "模式")).font(.headline)
+          Spacer()
+          Picker(tr("Decisions", "决策方式"), selection: $policy) {
+            Text(tr("Every step", "逐步决策")).tag("serial")
+            Text(tr("On demand", "按需决策")).tag("adaptive")
+          }.pickerStyle(.segmented).fixedSize().labelsHidden().accessibilityIdentifier("decisionPolicy")
+        }
+      }
       HStack {
         Text(tr("Planner", "规划模型")).font(.headline)
         Spacer()
@@ -436,10 +453,14 @@ struct TrialView: View {
             "Sends only practice text and choices. Keys clear on submission or when you leave.",
             "仅发送练习文本和选项。提交或离开时清空密钥。"))
       } else {
-        note(
-          tr(
-            "Shares search terms, public labels or sample file names. No screenshots or paths. Keys stay in memory for one task. Start within 5 min.",
-            "会发送搜索词、公开标签或样本文件名，不发截图或路径。密钥仅在内存中用于一次任务，请在 5 分钟内开始。"))
+        if policy == "adaptive" {
+          note(tr(
+            "Planning runs in parallel. Explicit steps run locally. The decision model checks inferred filters and result numbers.",
+            "后台规划，本地执行明确步骤。未指定筛选项或结果序号时，才请决策模型确认。"))
+        }
+        note(tr(
+          "Shares search terms, public labels or sample names. Keys stay in memory. Start within 5 min.",
+          "会发送搜索词、公开标签或样本名。密钥仅存于内存，5 分钟内有效。"))
       }
       Toggle(
         tr(
@@ -465,6 +486,7 @@ struct TrialView: View {
           request["method"] = "arm_models"
           request["consent"] = "one-task"
           request["for"] = purpose
+          request["policy"] = policy
           engine.configureModels(request)
         }
         forget()
@@ -476,6 +498,10 @@ struct TrialView: View {
             || (chooser.isPreset && !tokenPlan && (workspace.isEmpty || workspace == "token-plan")))
     }
     .disabled(actions.busy)
+    .onChange(of: policy) { _, _ in
+      confirm = false
+      engine.modelMessage = ""
+    }
     .onChange(of: purpose) { _, _ in
       confirm = false
       actions.reply = nil

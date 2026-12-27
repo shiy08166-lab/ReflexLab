@@ -16,11 +16,13 @@ struct Step: Decodable, Equatable {
   let elapsedMs: Double
 }
 struct ModelProgress: Decodable, Equatable {
+  var policy: String?
+  var localDecisions: Int?
   var phase: String
   var plannerRequests, decisionRequests: Int
 }
 struct Snapshot: Decodable, Equatable {
-  var modelReady: String?
+  var modelReady, modelPolicy: String?
   var models: ModelProgress?
   var phase: String?
   var id, error, rejected, source: String?

@@ -497,9 +497,12 @@ struct Dashboard: View {
               ? t("Isolated · Read-only", "隔离 · 只读") : t("Read-only", "只读浏览"))
         Spacer()
         if let ready = task.modelReady {
-          Text(ready == "mcp" ? t("Models · MCP ready", "模型 · MCP 已授权") : t("Models · Desktop ready", "模型 · 桌面已授权")).foregroundStyle(teal)
+          let client = ready == "mcp" ? t("MCP ready", "MCP 已授权") : t("Desktop ready", "桌面已授权")
+          let policy = task.modelPolicy == "adaptive" ? t("On demand", "按需决策") : t("Models", "模型")
+          Text(policy + " · " + client).foregroundStyle(teal)
         } else if let m = task.models {
-          Text(t("Plan ", "规划 ") + String(m.plannerRequests) + t(" · Decisions ", " · 决策 ") + String(m.decisionRequests)).foregroundStyle(teal)
+          let local = m.policy == "adaptive" ? t(" · Local ", " · 本地 ") + String(m.localDecisions ?? 0) : ""
+          Text(t("Plan ", "规划 ") + String(m.plannerRequests) + local + t(" · Decisions ", " · 决策 ") + String(m.decisionRequests)).foregroundStyle(teal)
         } else {
           Text(engine.shortcut ? t("Show  ⌃⌥R", "唤醒  ⌃⌥R") : t("Use menu bar", "使用菜单栏"))
         }

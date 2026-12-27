@@ -129,6 +129,7 @@ def check(app):
         # Verify the private authorization path without dispatching a task.
         authorize = dict(
             method="arm_models",
+            policy="adaptive",
             consent="one-task",
             planner="chat",
             plannerModel="local",
@@ -139,7 +140,10 @@ def check(app):
         ) | {"for": "mcp"}
         armed, revoked = ask("ui", authorize, {"method": "revoke_models"})
         require(
-            armed["model_ready"] == "mcp" and revoked["model_ready"] is None,
+            armed["model_ready"] == "mcp"
+            and armed["model_policy"] == "adaptive"
+            and revoked["model_ready"] is None
+            and revoked["model_policy"] is None,
             "Authorize and revoke a model task",
         )
         execute("reflexlab-host", "invalid", code=2)

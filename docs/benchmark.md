@@ -22,6 +22,47 @@ The four synthetic tasks each contain three stages with six choices. The test st
 - Browser time starts after setup. The bookstore starts planning and preparation at the first step. Consecutive verification timestamps count overlap once. Use `including_warmup_ms` to charge the optional HEAD request to the first step. Other page loads can overlap. Do not add all navigation durations together.
 - P95 is the observation at rank ceil(0.95 × n) after sorting. With 12 or fewer steps it equals the maximum. One run is a diagnostic, not evidence of stable tail performance.
 
+## On-demand decisions in Alpha 2
+
+**All four new tasks passed on the first attempt.** SwiftUI and Codex MCP each ran one search and one prepared drag on the same Mac. Both drags met the 178 ms target for mean and P95 per step. All six web steps exceeded it.
+
+| Client and task | Prior task (ms) | New task (ms) | All work finished (ms) | New mean step (ms) | New P95 (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| SwiftUI · Apple US | 3,335.90 | 4,465.89 | 4,465.89 | 1,488.63 | 1,636.40 |
+| Codex MCP · Apple US | 2,616.35 | 1,536.53 | 1,536.53 | 512.18 | 775.14 |
+| SwiftUI · Finder to TextEdit | 1,701.54 | 332.78 | 445.06 | **110.93** | **141.18** |
+| Codex MCP · Finder to TextEdit | 1,544.04 | 200.43 | 598.15 | **66.81** | **82.35** |
+
+The original instructions were identical for both clients and versions.
+
+> Search Apple for iPhone, filter Accessories and open the first result
+
+> Drag Ocean.txt, Pine.txt, Coral.txt from Finder to RL-List in TextEdit.
+
+The web runs used a new Chrome for Testing profile and the same extension. No target page was preloaded. The same product URL and heading were verified in all four completed searches across versions. The drags used Rapid speed and new sample files. The observer checked the full paths in order in TextEdit and verified the saved text.
+
+### Model calls and timing
+
+The earlier [every-step build](https://github.com/shiy08166-lab/ReflexLab/pull/110) used four fresh DeepSeek plans and **12 Qwen decision requests for 12 steps**. The [on-demand setting](desktop-trial.md#authorize-one-live-task) started a fresh `deepseek-flash` plan on 4/4 tasks and made **0 Qwen requests for 12 steps**. Each instruction specified all required choices. Local checks determined every action. No action depended on a planner reply. Planning can still incur charges.
+
+- Task time runs from engine admission through the last verified page or inserted path. It includes any model wait that blocks an action. Browser startup, setting up windows, entering the instruction, authorizing the task and independent post-run checks are outside the clock. The MCP client used local Codex tool calls without an outer model turn.
+- All work finished measures the later of task completion and the planner reply. On the two drags, planning finished 112.28 and 397.72 ms after the last verified path. Overlapping time counts once.
+- Across all 12 steps, mean time fell from 766.48 to 544.63 ms. P95 rose from 1,453.07 to 1,636.40 ms. Nearest-rank P95 equals the slowest step in each of these small samples.
+- The browser extension spent 5,966 ms of 6,002 ms handling and verifying the six new web actions. That includes navigation, rendering, polling and DOM checks. The two SwiftUI navigations each took over 1.3 seconds to begin receiving a response.
+
+**Scope.** The comparison uses historical measurements from the same test setup. Two earlier Apple attempts with a different test keychain timed out before any DOM checks. They remain in the original logs. With the isolated test keychain, both earlier searches completed, giving four finishes across the six original attempts. This round also uses an event notification to wake the browser host. Network conditions changed between runs. One task per client and workflow cannot establish reliability or isolate the effect of a single change.
+
+### Summarize your own model runs
+
+From the repository root, pass [the summary script](../scripts/summarize_models.py) distinct terminal task reports from one mode. Use the actual task IDs from **Show local reports**.
+
+~~~sh
+runs="$HOME/Library/Application Support/ReflexLab Trial/runs"
+python -m scripts.summarize_models "$runs/<first-task-id>.json" "$runs/<second-task-id>.json"
+~~~
+
+Keep the `planning` subfolder next to the task reports. The script counts failed and stopped attempts in the success denominator. It calculates step latency from verified outcomes. The planner rate uses tasks as its denominator. The decision request rate uses planned steps. A separate field measures the share of verified steps that used a model. If a background result is missing, its completion time remains unknown. The script prints aggregate numbers and omits prompts, filenames and task IDs.
+
 ## 3D modeling
 
 [3D explorer](sculta-explorer.html) · [Local decisions](sculta-local-decisions.md) · [Ten-feature designs](sculta-composition.md) · [Geometry planner](sculta-constraints.md) · [First transfer](sculta-transfer.md) · [Original tasks and scoring](sculta.md)
@@ -607,6 +648,6 @@ Both Qwen runs used four three-step tasks, five repeats, seed 1729 and a 0.8 con
 | Screenshot, 320 px | Tk | 60 | 7 | 0/60 |
 | Text from the in-process accessibility tree | AppKit | 60 | 0 | 57/60 |
 
-Both runs reused the same saved plans. The step clock includes live fallback and click verification. Initial planning is excluded. The UI toolkit changed along with the input, so these timings cannot isolate the effect of removing screenshots. The cloud CLI requests fresh plans. The desktop practice sample checks choices in memory. The [Alpha 2 live option](desktop-trial.md#authorize-one-live-task) includes fresh planning in the first step, each model decision and the wait for a verified page or inserted path. These clocks differ from the historical click benchmark.
+Both runs reused the same saved plans. The step clock includes live fallback and click verification. Initial planning is excluded. The UI toolkit changed along with the input, so these timings cannot isolate the effect of removing screenshots. The cloud CLI requests fresh plans. The desktop practice sample checks choices in memory. The [Alpha 2 live option](desktop-trial.md#authorize-one-live-task) includes any blocking model calls and the wait for a verified page or inserted path. On-demand planning can overlap the task. These clocks differ from the historical click benchmark.
 
 The cross-application experiment is not a default public workload. This table has no external agent comparison.

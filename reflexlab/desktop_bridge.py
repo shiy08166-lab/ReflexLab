@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from contextlib import ExitStack, contextmanager
 import json
 import os
 from pathlib import Path
@@ -67,11 +68,56 @@ def read_native(stream):
     return message
 
 
+@contextmanager
+def _host_events(root, stream):
+    """Wake on task publication or a Chrome receipt, with the old timed fallback."""
+    with ExitStack() as stack:
+        queue = None
+        if hasattr(select, "kqueue"):
+            try:
+                fd = os.open(root, getattr(os, "O_EVTONLY", os.O_RDONLY))
+                stack.callback(os.close, fd)
+                queue = select.kqueue()
+                stack.callback(queue.close)
+                changes = [
+                    select.kevent(
+                        stream.fileno(),
+                        filter=select.KQ_FILTER_READ,
+                        flags=select.KQ_EV_ADD,
+                    ),
+                    # The task file is atomically replaced. Watch its parent.
+                    select.kevent(
+                        fd,
+                        filter=select.KQ_FILTER_VNODE,
+                        flags=select.KQ_EV_ADD | select.KQ_EV_CLEAR,
+                        fflags=select.KQ_NOTE_WRITE,
+                    ),
+                ]
+                queue.control(changes, 0, 0)
+            except (OSError, ValueError):
+                queue = None
+
+        def readable(timeout):
+            nonlocal queue
+            if queue is not None:
+                try:
+                    events = queue.control(None, 2, timeout)
+                    return any(e.filter == select.KQ_FILTER_READ for e in events)
+                except OSError:
+                    queue = None
+            return bool(select.select([stream], [], [], timeout)[0])
+
+        yield readable
+
+
 def native(engine, origin):
     if origin != "chrome-extension://" + EXTENSION + "/":
         return 2
     session = secrets.token_hex(8)
-    with host_lock(engine.root):
+    with (
+        host_lock(engine.root),
+        _host_events(engine.root, sys.stdin.buffer) as readable,
+    ):
         last = None
         receipt = None
         while True:
@@ -89,7 +135,7 @@ def native(engine, origin):
                 sys.stdout.buffer.flush()
                 last = command
             interval = 0.08 if command["phase"] != "idle" else 0.35
-            if select.select([sys.stdin.buffer], [], [], interval)[0]:
+            if readable(interval):
                 receipt = read_native(sys.stdin.buffer)
                 if receipt is None:
                     return 0
@@ -112,7 +158,7 @@ LIVE_MODE = {
     "models": {
         "type": "string",
         "enum": ["live"],
-        "description": "Optional. Use the next one-task model grant authorized for MCP in the local app. Omit for local execution. Never pass credentials.",
+        "description": "Optional. Use the next grant authorized for MCP in the app. The user chooses every-step or on-demand decisions there. Omit for local execution. Never pass credentials.",
     }
 }
 ID = {"task_id": {"type": "string", "pattern": "^[0-9a-f]{16}$"}}

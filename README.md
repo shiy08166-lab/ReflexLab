@@ -31,7 +31,7 @@ This pre-release is signed locally without Apple Developer ID or notarization. I
 - **Alpha 1 · Download above.** The sample uses the recommended pair. Open **Trial setup → Models** and enter your own DeepSeek key. For Qwen, choose **Token Plan** and enter your plan key, or choose **Beijing workspace** and enter your Model Studio workspace ID and its key. Check the consent box and choose **Run once with my keys**.
 - **Alpha 2 · Source preview.** [Choose either model independently](docs/desktop-trial.md#choose-your-models-in-alpha-2). Both roles accept compatible Chat Completions endpoints. The decision model also supports System One. Choose **Practice**, **Next desktop task** or **Next MCP task**. For a [live task](docs/desktop-trial.md#authorize-one-live-task), authorize one search or prepared Finder drag and start it within five minutes.
 
-Each authorized task can make **one planning request and up to three decisions**. The planner receives a text goal. The decision model chooses among allowed actions at each step. Live tasks can share search terms, public labels or sample filenames with your providers. Providers may charge for requests. The [benchmark CLI](docs/setup.md#cloud-mode) uses separate settings.
+Each authorized task can make **one planning request and up to three decisions**. The planner receives a text goal. **Every step** waits for a model decision before each action. **On demand** plans in parallel, runs explicit steps locally and asks the decision model to check inferred filters or result numbers. Live tasks can share search terms, public labels or sample filenames with your providers. Providers may charge for requests. The [benchmark CLI](docs/setup.md#cloud-mode) uses separate settings.
 
 [Desktop guide](docs/desktop-trial.md) · [CLI quick start](#first-run) · [Build from source](docs/desktop.md) · [Benchmark results](#benchmark-results) · [Browser comparisons](#browser-comparisons) · [Benchmark protocol](docs/benchmark.md)
 
@@ -53,6 +53,17 @@ Each authorized task can make **one planning request and up to three decisions**
 **AX text** means labels read from the macOS accessibility tree. The two [historical runs](docs/benchmark.md#historical-experiments) used different UI toolkits and reused the same saved plans. Step times exclude initial planning and include any live fallback. The logs record `deepseek-flash`, which [DeepSeek updated on December 14](https://api-docs.deepseek.com/updates/).
 
 The results below identify their own execution paths. The 3D retest ran locally. **178 ms is a project target.** We have no cost study or OSWorld score.
+
+### On-demand decisions in the Mac app
+
+**Both clients finished both tasks on the first attempt.** DeepSeek planned each task in the background. The instructions specified every choice, so the app made zero Qwen calls across 12 steps. Planning still used the API.
+
+| Workflow | Every step · prior mean / P95 | On demand · mean / P95 | Steps under 178 ms |
+| --- | ---: | ---: | ---: |
+| Finder to TextEdit | 540.92 / 1,133.86 ms | **88.87 / 141.18 ms** | 6/6 |
+| Apple US search, filter and open | 992.04 / 1,453.07 ms | 1,000.40 / 1,636.40 ms | 0/6 |
+
+Each row combines one SwiftUI task and one Codex MCP task. P95 is the slowest of six steps. [See the full task times, background planning, earlier timeouts and test limits](docs/benchmark.md#on-demand-decisions-in-alpha-2).
 
 ### Local decisions on three ten-feature designs
 

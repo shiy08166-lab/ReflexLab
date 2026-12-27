@@ -23,7 +23,7 @@ def clean(s):
     return " ".join(unicodedata.normalize("NFKC", s).split())
 
 
-def parse_goal(goal: str) -> dict:
+def parse_goal(goal: str, *, include_defaults=False) -> dict:
     """Accept search, optionally a category and a result ordinal. Reject unsupported actions."""
     need(isinstance(goal, str) and 0 < len(goal) <= 240, _HINT)
     text = clean(goal)
@@ -146,7 +146,18 @@ def parse_goal(goal: str) -> dict:
         _HINT,
     )
     count = 3 if opening else (2 if categories or filtering else 1)
-    return dict(site=site, query=q, category=category, position=position, count=count)
+    plan = dict(site=site, query=q, category=category, position=position, count=count)
+    # Preserve which choices the parser supplied. A product number in the
+    # search query does not constitute an explicit result selection.
+    if include_defaults and opening:
+        defaults = []
+        if not categories:
+            defaults.append("filter")
+        if not ordinal:
+            defaults.append("open")
+        if defaults:
+            plan["defaults"] = defaults
+    return plan
 
 
 def search_url(plan):
