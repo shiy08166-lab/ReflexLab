@@ -8,7 +8,8 @@ import statistics
 from pathlib import Path
 
 DEFAULT = Path(__file__).resolve().parents[1] / "docs/data/desktop-drag.csv"
-CLIENTS = ("swift", "codex", "sky")
+REFLEXLAB = ("swift", "codex")
+CLIENTS = (*REFLEXLAB, "sky")
 COLUMNS = (
     "order",
     "group",
@@ -39,7 +40,8 @@ def duration(raw):
     return t
 
 
-def summarize(records):
+def summarize(records, *, reflexlab_only=False):
+    expected = REFLEXLAB if reflexlab_only else CLIENTS
     groups = {}
     count = 0
     for count, row in enumerate(records, 1):
@@ -47,7 +49,12 @@ def summarize(records):
             raise ValueError("Unexpected columns or order")
         group = groups.setdefault(row["group"], {})
         key = row["client"]
-        if not row["group"] or key not in CLIENTS or key in group or not row["outcome"]:
+        if (
+            not row["group"]
+            or key not in expected
+            or key in group
+            or not row["outcome"]
+        ):
             raise ValueError("Expected one trial per client and group")
         steps = []
         for i in range(1, 4):
@@ -68,7 +75,7 @@ def summarize(records):
         elif row["total_ms"]:
             raise ValueError("Failed attempts only have observed durations")
         group[key] = dict(ok=ok, steps=steps, observed=observed, crossings=crossings)
-    if not count or any(set(g) != set(CLIENTS) for g in groups.values()):
+    if not count or any(set(g) != set(expected) for g in groups.values()):
         raise ValueError("Missing client")
     matched = [g for g in groups.values() if all(r["ok"] for r in g.values())]
 
@@ -82,7 +89,7 @@ def summarize(records):
         )
 
     clients = {}
-    for k in CLIENTS:
+    for k in expected:
         attempts = [g[k] for g in groups.values()]
         completed = [r for r in attempts if r["ok"]]
         clients[k] = dict(
@@ -99,5 +106,12 @@ def summarize(records):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("csv", type=Path, nargs="?", default=DEFAULT)
-    with parser.parse_args().csv.open(newline="", encoding="utf-8") as file:
-        print(json.dumps(summarize(csv.DictReader(file)), indent=2))
+    parser.add_argument(
+        "--reflexlab-only",
+        action="store_true",
+        help="Require exactly one SwiftUI and one MCP observation per group.",
+    )
+    args = parser.parse_args()
+    with args.csv.open(newline="", encoding="utf-8") as file:
+        report = summarize(csv.DictReader(file), reflexlab_only=args.reflexlab_only)
+        print(json.dumps(report, indent=2))

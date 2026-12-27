@@ -19,6 +19,10 @@ EDITOR = "com.apple.TextEdit"
 HEADER = "Drop list\n"
 
 
+class WindowNotReady(Takeover):
+    """A transient visibility problem. Only recover before pressing."""
+
+
 def unique(items):
     items = list(items)
     need(len(items) == 1, "Cannot identify a unique transfer window or control.")
@@ -46,8 +50,8 @@ def hit(point):
     rc, node = AX.AXUIElementCopyElementAtPosition(
         AX.AXUIElementCreateSystemWide(), *point, None
     )
-    if rc:
-        raise Takeover("Unable to check the drag path.")
+    if rc or node is None:
+        raise WindowNotReady("Unable to check the drag path.")
     return node
 
 
@@ -55,14 +59,14 @@ def raise_window(window):
     rc, pid = AX.AXUIElementGetPid(window, None)
     need(not rc, "Window is no longer available.")
     app = App.NSRunningApplication.runningApplicationWithProcessIdentifier_(pid)
-    need(
-        app and app.activateWithOptions_(App.NSApplicationActivateIgnoringOtherApps),
-        "Cannot activate the prepared window.",
-    )
-    need(
-        not AX.AXUIElementPerformAction(window, "AXRaise"),
-        "Cannot raise transfer window.",
-    )
+    need(app and not app.isTerminated(), "Window is no longer available.")
+    if attr(window, "Minimized") or attr(window, "Sheets") or app.isHidden():
+        raise Takeover("Restore the prepared windows and dismiss any dialogs.")
+    # Both activation and AXRaise are requests. Recheck the actual focus and
+    # hit targets before posting input, even if both calls report success.
+    if not app.isActive():
+        app.activateWithOptions_(App.NSApplicationActivateIgnoringOtherApps)
+    AX.AXUIElementPerformAction(window, "AXRaise")
 
 
 def place(window, x, y, width, height):
@@ -164,6 +168,7 @@ class Transfer:
         x, y, w, h = frame(self.area)
         self.drop = (x + int(w * 0.46), y + int(h * 0.58))
         self.validate([])
+        self.check_drop()
         self.item(self.names[0])
 
     def content(self):
@@ -187,7 +192,10 @@ class Transfer:
             and (frame(self.finder), frame(self.target)) == self.bounds,
             "The prepared windows changed.",
         )
-        need(hit(self.drop) == self.area, "The drop area is covered.")
+
+    def check_drop(self):
+        if hit(self.drop) != self.area:
+            raise WindowNotReady("The drop area is covered.")
 
     def item(self, name):
         visible = []
@@ -211,7 +219,8 @@ class Transfer:
         )
         x, y, w, h = frame(field)
         point = (x + int(w / 2), y + int(h / 2))
-        need(hit(point) == field, "The selected file is covered.")
+        if hit(point) != field:
+            raise WindowNotReady("The selected file is covered.")
         return point
 
 
@@ -222,8 +231,32 @@ class DragInput(MacInput):
         self.pair = pair
         rc, pid = AX.AXUIElementGetPid(pair.finder, None)
         need(not rc, "Lost the Finder window.")
-        super().__init__(pid, Region(*pair.bounds[0]))
+        rc, editor_pid = AX.AXUIElementGetPid(pair.target, None)
+        need(not rc, "Lost the TextEdit window.")
+        self.editor = AX.AXUIElementCreateApplication(editor_pid)
+        self._bind(pid, Region(*pair.bounds[0]), prepared=pair.finder)
         self.region = pair.region
+
+    def check(self):
+        self.check_input()
+        pair = self.pair
+        if self.pressed and frame(pair.target) != pair.bounds[1]:
+            raise Takeover("The destination moved during the drag.")
+        if self.focused():
+            return
+        # TextEdit can take focus as it accepts the last dragged event.
+        # Only allow the release, at the exact prepared destination.
+        if (
+            self.pressed
+            and self.last == pair.drop
+            and frame(pair.finder) == pair.bounds[0]
+            and attr(self.editor, "Frontmost")
+            and attr(self.editor, "FocusedWindow") == pair.target
+            and hit(pair.drop) == pair.area
+            and math.dist(self.position(), pair.drop) <= 2
+        ):
+            return
+        raise Takeover("The prepared Finder window lost focus.")
 
     def check_path(self, start):
         # Look for overlays before pressing, then check every actual motion event.
@@ -240,7 +273,7 @@ class DragInput(MacInput):
         element = hit(point)
         allowed = (self.pair.finder, self.pair.target)
         if element not in allowed and attr(element, "Window") not in allowed:
-            raise Takeover("The drag path is covered.")
+            raise WindowNotReady("The drag path is covered.")
 
     def confirm(self, point):
         if point != self.pair.drop:
@@ -258,6 +291,7 @@ class Job:
         self.pair = pair
         self.speed = task["pointer_speed"]
         self.names = task["plan"]["files"]
+        self.device = None
 
     def current(self):
         task = self.engine._load()
@@ -276,32 +310,88 @@ class Job:
                     return
             await asyncio.sleep(0.08)
 
+    def release_device(self):
+        if self.device is not None:
+            self.device.close()
+            self.device = None
+
+    async def wait_for_source(self, name, previous, stats):
+        pair, device = self.pair, self.device
+        started = now()
+        deadline = started + 1500
+        next_raise = started
+        last = None
+        while now() < deadline:
+            self.guard()
+            device.check_input()
+            pair.validate(previous)
+            if any(
+                attr(w, "Sheets") or attr(w, "Minimized")
+                for w in (pair.finder, pair.target)
+            ):
+                raise Takeover("Restore the prepared windows and dismiss any dialogs.")
+            # Repair one window at a time. The panel may still be hiding, or
+            # Finder may be active with a different window in front.
+            window = pair.target
+            try:
+                pair.check_drop()
+                window = pair.finder
+                if not device.focused():
+                    raise WindowNotReady("Waiting for the prepared Finder window.")
+                point = pair.item(name)
+            except WindowNotReady:
+                last = None
+                stats["window_waits"] += 1
+                if now() >= next_raise:
+                    self.guard()
+                    device.check_input()
+                    raise_window(window)
+                    stats["window_raises"] += 1
+                    next_raise = now() + 200
+            else:
+                if last == point:
+                    stats["readiness_ms"] += round(now() - started, 3)
+                    return point
+                last = point
+            await asyncio.sleep(0.035)
+        raise Takeover("Check focus and uncover the prepared windows before resuming.")
+
     async def perform(self, index, name):
-        pair = self.pair
+        pair, previous = self.pair, self.names[:index]
         while True:
             await self.ready()
-            raise_window(pair.target)
-            raise_window(pair.finder)
-            await asyncio.sleep(0.22)
-            pair.validate(self.names[:index])
-            point = pair.item(name)
-            device = DragInput(pair)
+            if self.device is None:
+                self.device = DragInput(pair)
+            device = self.device
             mouse = Pointer(device, self.speed, guard=self.guard)
+            stats = mouse.stats
+            stats.update(window_waits=0, window_raises=0, readiness_ms=0, rechecks=0)
 
             async def verify():
-                pair.validate(self.names[:index])
+                pair.validate(previous)
                 device.check_path(point)
+                pair.check_drop()
                 need(pair.item(name) == point, "Source moved during approach.")
 
             try:
-                await mouse.drag(point, pair.drop, verify=verify)
+                while True:
+                    point = await self.wait_for_source(name, previous, stats)
+                    try:
+                        await mouse.drag(point, pair.drop, verify=verify)
+                        break
+                    except WindowNotReady:
+                        # A brief cover on approach is recoverable once. A
+                        # release on interruption can itself insert a path.
+                        if stats["downs"] or stats["rechecks"]:
+                            raise
+                        stats["rechecks"] += 1
                 break
             except Takeover:
-                if mouse.stats["downs"]:
+                if stats["downs"]:
                     raise Stopped(
                         "Interrupted after pressing. Inspect the drop before retrying."
                     ) from None
-                device.close()
+                self.release_device()
                 with self.engine._lock():
                     task = self.current()
                     if task["phase"] == "running":
@@ -309,8 +399,8 @@ class Job:
                             phase="paused", paused_at=now(), pause_reason="takeover"
                         )
                         self.engine._save(task)
-            finally:
-                device.close()
+        # Confirm the result even if another window has since covered it.
+        # Visibility and focus are required again before any further input.
         for _ in range(100):
             await asyncio.sleep(0.02)
             value = pair.content()
@@ -362,6 +452,8 @@ class Job:
                     task = self.engine._load()
                     if task.get("id") == self.id and task["phase"] in LIVE:
                         self.engine._end(task, "failed", reason)
+            finally:
+                self.release_device()
 
 
 async def serve(engine, pair, speed, seconds=300):
