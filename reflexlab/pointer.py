@@ -14,6 +14,12 @@ SPEEDS = {"slow": 650, "normal": 1500, "fast": 3000}
 class Takeover(Stopped):
     """A user or a foreground change interrupted this gesture."""
 
+    def __init__(
+        self, message="Pointer control returned to the user.", *, cause="window"
+    ):
+        super().__init__(message)
+        self.cause = cause
+
 
 @dataclass(frozen=True)
 class Region:

@@ -264,6 +264,8 @@ class DragInput(MacInput):
         self.editor = AX.AXUIElementCreateApplication(editor_pid)
         self.standby = standby
         self.grouped = standby
+        self.previous_move = None
+        self.position_rechecks = 0
         self.parking = False
         self._bind(pid, Region(*pair.bounds[0]), prepared=pair.finder, standby=standby)
         self.region = pair.region
@@ -332,7 +334,7 @@ class DragInput(MacInput):
             and math.dist(self.position(), pair.drop) <= 2
         ):
             return
-        raise Takeover("The prepared Finder window lost focus.")
+        raise Takeover("The prepared Finder window lost focus.", cause="focus")
 
     def check_path(self, start):
         self.check()
@@ -354,6 +356,31 @@ class DragInput(MacInput):
         allowed = (self.pair.finder, self.pair.target)
         if element not in allowed and attr(element, "Window") not in allowed:
             raise WindowNotReady("The drag path is covered.")
+
+    def emit(self, kind, point):
+        previous = self.last
+        super().emit(kind, point)
+        self.previous_move = previous if kind == "move" else None
+
+    def at_target(self, point):
+        # Only a Rapid approach can have an outstanding penultimate move.
+        # Never correct the cursor, wait for user input to pass, or relax the
+        # final tolerance. A second read still requires a live tap and focus.
+        if not self.grouped or self.pressed:
+            return super().at_target(point)
+        actual = self.position()
+        if math.dist(actual, point) <= 2:
+            return True
+        previous, self.previous_move = self.previous_move, None
+        if not (
+            self.last == point
+            and previous is not None
+            and math.dist(actual, previous) <= 2
+        ):
+            return False
+        self.check()
+        self.position_rechecks += 1
+        return super().at_target(point)
 
     def confirm(self, point):
         if point != self.pair.drop:
@@ -590,8 +617,11 @@ class Job:
                             raise
                         stats["rechecks"] += 1
                         await self.drag_file(name, previous, mouse)
+                if self.speed == "rapid":
+                    stats["position_rechecks"] = self.device.position_rechecks
+                    self.device.position_rechecks = 0
                 break
-            except Takeover:
+            except Takeover as exc:
                 if stats["downs"]:
                     raise Stopped(
                         "Interrupted after pressing. Inspect the drop before retrying."
@@ -601,7 +631,10 @@ class Job:
                     task = self.current()
                     if task["phase"] == "running":
                         task.update(
-                            phase="paused", paused_at=now(), pause_reason="takeover"
+                            phase="paused",
+                            paused_at=now(),
+                            pause_reason="takeover",
+                            takeover_cause=exc.cause,
                         )
                         self.engine._save(task)
         # Confirm the result even if another window has since covered it.

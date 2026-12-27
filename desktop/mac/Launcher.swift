@@ -45,10 +45,14 @@ final class AppController: NSObject, NSApplicationDelegate {
     engine.dismiss = { [weak self] in
       guard let self else { return }
       let behavior = self.panel.animationBehavior
-      if self.engine.task.pointerSpeed == "rapid" { self.panel.animationBehavior = .none }
+      let rapid =
+        self.engine.task.pointerSpeed == "rapid" || self.engine.pointerSpeed == "rapid"
+        || self.engine.task.dragSpeed == "rapid"
+      if rapid { self.panel.animationBehavior = .none }
       self.panel.orderOut(nil)
       self.panel.animationBehavior = behavior
     }
+    engine.restore = { [weak self] in self?.show() }
     engine.speedChanged = { [weak self] speed in self?.positionPanel(rapid: speed == "rapid") }
     engine.changed = { [weak self] snapshot in self?.refresh(snapshot) }
     bindKeys()

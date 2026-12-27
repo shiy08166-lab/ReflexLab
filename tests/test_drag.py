@@ -165,6 +165,23 @@ class Control(unittest.IsolatedAsyncioTestCase):
                     self.engine.request(op, task_id=task["id"])["phase"], phase
                 )
 
+    def test_cause_survives_status_but_clears_on_explicit_resume(self):
+        atomic(
+            self.root / "drag-ready.json",
+            dict(id="session", speed="rapid", files=SAMPLES),
+        )
+        with host_lock(self.root, "drag-ready"):
+            task = self.engine.request("drag", goal=GOAL)
+        self.engine.request("pause", task_id=task["id"])
+        paused = self.engine._load()
+        paused.update(pause_reason="takeover", takeover_cause="position")
+        self.engine._save(paused)
+        view = self.engine.request("status", task_id=task["id"])
+        self.assertEqual(view["takeover_cause"], "position")
+        resumed = self.engine.request("resume", task_id=task["id"])
+        self.assertNotIn("takeover_cause", resumed)
+        self.assertNotIn("pause_reason", resumed)
+
     async def test_one_workspace_one_task(self):
         with (
             patch("reflexlab.mac_drag.attr", return_value="window"),
