@@ -24,14 +24,29 @@ Click any part to download the **3D demo**. Open the HTML file in a desktop brow
 
 This pre-release is signed locally without Apple Developer ID or notarization. If macOS blocks it, leave security settings in place and try the [standalone 3D demo](https://github.com/shiy08166-lab/ReflexLab/releases/download/v0.3.0-alpha.1/ReflexLab-0.3.0-alpha.1-Explorer.html).
 
+## How the two models work together
+
+**Choose your planner and decision model independently.** The [Alpha 2 source preview](docs/desktop-trial.md#choose-your-models-in-alpha-2) lets you replace either model or both, even across providers. We recommend **DeepSeek Flash** for planning and **Qwen `decision-model`** for decisions. Both providers are optional.
+
+Browser searches, prepared file drags and Codex MCP tasks use **local decisions by default**. In **On demand** mode, the planner turns the goal into a sequence of instructions in the background. ReflexLab can execute and verify explicit steps without waiting for the plan. When a step needs a default, the decision model receives that step’s instruction and the available choices.
+
+![On-demand flow. The local engine runs explicit steps directly. For an inferred choice, the decision model receives the planner’s instruction and local candidates. ReflexLab checks the choice before acting and verifies the result.](docs/images/model-coordination.svg)
+
+Each example below uses one planning call in **On demand** mode. Only the last few words change.
+
+| Apple US request | Expected decision model calls |
+| --- | --- |
+| Search Apple for iPhone, filter Accessories and **open the first result** | **0** · The filter and result number are explicit. |
+| Search Apple for iPhone, filter Accessories and **open details** | **1** · The model checks whether to open the first result by default. |
+
+For an inferred filter or result number, ReflexLab proceeds only if the model selects the proposed option with **at least 0.80 confidence**. A missing or ambiguous target stops the task. After opening a product, ReflexLab checks its URL and heading before recording success.
+
 ## Optional API keys
 
-**We recommend DeepSeek Flash + Qwen `decision-model` for optional model assistance.** Browser searches, prepared file drags and Codex MCP run locally by default. You can use them without either account.
-
 - **Alpha 1 · Download above.** The sample uses the recommended pair. Open **Trial setup → Models** and enter your own DeepSeek key. For Qwen, choose **Token Plan** and enter your plan key, or choose **Beijing workspace** and enter your Model Studio workspace ID and its key. Check the consent box and choose **Run once with my keys**.
-- **Alpha 2 · Source preview.** [Choose either model independently](docs/desktop-trial.md#choose-your-models-in-alpha-2). Both roles accept compatible Chat Completions endpoints. The decision model also supports System One. Choose **Practice**, **Next desktop task** or **Next MCP task**. For a [live task](docs/desktop-trial.md#authorize-one-live-task), authorize one search or prepared Finder drag and start it within five minutes.
+- **Alpha 2 · Source preview.** In **Trial setup → Models**, [configure each role](docs/desktop-trial.md#choose-your-models-in-alpha-2). Both accept compatible Chat Completions endpoints. The decision model also supports System One. Choose **Practice**, **Next desktop task** or **Next MCP task**. For a [live task](docs/desktop-trial.md#authorize-one-live-task), authorize one search or prepared Finder drag and start it within five minutes.
 
-Each authorized task can make **one planning request and up to three decisions**. The planner receives a text goal. **Every step** waits for a model decision before each action. **On demand** plans in parallel, runs explicit steps locally and asks the decision model to check inferred filters or result numbers. Live tasks can share search terms, public labels or sample filenames with your providers. Providers may charge for requests. The [benchmark CLI](docs/setup.md#cloud-mode) uses separate settings.
+Each authorized task can make **one planning request and up to three decision requests**. In **Every step** mode, ReflexLab waits for the plan and asks the decision model to confirm each action. Live tasks can share search terms, public labels or sample filenames with your providers. Providers may charge for requests. The [benchmark CLI](docs/setup.md#cloud-mode) uses separate settings.
 
 [Desktop guide](docs/desktop-trial.md) · [CLI quick start](#first-run) · [Build from source](docs/desktop.md) · [Benchmark results](#benchmark-results) · [Browser comparisons](#browser-comparisons) · [Benchmark protocol](docs/benchmark.md)
 
