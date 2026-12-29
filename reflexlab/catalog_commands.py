@@ -1,4 +1,4 @@
-"""Bilingual named-result instructions. Only these public starting pages are available."""
+"""Multilingual named-result instructions. Only these public starting pages are available."""
 
 from __future__ import annotations
 
@@ -49,8 +49,24 @@ ZH = re.compile(
     r"[。.]?(?:只用当前测试网页的控件,看到详情标题后停止。)?",
     re.I,
 )
+# Require quoted site labels in these templates so translated verbs never
+# become part of an arbitrary title or an extra instruction.
+QUOTED = r'"[^"\n]{1,180}"'
+JA = re.compile(
+    rf"(?P<site>{SITE})\s*で\s*(?P<query>{QUOTED})\s*を検索(?:し|して)[、,]?\s*"
+    rf"(?P<facet>{QUOTED})\s*で絞り込(?:み|んで)[、,]?\s*(?P<title>{QUOTED})\s*を"
+    rf"(?:開く|開き[、,]?\s*見出しが\s*(?P<heading>{QUOTED})\s*であることを確認する)[。.]?",
+    re.I,
+)
+ES = re.compile(
+    rf"En (?P<site>{SITE}),? busca (?P<query>{QUOTED}), filtra por (?P<facet>{QUOTED})"
+    rf",? y abre (?P<title>{QUOTED})(?: con el encabezado (?P<heading>{QUOTED}))?[.]?",
+    re.I,
+)
 UNSUPPORTED = re.compile(
     r"https?[:/]|www\.|@|[<>{};\\]|//|登录|登入|购买|購買|支付|加购|购物车|下单|下载|上传|提交|删除|注册|发送"
+    r"|購入|ログイン|支払|カート|削除|送信|ダウンロード|アップロード"
+    r"|\b(comprar?|pagar?|eliminar?|carrito|enviar?|descargar?|iniciar? sesión)\b"
     r"|\b(buy|purchase|checkout|cart|log ?in|sign in|delete|submit|send|pay|download|upload|register)\b",
     re.I,
 )
@@ -75,12 +91,21 @@ def catalog_plan(instruction):
     if any(ord(c) < 32 for c in text):
         raise Stopped(HINT)
     text = " ".join(
-        text.translate(str.maketrans({c: '"' for c in "「」『』“”"})).split()
+        text.translate(str.maketrans({c: '"' for c in "「」『』“”«»"})).split()
     )
-    match = ZH.fullmatch(text) or EN.fullmatch(text)
+    match = (
+        ZH.fullmatch(text)
+        or EN.fullmatch(text)
+        or JA.fullmatch(text)
+        or ES.fullmatch(text)
+    )
     if not match:
         # A book or accessory named after a catalog still belongs to the requested store.
-        if re.search(r"\b(apple|sanmin)\b|三民|苹果官网|蘋果官網", text, re.I):
+        if re.search(
+            r"\b(apple|sanmin)\b|(?:Apple(?: US)?|Sanmin|アップル)\s*で|三民|苹果官网|蘋果官網",
+            text,
+            re.I,
+        ):
             return None
         raise Stopped(HINT)
     fields = match.groupdict()

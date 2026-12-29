@@ -1,6 +1,6 @@
 # ReflexLab Desktop 0.3.0 Alpha
 
-A macOS menu bar app for read-only searches in Chrome and [sample file drags between Finder and TextEdit](#drag-files-from-finder-into-textedit). Type an English or Chinese instruction, watch the three steps, and take control at any point. Codex and other MCP clients use the same task engine. This page covers building from source. The [Apple Silicon trial guide](desktop-trial.md) covers the self-contained app, its optional setup panel and its separate local data folder.
+A macOS menu bar app for read-only searches in Chrome and [sample file drags between Finder and TextEdit](#drag-files-from-finder-into-textedit). Type a supported instruction in English, Simplified Chinese, Traditional Chinese, Japanese or Spanish. Follow each step and take control at any point. The [Windows preview](windows.md) shares the two shopping adapters. Codex and other MCP clients use the same task engine. This page covers building from source. The [Apple Silicon trial guide](desktop-trial.md) covers the self-contained app, its optional setup panel and its separate local data folder.
 
 ## Try a task
 
@@ -11,6 +11,9 @@ A macOS menu bar app for read-only searches in Chrome and [sample file drags bet
 | Find Python on Sanmin, filter Traditional Chinese books and open the second result | Check the book type and open the second matching book. |
 | 在三民书局搜索 Excel，筛选外文书 | Stop on the filtered results page. |
 | Search Apple for MacBook Air | Stop on the search page. |
+| 在蘋果官網搜尋 iPhone，篩選配件，打開第一項 | Verify the first accessory. |
+| 三民書局で「Python」を検索し、繁体字の本で絞り込み、2番目の結果を開く | Verify the second book. |
+| Busca iPhone en Apple, filtra por accesorios y abre el primer resultado | Verify the first accessory. |
 | On Arduino, search for “uno”, filter by “Board” and open “Arduino Uno Rev3” | Find the named board in the official store. |
 | 在 Adafruit 搜索“keyboard”，筛选“Mechanical Keyboards”，打开“Anodized Aluminum Metal Keyboard Plate for 60% / GH60 Cases” | Open the matching product after applying the category. |
 | On Project Gutenberg, search for “austen”, filter by “Authors” and open “Austen, Jane” with heading “Books by Austen, Jane” | Verify the author page when its heading differs from its link. |
@@ -19,7 +22,9 @@ The Apple US filter is Accessories. Sanmin supports Traditional Chinese books (�
 
 The last three examples need the optional catalog runtime. Open **More** in the panel to try one. Give the exact visible filter and link text. Quote names containing commas. If the heading differs from the link, add “with heading” or “确认标题为” and the expected text. The three catalog entries define public starting pages. The locator shares the same code across all three sites.
 
-A small local parser recognizes these English and Chinese patterns. Review the store, search term and selected result in the panel. This alpha cannot navigate arbitrary sites, rank by price, sign in, use a cart or check out. The default browser mode requires no model weights, paid endpoint, screen recording or macOS Accessibility access. The [native pointer](#native-pointer-on-macos) is optional and requires two additional permissions.
+The interface language and instruction language are independent. Choose **Settings → Language** to change built-in examples. Edited requests keep their original text. English is the initial choice for new installations. The source build remembers an explicit language selection from earlier versions.
+
+The parser recognizes bounded patterns in all five languages. For named results, keep the site's own filter and heading text in quotes. Try `Arduinoで「uno」を検索し、「Board」で絞り込み、「Arduino Uno Rev3」を開く` or `En Arduino, busca «uno», filtra por «Board» y abre «Arduino Uno Rev3»`. Review the store, search term and selected result in the panel. This alpha cannot navigate arbitrary sites, rank by price, sign in, use a cart or check out. The default browser mode requires no model weights, paid endpoint, screen recording or macOS Accessibility access. The [native pointer](#native-pointer-on-macos) is optional and requires two additional permissions.
 
 ## Install on a Mac
 
@@ -125,6 +130,12 @@ Try a real cross-app drag with disposable files. This feature requires the [nati
 > Drag Ocean.txt, Pine.txt, Coral.txt from Finder to RL-List in TextEdit.
 
 > 从 Finder 的 RL-Files 窗口依次把 Ocean.txt、Pine.txt、Coral.txt 逐个拖到右侧文本编辑的 RL-List 文稿末尾。
+
+> 從 Finder 的 RL-Files 視窗依序將 Ocean.txt、Pine.txt、Coral.txt 逐一拖到「文字編輯」的 RL-List 文件末尾。
+
+> FinderからOcean.txt、Pine.txt、Coral.txtを順番にテキストエディットのRL-Listの末尾にドラッグする。
+
+> Arrastra Ocean.txt, Pine.txt, Coral.txt desde Finder al final de RL-List en TextEdit.
 
 **Rapid** moves the panel aside on wide displays, follows a short route into TextEdit and gives you less time to intervene. Use a slower setting to watch the pointer. Move the mouse or type to take over. Rapid only applies to a locally prepared Finder drag. It leaves browser clicks and the macOS tracking speed unchanged. See the [first-drop retest](drag-first.md) and the [earlier Rapid measurements](drag-speed.md).
 

@@ -36,6 +36,14 @@ Use any supported instruction language regardless of the interface language. A s
 
 Instructions use bounded search patterns. They do not translate the store itself. The page must contain the requested filter and enough visible results. A detail page must match the selected address and heading. Purchases, form submission, arbitrary URLs and OS-wide mouse control are unavailable.
 
+## Check a physical Windows machine
+
+- Record the Windows version, Chrome major version and display scale. Try the task window at your usual scale, then check the longest labels in Spanish and Japanese. Edit the query and switch languages. Your edit should stay in place after switching.
+- Use one clean test profile. Start with local mode, run the two examples, then separately check Pause, Resume and Stop. An intentional stop belongs in a controls test, outside the scored runs. Check that a new task works afterward.
+- For timing, keep the same query, result position, browser state and model mode. Alternate Desktop and MCP on the Apple example for three pairs. Count a failed first attempt even if a retry succeeds. Keep the first pair separate from warm repeats. Record the client, completed tasks, per-step mean, nearest-rank P95 and full task time. Keep search, filtering and detail times separate as well.
+- A three-step Apple task finishes only after the selected product heading is verified. Report any sign-in or verification page as a blocked attempt. Keep raw reports local. Share aggregate numbers without titles, paths, account data or keys.
+- These measurements use the standard browser path. The separate experimental detail preloader and the existing Mac benchmark are different configurations.
+
 ## Optional models
 
 All decisions are local by default. A web search still sends the query to the selected store. No provider account is included.

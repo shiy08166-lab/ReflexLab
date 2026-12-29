@@ -16,9 +16,11 @@ ReflexLab measures how long it takes a computer agent to complete each step of a
 
 Click any part to download the **3D demo**. Open the HTML file in a desktop browser to rotate all three models and compare ReflexLab and Skydive step by step. No installation is required.
 
-## Windows preview
+## Desktop previews
 
-[Try the portable Windows x64 build](docs/windows.md) for local practice, read-only shopping in Chrome and Codex MCP. The Windows panel supports English, Simplified Chinese, Traditional Chinese, Japanese and Spanish. Each language includes editable examples for Apple US and Sanmin. The preview is a separate CI artifact. The DMG above is for Mac.
+[Try the portable Windows x64 build](docs/windows.md) for local practice, read-only shopping in Chrome and Codex MCP. The Windows panel supports English, Simplified Chinese, Traditional Chinese, Japanese and Spanish. Each language includes editable examples for Apple US and Sanmin. Windows builds are available as CI artifacts.
+
+The [Mac source preview](docs/desktop.md#try-a-task) has the same five languages. Choose one in Trial setup or in **Settings → Language**. The published Mac Alpha 1 above still has its original two-language interface.
 
 ## Install the Mac app
 
@@ -256,7 +258,7 @@ Run `python3 -m scripts.benchmark_table` from the repository root to rebuild bot
 
 </details>
 
-Press **Control + Option + R** on a Mac and try `On Arduino, search for "uno", filter by "Board" and open "Arduino Uno Rev3"`. The SwiftUI panel and Codex MCP accept the same English and Chinese instructions. Watch each verified step, pause, resume or stop from either client.
+Press **Control + Option + R** on a Mac and try `On Arduino, search for "uno", filter by "Board" and open "Arduino Uno Rev3"`. The SwiftUI panel and Codex MCP accept the same supported instructions in all five languages. Watch each verified step, pause, resume or stop from either client.
 
 - **Named results** on Arduino, Adafruit and Project Gutenberg use the optional catalog runtime. It reads DOM labels first, checks Chromium accessibility names next and falls back to local Vision OCR in a dedicated browser.
 - **Native pointer** is optional on a single-display Mac. Choose a movement speed in the panel to watch clicks on named results. Move the mouse or type to take over. A detected verification prompt pauses the task for you. The [local gesture API](docs/desktop.md#use-the-gesture-api) also supports dragging.

@@ -83,7 +83,8 @@ def _localized_plan(text, include_defaults):
     )
     category = "繁體書" if site == "sanmin" else "Accessories"
     if parts["filter"]:
-        category = _EXTRA_FILTERS[parts["filter"].casefold()]
+        category = _EXTRA_FILTERS.get(parts["filter"].casefold())
+        need(category, "Unexpected filter.")
         need((site == "apple-us") == (category == "Accessories"), "Unexpected filter.")
     n = parts.get("index") or parts.get("number")
     token = n.casefold().removesuffix("番目") if n else ""
