@@ -54,6 +54,12 @@ Each authorized task can make **one planning request and up to three decisions**
 
 The results below identify their own execution paths. The 3D retest ran locally. **178 ms is a project target.** We have no cost study or OSWorld score.
 
+### Apple US · Early product lookup
+
+**Both clients completed the task on their first attempt.** The extension loaded a detail tab while the visible search and filter ran. Opening the verified result took 54.50 ms in SwiftUI and 46.04 ms via Codex MCP. The full six-step mean fell from 1,000.40 to **807.63 ms**. P95 rose from 1,636.40 to **2,827.29 ms**. Both missed the 178 ms target.
+
+[See the search, filter and open times, background overlap and model use](docs/benchmark.md#early-product-lookup-on-apple-us).
+
 ### On-demand decisions in the Mac app
 
 **Both clients finished both tasks on the first attempt.** DeepSeek planned each task in the background. The instructions specified every choice, so the app made zero Qwen calls across 12 steps. Planning still used the API.

@@ -190,6 +190,14 @@ Each tool returns JSON text on success. Read `phase` and `steps`. Active phases 
 3. In local mode, the `LocalRanker` and candidate validator select a category from observed labels. In on-demand mode the app checks the requested category against the observed labels and asks the decision model to confirm any inferred category. An exact match is required. Apple uses the visible category button and checks its selected state. Sanmin validates the category link before navigation, then checks the active filter and destination.
 4. The engine chooses the requested result from visible, distinct links inside the store's result list. The worker verifies the same position, link and title again just before navigation. A matching final location and heading are required for a verified detail step.
 
+### Early product lookup in the trial
+
+In the dedicated trial browser, a fully specified Apple US Accessories task in **On demand** mode can start one additional public catalog GET alongside the search. This request omits credentials and referrer, rejects redirects and accepts at most 1 MiB of JSON. The storefront response format can change. A missing, late or invalid response leaves normal navigation available.
+
+The extension may load one same-store product tab in the background before the visible filter finishes. The tab uses the dedicated profile's normal browser session. Use a fresh, signed-out test profile. The extension discards tracking parameters and checks the visible list again before switching. It promotes only a matching task-owned tab and verifies the resulting page heading. The search tab stays open. A preview that the user activates, pins, moves to another window or navigates elsewhere is left alone. Pausing or stopping cancels a pending prediction.
+
+Local-only and every-step execution, inferred choices, regular Chrome and Sanmin keep the standard route. No additional extension permissions are required. [Timing definitions and measured results](benchmark.md#early-product-lookup-on-apple-us).
+
 ### Named catalog results
 
 The [generic locator](catalog.md) handles the other three sites in a fresh Chrome for Testing window. The parser accepts only the listed starting points and named results. A site name selects a starting URL. No search URLs, filter IDs or product paths are supplied to the locator. It tries visible DOM text, Chromium's accessibility tree and finally local macOS Vision OCR. AX here means browser semantics. The OCR helper receives a PNG of the current tab viewport in memory and returns candidate labels and coordinates. Images are discarded. No broader extension host access is required.

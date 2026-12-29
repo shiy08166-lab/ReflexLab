@@ -1,4 +1,4 @@
-// This worker owns only the tab that it creates for the current task.
+// The worker uses only the search and optional product tabs it creates for the task.
 // No content scripts run on unrelated pages. There is no page-to-host API.
 const HOST = "lab.reflexlab.desktop";
 let port, task, connecting = false, retries = 0;
@@ -13,6 +13,7 @@ function attach() {
   channel.onDisconnect.addListener(() => {
     const reason = chrome.runtime.lastError?.message || "Desktop disconnected";
     if (port !== channel) return;
+    discard(task);
     port = task = null;
     chrome.action.setTitle({title: reason + ". Click to reconnect."});
     chrome.action.setBadgeText({text: "!"});
@@ -23,6 +24,7 @@ function attach() {
     retries = 0;
     chrome.action.setBadgeText({text: cmd.phase === "paused" ? "II" : cmd.phase === "running" ? String(cmd.index + 1) : ""});
     chrome.action.setTitle({title: "ReflexLab · " + cmd.phase});
+    if (cmd.phase !== "running" || task?.id !== cmd.id) discard(task);
     if (cmd.phase === "idle") { task = null; return; }
     if (task?.id !== cmd.id) task = {id: cmd.id, tab: null, sent: -1};
     task.phase = cmd.phase;
@@ -33,6 +35,9 @@ function attach() {
     }
   });
 }
+chrome.tabs.onActivated?.addListener(({tabId}) => {
+  if (task?.preview?.tab === tabId) task.preview.claimed = true;
+});
 chrome.runtime.onStartup.addListener(attach);
 chrome.runtime.onInstalled.addListener(attach);
 chrome.action.onClicked.addListener(attach);
@@ -106,13 +111,151 @@ function inspect(cmd, mode) {
   return {url: page, selected: category, products: result};
 }
 
+// Only for explicit Apple accessory requests in the dedicated testing profile.
+// A prediction never supplies a receipt, triggers a click or overrides the visible list.
+const STORE = "https://www.apple.com";
+const MAX_BYTES = 1024 * 1024;
+
+function predictedItem(data, position) {
+  const group = data?.body?.results?.accessories?.accessories;
+  const items = group?.tiles?.items;
+  if (String(data?.head?.status) !== "200" || data.body.pageNumber !== 1 ||
+      group?.type !== "accessories" || group.hasResults !== true ||
+      !Array.isArray(items) || items.length < position || items.length > 100 ||
+      !Number.isInteger(position) || position < 1 || position > 10) return null;
+  const seen = new Set();
+  for (let i = 0; i < position; i++) {
+    const row = items[i], raw = row?.value?.link?.url, title = row?.value?.title;
+    if (row?.index !== i || row.position !== i + 1 ||
+        typeof raw !== "string" || raw.length > 2048 ||
+        typeof title !== "string" || !title.trim() || title.length > 280) return null;
+    // A relative path from the public results schema, with tracking discarded.
+    const path = raw.split(/[?#]/, 1)[0];
+    if (!/^\/shop\/product\/[a-z0-9_-]+(?:\/[a-z0-9_-]+)*\/?$/i.test(path) ||
+        /\b(?:cart|checkout|account|login|logout|add|buy|delete|order|pay|subscribe)\b/i.test(path) ||
+        seen.has(path)) return null;
+    seen.add(path);
+    if (i + 1 === position) {
+      return {url: STORE + path, title: title.normalize("NFKC").replace(/\s+/g, " ").trim()};
+    }
+  }
+  return null;
+}
+
+async function readCatalog(query, position, signal) {
+  const endpoint = STORE + "/shop/searchresults/internalmvc?find=" +
+    encodeURIComponent(query) + "&src=aos&tab=accessories";
+  const response = await fetch(endpoint, {
+    credentials: "omit", redirect: "error", referrerPolicy: "no-referrer",
+    headers: {Accept: "application/json"}, signal,
+  });
+  if (response.status !== 200 || !/^application\/json\b/i.test(response.headers.get("content-type")) ||
+      Number(response.headers.get("content-length")) > MAX_BYTES || !response.body) return null;
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder("utf-8", {fatal: true});
+  let text = "", bytes = 0;
+  try {
+    for (;;) {
+      const {done, value} = await reader.read();
+      if (done) break;
+      bytes += value.byteLength;
+      if (bytes > MAX_BYTES) return null;
+      text += decoder.decode(value, {stream: true});
+    }
+    return predictedItem(JSON.parse(text + decoder.decode()), position);
+  } finally {
+    reader.cancel().catch(() => {});
+  }
+}
+
+function ownedPreview(p, tab) {
+  return tab && tab.id === p.tab && tab.windowId === p.window &&
+    tab.openerTabId === p.parent && !tab.active && !tab.pinned && !p.claimed &&
+    (tab.pendingUrl || tab.url) === p.item.url;
+}
+
+function discard(job) {
+  const p = job?.preview;
+  if (!p) return;
+  p.cancelled = true;
+  p.controller.abort();
+  if (p.tab == null || p.claimed || p.closing) return;
+  p.closing = true;
+  // Leave user-activated, repurposed or moved tabs alone.
+  chrome.tabs.get(p.tab).then(tab => {
+    if (ownedPreview(p, tab)) return chrome.tabs.remove(tab.id);
+  }).catch(() => {});
+}
+
+async function prepare(job, cmd, opening, started) {
+  const p = job.preview = {
+    controller: new AbortController(), started, stats: {catalog_requested: 1},
+  };
+  const allowed = () => task === job && !p.cancelled && job.phase === "running" && job.index < 2;
+  const timer = setTimeout(() => p.controller.abort(), 4000);
+  try {
+    p.item = await readCatalog(cmd.catalogQuery, cmd.position, p.controller.signal);
+    p.stats.catalog_ms = performance.now() - started;
+    p.stats.catalog_resolved = Number(!!p.item);
+    if (!p.item || !allowed()) return;
+    const source = await opening;
+    if (!allowed()) return;
+    const parent = await chrome.tabs.get(source.id);
+    if (!allowed() || !parent.active || parent.windowId !== source.windowId) return;
+    const current = parent.pendingUrl || parent.url;
+    if (current && current !== "about:blank" && !sameSearch(current, cmd.search)) return;
+    p.parent = source.id;
+    p.window = source.windowId;
+    p.stats.preview_start_ms = performance.now() - started;
+    const tab = await chrome.tabs.create({
+      active: false, windowId: p.window, openerTabId: p.parent, url: p.item.url,
+    });
+    p.tab = tab.id;
+    if (!allowed()) discard(job);
+  } catch {
+    p.stats.catalog_unavailable = 1;
+  } finally {
+    clearTimeout(timer);
+    p.controller.abort();
+  }
+}
+
+function sameSearch(value, expected) {
+  const current = new URL(value);
+  const path = url => url.pathname.replace(/^\/us\//, "/").toLowerCase();
+  return current.origin === STORE && path(current) === path(new URL(expected));
+}
+
+async function promote(job, cmd, timing, active) {
+  const p = job.preview;
+  if (!p) return false;
+  Object.assign(timing, p.stats);
+  timing.preview_reused = 0;
+  timing.catalog_match = Number(p.item?.url === cmd.target && p.item.title === cmd.title);
+  if (!timing.catalog_match || p.tab == null || p.cancelled) return false;
+  const [origin, tab] = await Promise.all([job.tab, p.tab].map(id => chrome.tabs.get(id).catch(() => null)));
+  if (!origin?.active || !sameSearch(origin.pendingUrl || origin.url || "about:blank", cmd.search)) {
+    throw Error("tab");
+  }
+  if (!ownedPreview(p, tab) || !active() || p.cancelled || job.phase !== "running") return false;
+  p.claimed = true;
+  const start = performance.now();
+  timing.preview_lead_ms = start - p.started - p.stats.preview_start_ms;
+  const selected = await chrome.tabs.update(p.tab, {active: true}).catch(() => null);
+  if (!selected?.active) return false;
+  job.tab = selected.id;
+  timing.preview_reused = 1;
+  timing.promote_ms = performance.now() - start;
+  return true;
+}
+
 async function run(job, cmd, channel) {
   const active = () => task === job && job.index === cmd.index && port === channel;
   const ready = async () => {
     while (active() && job.phase === "paused") await delay(80);
     if (!active()) throw Error("cancelled");
   };
-  const timing = {format: 2, checks: 0};
+  const timing = {format: 4, checks: 0};
   const zero = performance.now();
   const send = data => {
     if (active()) channel.postMessage({id: cmd.id, index: cmd.index, timing, ...data});
@@ -181,8 +324,14 @@ async function run(job, cmd, channel) {
     await ready();
     if (cmd.index === 0) {
       if (!cmd.search.startsWith(prefix + (apple ? "/us/search/" : "/search?k="))) throw Error("changed");
-      const tab = await chrome.tabs.create({url: cmd.search, active: true});
-      job.tab = tab.id;
+      const opening = chrome.tabs.create({url: cmd.search, active: true});
+      if (apple && cmd.category === "Accessories" && typeof cmd.catalogQuery === "string" &&
+          cmd.catalogQuery.length > 0 && cmd.catalogQuery.length <= 128 &&
+          cmd.search === STORE + "/us/search/" + encodeURIComponent(cmd.catalogQuery).replace(/[!'()*]/g,
+            c => "%" + c.charCodeAt(0).toString(16).toUpperCase())) {
+        prepare(job, cmd, opening, zero);
+      }
+      job.tab = (await opening).id;
       send({observation: await observe("search")});
     } else if (cmd.index === 1) {
       const chosen = await observe("choose");
@@ -195,7 +344,11 @@ async function run(job, cmd, channel) {
       if (!cmd.target.startsWith(prefix + (apple ? "/shop/product/" : "/product/index/"))) throw Error("changed");
       await observe("recheck");
       await ready();
-      await chrome.tabs.update(job.tab, {url: cmd.target});
+      if (!await promote(job, cmd, timing, active)) {
+        discard(job);
+        await ready();
+        await chrome.tabs.update(job.tab, {url: cmd.target});
+      }
       send({observation: await observe("detail")});
     }
   } catch (e) {

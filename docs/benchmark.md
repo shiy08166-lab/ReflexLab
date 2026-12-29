@@ -22,6 +22,38 @@ The four synthetic tasks each contain three stages with six choices. The test st
 - Browser time starts after setup. The bookstore starts planning and preparation at the first step. Consecutive verification timestamps count overlap once. Use `including_warmup_ms` to charge the optional HEAD request to the first step. Other page loads can overlap. Do not add all navigation durations together.
 - P95 is the observation at rank ceil(0.95 × n) after sorting. With 12 or fewer steps it equals the maximum. One run is a diagnostic, not evidence of stable tail performance.
 
+## Early product lookup on Apple US
+
+**SwiftUI and Codex MCP each completed the task on the first attempt.** Both used the predicted product tab and verified the same first result as [the #111 baseline](https://github.com/shiy08166-lab/ReflexLab/pull/111). The open step took less than 55 ms in both runs. Search and filtering still exceeded 178 ms.
+
+> Search Apple for iPhone, filter Accessories and open the first result
+
+| Build and client | Search (ms) | Filter (ms) | Open (ms) | Mean step (ms) | P95 step (ms) | Task (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| #111 · SwiftUI | 1,636.40 | 1,194.57 | 1,634.92 | 1,488.63 | 1,636.40 | 4,465.89 |
+| Early lookup · SwiftUI | 889.88 | 2,827.29 | 54.50 | 1,257.23 | 2,827.29 | 3,771.69 |
+| #111 · Codex MCP | 775.14 | 257.66 | 503.72 | 512.18 | 775.14 | 1,536.53 |
+| Early lookup · Codex MCP | 754.79 | 273.29 | 46.04 | 358.04 | 754.79 | 1,074.16 |
+
+Across six steps, mean time fell from 1,000.40 to **807.63 ms** (−19.27%). P95 rose from 1,636.40 to **2,827.29 ms** (+72.78%). The slowest step was the SwiftUI filter. Both complete tasks were faster than their historical counterparts. Only the two open steps met the 178 ms target.
+
+### Where the work happened
+
+| Client | Product data available | Background head start | Tab activation | Full open step |
+| --- | ---: | ---: | ---: | ---: |
+| SwiftUI | 2,031.5 ms | 1,682.8 ms | 5.7 ms | 54.50 ms |
+| Codex MCP | 317.7 ms | 709.6 ms | 5.3 ms | 46.04 ms |
+
+The extension starts a public catalog request with the search. It extracts one product from the response and starts loading the detail page in a background tab. The visible search, category click and list checks still run. A fresh match on ordinal, title and address is required before the tab switch. The extension then verifies the actual page and heading.
+
+Product data time starts at the first extension command. The head start runs from requesting a background tab to requesting activation. These intervals **overlap** the search and filter clocks. The open step measures the remaining work once filtering is verified. The complete task clock includes the earlier loading.
+
+**Model use.** Both fresh `deepseek-flash` plans succeeded and finished before the tasks ended. Local decisions covered 6/6 steps. Qwen `decision-model` received 0/6 requests because the filter and ordinal were explicit. There were no saved plans or retries.
+
+**Reproduction and limits.** Use the [dedicated testing browser and On demand mode](desktop-trial.md#authorize-one-live-task) with a fresh profile for each client. Submit the instruction above through SwiftUI, then through a Codex MCP tool call without an outer model turn. Start with a blank tab. Measure from engine admission to the last verified effect, including any in-task preloading. Record browser startup separately. [Summarize each build separately](#summarize-your-own-model-runs).
+
+This experiment starts from #111 and keeps its DOM checks. The comparison uses archived runs on the same Mac. Network conditions and the storefront can change. With three steps per client and six overall, nearest-rank P95 is the maximum in each group. One pair cannot establish long-term reliability or isolate the effect of preloading.
+
 ## On-demand decisions in Alpha 2
 
 **All four new tasks passed on the first attempt.** SwiftUI and Codex MCP each ran one search and one prepared drag on the same Mac. Both drags met the 178 ms target for mean and P95 per step. All six web steps exceeded it.
