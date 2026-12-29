@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import fcntl
+import errno
 import json
 import math
 import os
@@ -23,6 +23,30 @@ LIVE = {"running", "paused"}
 EXTENSION = "ghdeaeeghjleimjholnmahbnknpbiggm"
 HOST = "lab.reflexlab.desktop"
 HOME = Path.home() / "Library/Application Support/ReflexLab"
+
+
+def _lock_file(file, *, wait=False):
+    """Hold the first byte on Windows or the whole POSIX file until close."""
+    if os.name != "nt":
+        import fcntl
+
+        fcntl.flock(file, fcntl.LOCK_EX | (0 if wait else fcntl.LOCK_NB))
+        return
+
+    import msvcrt
+
+    file.seek(0)
+    deadline = time.monotonic() + 5
+    while True:
+        try:
+            msvcrt.locking(file.fileno(), msvcrt.LK_NBLCK, 1)
+            return
+        except OSError as exc:
+            if exc.errno not in (errno.EACCES, errno.EAGAIN, errno.EDEADLK):
+                raise
+            if not wait or time.monotonic() >= deadline:
+                raise BlockingIOError("Desktop control is busy") from None
+            time.sleep(0.005)
 
 
 def page_times(receipt):
@@ -71,13 +95,13 @@ class Desktop:
     @contextmanager
     def _lock(self):
         with (self.root / "control.lock").open("a") as f:
-            fcntl.flock(f, fcntl.LOCK_EX)
+            _lock_file(f, wait=True)
             yield
 
     def online(self, name="host"):
         try:
             with (self.root / (name + ".lock")).open("a") as f:
-                fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                _lock_file(f)
                 return False
         except BlockingIOError:
             return True
@@ -117,7 +141,7 @@ class Desktop:
 
     def _load(self):
         task = (
-            json.loads(self.path.read_text())
+            json.loads(self.path.read_text(encoding="utf-8"))
             if self.path.exists()
             else {"phase": "idle"}
         )
@@ -164,7 +188,7 @@ class Desktop:
         if self.online("drag-ready"):
             path = self.root / "drag-ready.json"
             if path.exists():
-                return json.loads(path.read_text())
+                return json.loads(path.read_text(encoding="utf-8"))
         return None
 
     def _view(self, task):
@@ -221,7 +245,7 @@ class Desktop:
                     )
                     history = self.root / "runs" / (task_id + ".json")
                     need(history.is_file(), "Unknown task.")
-                    task = json.loads(history.read_text())
+                    task = json.loads(history.read_text(encoding="utf-8"))
                 return self._view(task)
             if method in ("run", "drag"):
                 need(
@@ -425,7 +449,7 @@ def host_lock(root, name="host"):
     # The native process holds this descriptor for the lifetime of the Chrome port.
     lock = (root / (name + ".lock")).open("a")
     try:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        _lock_file(lock)
     except OSError:
         lock.close()
         raise

@@ -1,0 +1,63 @@
+# Key	English	简体中文	繁體中文	日本語	Español
+task	Task	任务	任務	タスク	Tarea
+setup	Connections	连接	連線	接続	Conexiones
+models	Models	模型	模型	モデル	Modelos
+connected	Chrome connected	Chrome 已连接	Chrome 已連線	Chrome 接続済み	Chrome conectado
+offline	Chrome offline	Chrome 未连接	Chrome 未連線	Chrome 未接続	Chrome sin conexión
+shortcut	Show window	唤醒窗口	顯示視窗	ウィンドウを表示	Mostrar ventana
+unavailable	Shortcut unavailable	快捷键不可用	快捷鍵無法使用	ショートカットは使用できません	Atajo no disponible
+goal	What should Chrome look up?	想用 Chrome 查什么？	想用 Chrome 查什麼？	Chrome で何を検索しますか？	¿Qué quieres buscar en Chrome?
+scope	Read-only searches on Apple US and Sanmin. No purchases.	仅在苹果美国官网和三民书局查询，不会下单。	僅在 Apple 美國官網及三民書局查詢，不會下單。	Apple 米国サイトと三民書局の閲覧専用です。購入は行いません。	Solo consultas en Apple EE. UU. y Sanmin. No se realizan compras.
+apple	Search Apple for iPhone, filter Accessories and open the first result	在苹果官网搜索 iPhone，筛选配件，打开第一项	在蘋果官網搜尋 iPhone，篩選配件，打開第一項	Appleで「iPhone」を検索し、アクセサリで絞り込み、最初の結果を開く	Busca iPhone en Apple, filtra por accesorios y abre el primer resultado
+sanmin	Search Sanmin for Python, filter Traditional Chinese books and open the second result	在三民书局搜索 Python，筛选繁体书，打开第 2 本	在三民書局搜尋 Python，篩選繁體書，打開第 2 本	三民書局で「Python」を検索し、繁体字の本で絞り込み、2番目の結果を開く	Busca Python en Sanmin, filtra por libros en chino tradicional y abre el segundo resultado
+examples	Examples	示例	範例	例文	Ejemplos
+run	Run in Chrome	在 Chrome 中运行	在 Chrome 執行	Chrome で実行	Ejecutar en Chrome
+live	Run with models	使用模型运行	使用模型執行	モデルで実行	Usar modelos
+pause	Pause	暂停	暫停	一時停止	Pausar
+resume	Resume	继续	繼續	再開	Reanudar
+stop	Stop	停止	停止	停止	Detener
+try	Offline test	离线测试	離線測試	オフラインテスト	Prueba sin conexión
+tested	Offline test · {passed}/{total} tasks · {verified}/{steps} steps verified	离线测试 · 完成 {passed}/{total} 个任务 · 通过 {verified}/{steps} 步验证	離線測試 · 完成 {passed}/{total} 個任務 · 通過 {verified}/{steps} 步驗證	オフラインテスト · タスク {passed}/{total} · 検証済み {verified}/{steps} ステップ	Prueba local · {passed}/{total} tareas · {verified}/{steps} pasos verificados
+reports	Open reports	查看报告	檢視報告	レポートを開く	Ver informes
+search	Search	搜索	搜尋	検索	Buscar
+filter	Filter	筛选	篩選	絞り込み	Filtrar
+open	Open product	打开详情	開啟詳情	詳細を開く	Ver producto
+total	Total	总耗时	總耗時	合計	Total
+idle	Ready	就绪	就緒	準備完了	Listo
+running	Running	运行中	執行中	実行中	En curso
+paused	Paused	已暂停	已暫停	一時停止中	En pausa
+done	Verified	验证通过	驗證通過	検証済み	Verificado
+failed	Verification failed	验证失败	驗證失敗	検証失敗	Error de verificación
+stopped	Stopped	已停止	已停止	停止済み	Detenida
+local	Local decisions · No key required	本地决策 · 无需密钥	本機決策 · 無需金鑰	ローカル判定 · キー不要	Decisiones locales · Sin clave
+needsChrome	Open Connections to set up Chrome, or try the offline test.	请先在「连接」里设置 Chrome，或试试离线测试。	請先在「連線」設定 Chrome，或試試離線測試。	「接続」で Chrome を設定するか、オフラインテストを試してください。	Configura Chrome en Conexiones o prueba el modo sin conexión.
+badGoal	Try an example and change the search term. Choose a result from 1 to 10.	试着替换示例中的关键词，结果序号可选 1 到 10。	請替換範例中的關鍵字，結果序號可選 1 到 10。	例文の検索語を変更し、1〜10 番目の結果を指定してください。	Cambia la búsqueda de un ejemplo y elige un resultado del 1 al 10.
+verify	Check the task tab and the latest report before trying again.	请检查任务标签页和最新报告后再试。	請檢查任務分頁及最新報告後再試。	再実行の前にタブと最新のレポートを確認してください。	Revisa la pestaña y el último informe antes de volver a intentarlo.
+busy	Check the current task and try again.	请检查当前任务后重试。	請檢查目前任務後重試。	現在のタスクを確認し、もう一度試してください。	Comprueba la tarea actual e inténtalo de nuevo.
+chromeSetup	Connect Google Chrome	连接 Google Chrome	連接 Google Chrome	Google Chrome に接続	Conectar Google Chrome
+step1	1. Close Chrome. Register the bridge for your Windows account only.	1. 关闭 Chrome。仅为当前 Windows 用户注册连接程序。	1. 關閉 Chrome。僅為目前的 Windows 使用者註冊橋接程式。	1. Chrome を閉じ、現在の Windows ユーザーにブリッジを登録します。	1. Cierra Chrome. Registra el puente solo para tu cuenta de Windows.
+register	Register bridge	注册连接	註冊橋接程式	登録	Registrar puente
+remove	Remove bridge	移除连接	移除橋接程式	登録を解除	Quitar puente
+registered	Bridge registered. Now load the extension in Chrome.	连接已注册。请在 Chrome 中加载扩展。	已註冊。請在 Chrome 載入擴充功能。	登録しました。Chrome で拡張機能を読み込んでください。	Puente registrado. Carga la extensión en Chrome.
+removed	Bridge registration removed.	已移除连接注册。	已移除橋接程式註冊。	登録を解除しました。	Se eliminó el registro del puente.
+step2	2. Open chrome://extensions in a test profile. Enable Developer mode and choose Load unpacked. Select the extension folder, then click the extension to reconnect.	2. 在测试配置中打开 chrome://extensions，启用开发者模式，选择「加载已解压的扩展程序」，选中 extension 文件夹。点击扩展图标可重新连接。	2. 在測試設定檔開啟 chrome://extensions，啟用開發人員模式，按「載入未封裝項目」，選取 extension 資料夾。按擴充功能圖示可重新連線。	2. テスト用プロファイルで chrome://extensions を開き、デベロッパーモードを有効にします。「パッケージ化されていない拡張機能を読み込む」で extension フォルダーを指定します。再接続には拡張機能をクリックします。	2. Abre chrome://extensions en un perfil de prueba. Activa el modo de desarrollador, elige Cargar descomprimida y selecciona la carpeta extension. Pulsa la extensión para reconectar.
+copyFolder	Copy extension path	复制扩展路径	複製擴充功能路徑	拡張機能のパスをコピー	Copiar ruta de extensión
+mcpSetup	Codex MCP · Optional	Codex MCP · 可选	Codex MCP · 選用	Codex MCP · 任意	Codex MCP · Opcional
+mcpGuide	Review the command and run it in PowerShell to add the local MCP server. This button only copies text.	在 PowerShell 中检查并执行命令即可添加本地 MCP 服务。按钮只复制命令。	在 PowerShell 檢查並執行指令即可新增本機 MCP 伺服器。按鈕僅複製指令。	PowerShell でコマンドを確認して実行すると、ローカル MCP サーバーを追加できます。ボタンはコピーのみです。	Revisa y ejecuta el comando en PowerShell para añadir el servidor MCP local. El botón solo copia el texto.
+copyCommand	Copy command	复制命令	複製指令	コマンドをコピー	Copiar comando
+copied	Copied to clipboard.	已复制到剪贴板。	已複製到剪貼簿。	コピーしました。	Texto copiado.
+hostError	Close Chrome. Check the extracted folder and any existing bridge registration.	请关闭 Chrome，检查解压目录及是否有其他连接注册。	請關閉 Chrome，檢查解壓縮資料夾及現有橋接註冊。	Chrome を閉じ、展開したフォルダーと既存の登録を確認してください。	Cierra Chrome y revisa la carpeta extraída y los registros existentes.
+optional	Optional model assistance	可选模型辅助	選用模型輔助	モデルの利用は任意です	Asistencia opcional
+consent	One task within 5 minutes. Your providers may receive search terms, filters and product titles, and may charge you. Keys stay in memory. Keep this window open.	仅授权 5 分钟内的一次任务。服务商可能收到搜索词、筛选项和商品名并收费。密钥只在内存中使用。请保持此窗口打开。	僅授權 5 分鐘內的一次任務。服務商可能收到搜尋詞、篩選項及商品名稱並收費。金鑰僅存於記憶體。請保持視窗開啟。	5 分以内の 1 タスクに限り、検索語、条件、商品名が送信され、料金が発生する場合があります。キーはメモリ内のみで使用します。画面を閉じないでください。	Una tarea en 5 minutos. Los proveedores pueden recibir búsquedas, filtros y nombres de productos y cobrar por el uso. Las claves solo se guardan en memoria. Mantén abierta la ventana.
+planner	Planner	规划模型	規劃模型	計画モデル	Planificador
+decision	Decision model	决策模型	決策模型	判定モデル	Modelo de decisión
+url	Endpoint	接口地址	端點網址	エンドポイント	URL de API
+model	Model ID	模型 ID	模型 ID	モデル ID	ID de modelo
+key	API key	API 密钥	API 金鑰	API キー	Clave API
+authorize	Allow one task	授权一次任务	授權一次任務	1 タスクを許可	Autorizar una tarea
+revoke	Revoke	撤销授权	撤銷授權	許可を取り消す	Revocar
+granted	One model task allowed · {client}	已授权一次模型任务 · {client}	已授權一次模型任務 · {client}	モデル利用を 1 回許可 · {client}	Una tarea con modelos · {client}
+badModels	Check both model IDs, endpoints and keys. Revoke any previous grant first.	请检查两个模型的 ID、地址和密钥。若已有授权，请先撤销。	請檢查兩個模型的 ID、網址及金鑰。若已有授權，請先撤銷。	両方の ID、URL、キーを確認してください。既存の許可は先に取り消してください。	Comprueba los ID, las URL y las claves. Revoca el permiso anterior.
+modelHelp	Use a trusted HTTPS endpoint. Local HTTP accepts no key. Editing the URL clears its key.	请使用可信的 HTTPS 地址。本机 HTTP 无需密钥。修改地址会清空对应密钥。	請使用可信的 HTTPS 網址。本機 HTTP 不使用金鑰。變更網址將清空對應金鑰。	信頼できる HTTPS を使用します。ローカル HTTP はキー不要です。URL を変更するとキーは消去されます。	Usa una URL HTTPS de confianza. HTTP local no admite clave. Cambiar la URL borra la clave.
+adapt	Plan asynchronously · Decide on demand	异步规划 · 按需决策	非同步規劃 · 按需決策	非同期で計画 · 必要時に判定	Plan asíncrono · Decidir si hace falta
+close	Stop the active task and close ReflexLab?	停止当前任务并关闭 ReflexLab？	停止目前任務並關閉 ReflexLab？	タスクを停止して ReflexLab を閉じますか？	¿Detener la tarea y cerrar ReflexLab?

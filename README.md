@@ -16,6 +16,10 @@ ReflexLab measures how long it takes a computer agent to complete each step of a
 
 Click any part to download the **3D demo**. Open the HTML file in a desktop browser to rotate all three models and compare ReflexLab and Skydive step by step. No installation is required.
 
+## Windows preview
+
+[Try the portable Windows x64 build](docs/windows.md) for local practice, read-only shopping in Chrome and Codex MCP. The Windows panel supports English, Simplified Chinese, Traditional Chinese, Japanese and Spanish. Each language includes editable examples for Apple US and Sanmin. The preview is a separate CI artifact. The DMG above is for Mac.
+
 ## Install the Mac app
 
 1. Open the DMG and drag **ReflexLab Trial** to **Applications**. Eject the disk image, then launch the app from Applications.
