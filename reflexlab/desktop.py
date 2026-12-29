@@ -40,6 +40,15 @@ def page_times(receipt):
         "response_start_ms",
         "response_end_ms",
         "interactive_ms",
+        "catalog_requested",
+        "catalog_resolved",
+        "catalog_unavailable",
+        "catalog_ms",
+        "catalog_match",
+        "preview_start_ms",
+        "preview_lead_ms",
+        "preview_reused",
+        "promote_ms",
     }
     return {
         k: round(v, 3)
@@ -61,12 +70,15 @@ def atomic(path, value):
 class Desktop:
     """Single writer at a time. Old receipts never advance a later task."""
 
-    def __init__(self, root=HOME, launch=None, launch_catalog=None):
+    def __init__(
+        self, root=HOME, launch=None, launch_catalog=None, *, dedicated_store=False
+    ):
         self.root = Path(root)
         self.root.mkdir(mode=0o700, parents=True, exist_ok=True)
         self.path = self.root / "current.json"
         self.launch = launch
         self.launch_catalog = launch_catalog
+        self.dedicated_store = dedicated_store
 
     @contextmanager
     def _lock(self):
@@ -414,6 +426,19 @@ class Desktop:
                 code=FILTERS[p["category"]],
                 position=p["position"],
             )
+            # Only a dedicated host may start a prediction, and only after
+            # local admission of a fully specified, on-demand task.
+            if (
+                i == 0
+                and self.dedicated_store
+                and t["phase"] == "running"
+                and p["site"] == "apple-us"
+                and p["category"] == "Accessories"
+                and p["count"] == 3
+                and not p.get("defaults")
+                and t.get("models", {}).get("policy") == "adaptive"
+            ):
+                command["catalogQuery"] = p["query"]
             if i == 2:
                 command.update(
                     target=t["steps"][1]["target"], title=t["steps"][1]["title"]

@@ -354,6 +354,7 @@ def main(resources, mode, args, *, root=HOME):
         root=root,
         launch=launch,
         launch_catalog=start_catalog if enabled else None,
+        dedicated_store=bool(mode == "host" and trial and config.get("browser")),
     )
     if mode == "catalog" and (enabled or trial and args[:1] == ["--prepare-drag"]):
         if args[:1] == ["--prepare-drag"]:

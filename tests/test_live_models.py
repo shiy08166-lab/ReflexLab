@@ -148,6 +148,34 @@ class LiveModels(unittest.TestCase):
         self.assertNotIn("never record", str(self.state()))
         self.client.post.assert_called_once()
 
+    def test_catalog_prediction_requires_dedicated_host_and_explicit_grant(self):
+        search = "Search Apple for iPhone"
+        category = search + ", filter Accessories"
+        explicit = category + " and open the first result"
+        with host_lock(self.root):
+            for dedicated, goal, expected in (
+                (True, explicit, "iPhone"),
+                (False, explicit, None),
+                (True, category, None),
+                (True, search + " and open the first result", None),
+                (True, category + " and open details", None),
+                (True, SHOP, None),
+            ):
+                with self.subTest(dedicated=dedicated, goal=goal):
+                    self.engine.dedicated_store = dedicated
+                    self.authorize(policy="adaptive")
+                    self.client.post.return_value = chat(["one", "two", "three"])
+                    task = self.begin(goal)
+                    first = self.engine.exchange("owner")
+                    self.assertEqual(first.get("catalogQuery"), expected)
+                    self.engine.request("pause", task_id=task["id"])
+                    self.assertNotIn("catalogQuery", self.engine.exchange("owner"))
+                    self.engine.request("stop", task_id=task["id"])
+                    self.until(lambda: not list(self.root.glob("models-*.lock")))
+            task = self.engine.request("run", goal=explicit)
+            self.assertNotIn("catalogQuery", self.engine.exchange("owner"))
+            self.engine.request("stop", task_id=task["id"])
+
     def test_explicit_steps_finish_before_plan_without_rewriting_history(self):
         entered, release = threading.Event(), threading.Event()
 
