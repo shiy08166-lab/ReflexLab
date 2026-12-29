@@ -18,7 +18,7 @@ Click any part to download the **3D demo**. Open the HTML file in a desktop brow
 
 ## Desktop previews
 
-[Try the portable Windows x64 build](docs/windows.md) for local practice, read-only shopping in Chrome and Codex MCP. The Windows panel supports English, Simplified Chinese, Traditional Chinese, Japanese and Spanish. Each language includes editable examples for Apple US and Sanmin. Windows builds are available as CI artifacts.
+[Try the portable Windows x64 build](docs/windows.md) for local practice, read-only shopping in Chrome and Codex MCP. The Windows panel supports English, Simplified Chinese, Traditional Chinese, Japanese and Spanish. Each language includes editable examples for Apple US and Sanmin. The CI ZIP includes an offline checklist. [Connect Codex](docs/windows.md#ask-codex-to-run-a-task) from the panel, check the five MCP tools and ask your agent to run either example with Chrome connected. The panel can stay closed in local mode.
 
 The [Mac source preview](docs/desktop.md#try-a-task) has the same five languages. Choose one in Trial setup or in **Settings → Language**. The published Mac Alpha 1 above still has its original two-language interface.
 

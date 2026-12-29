@@ -1,0 +1,697 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>ReflexLab · Windows check</title>
+<meta name="reflexlab-revision" content="source">
+<style>
+:root{color-scheme:light;--ink:#11282e;--muted:#49616a;--green:#086b57;--rule:#d7e3df}
+*{box-sizing:border-box}body{background:#f3f6f5;color:var(--ink);font:15px/1.65 system-ui,"Microsoft YaHei",sans-serif;margin:0}
+main{width:min(100% - 36px,1040px);margin:26px auto 46px}
+header,.flex{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:780;font-size:20px;letter-spacing:-.6px}
+svg{background:var(--ink);border-radius:10px;padding:4px}small,footer{font-size:13px;color:var(--muted)}
+.hero{margin-top:22px;border-radius:20px;padding:clamp(22px,4vw,40px);background:#0f3035;color:#f8fffc}
+.hero p{color:#d2e6e0;margin:6px 0 0}.hero small{color:#88f2d1;font-size:12px;letter-spacing:1.2px}
+h1,h2,h3{margin:0;font-weight:690;line-height:1.34}h1{font-size:clamp(26px,4vw,39px);margin-top:10px}
+h2{font-size:21px;margin-bottom:10px}h3{font-size:17px}p{margin:.5em 0}
+section{background:white;border:1px solid var(--rule);border-radius:17px;margin-top:16px;padding:clamp(18px,3vw,27px)}
+a{color:var(--green)}b{font-weight:670}code,kbd{font: .91em Consolas,monospace;background:#f1f6f5;padding:.18em .38em;border-radius:5px;overflow-wrap:anywhere}
+label.item{display:flex;gap:12px;align-items:flex-start;border-top:1px solid #e7eeea;padding:12px 0}
+label.item:last-of-type{padding-bottom:3px}
+input[type=checkbox]{width:18px;height:18px;flex:none;margin:4px 0 0;accent-color:var(--green)}
+input:checked + span{color:var(--green)}
+.goal{padding:12px 16px;border-left:3px solid #189375;background:#eff8f4;margin:12px 0;user-select:all}
+button,.pick{background:var(--green);font:inherit;font-weight:620;cursor:pointer;border:0;color:white;border-radius:9px;padding:9px 16px;display:inline-block}
+button:disabled{cursor:default;opacity:.55}.secondary{background:#edf3f1;color:#2a5649}
+:focus-visible{outline:3px solid #e99514;outline-offset:3px}
+.actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:17px 0}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;white-space:nowrap;font-variant-numeric:tabular-nums;font-size:14px}
+th,td{text-align:right;padding:10px 11px;border-bottom:1px solid var(--rule)}
+th{background:#f4f7f7;color:var(--muted);font-size:13px}td:first-child,th:first-child{text-align:left}
+.pass{color:var(--green);font-weight:700}.warn{color:#975014;font-weight:600}
+#status{color:var(--muted);font-size:14px}#metrics:empty{display:none}
+summary{cursor:pointer;font-weight:650}details{margin:14px 0 0;color:var(--muted)}footer{margin-top:20px}
+
+select{color:var(--ink);background:white;border:1px solid var(--rule);border-radius:8px;padding:8px 12px;font:inherit}
+.item span{min-width:0;overflow-wrap:anywhere}
+ol{padding-inline-start:1.35em}
+li{margin-block:8px}
+#order{font-weight:680}
+.goal{overflow-wrap:anywhere}
+tr:hover td{background:#f6faf9}
+td:first-child,th:first-child{position:sticky;left:0;background:#f4f7f7}
+</style>
+</head>
+<body><main>
+<header>
+<div class="brand"><svg viewBox="0 0 32 32" width="34" height="34" aria-hidden="true"><path d="M2 18 17 6l-1 7 14-2-16 14 1-8z" fill="#79f6ce"/></svg>ReflexLab</div>
+<small>Windows x64 · <code id="build"></code></small>
+<select id="language" aria-label="Language">
+<option lang="en">English</option><option lang="zh-Hans">简体中文</option><option lang="zh-Hant">繁體中文</option><option lang="ja">日本語</option><option lang="es">Español</option>
+</select>
+</header>
+<div class="hero">
+<small>REFLEXLAB　/　WINDOWS</small>
+<h1 data-key="heading"></h1>
+<p data-key="intro"></p>
+</div>
+<section>
+<div class="flex"><h2 data-key="setup"></h2><small id="progress" aria-live="polite">0 / 5</small></div>
+<label class="item"><input type="checkbox"><span data-key="unpack"></span></label>
+<label class="item"><input type="checkbox"><span data-key="offline"></span></label>
+<label class="item"><input type="checkbox"><span data-key="chrome"></span></label>
+<label class="item"><input type="checkbox"><span data-key="agent"></span></label>
+<label class="item"><input type="checkbox"><span data-key="practice"></span></label>
+<details><summary data-key="checks"></summary>
+<ol><li data-key="diagnose"></li><li data-key="stop"></li><li data-key="remove"></li></ol>
+</details>
+</section>
+<section>
+<h2 data-key="formal"></h2>
+<p data-key="protocol"></p>
+<div class="goal" lang="en" dir="ltr">Search Apple for iPhone, filter Accessories and open the first result</div>
+<p data-key="evidence"></p>
+<p><b data-key="reports"></b> <code>%LOCALAPPDATA%\ReflexLab\runs</code></p>
+</section>
+<section>
+<h2 data-key="reportTitle"></h2>
+<p data-key="instructions"></p>
+<div class="actions">
+<button id="pick" data-key="pick"></button>
+<input hidden id="files" type="file" accept=".json,application/json" multiple>
+<button class="secondary" id="clear" data-key="clear"></button>
+<button class="secondary" disabled id="save" data-key="save"></button>
+</div>
+<div aria-live="polite"><p id="status"></p><p id="order"></p></div>
+<div id="metrics"></div>
+<details>
+<summary data-key="scoring"></summary>
+<p data-key="rule"></p>
+<p data-key="privacy"></p>
+</details>
+</section>
+<footer data-key="return"></footer>
+</main>
+<script>
+"use strict";
+// Columns match the language selector. All report data stays in memory.
+const labels = {
+  "heading": [
+    "Test Desktop and Codex MCP",
+    "测试桌面端和 Codex MCP",
+    "測試桌面版與 Codex MCP",
+    "デスクトップと Codex MCP をテスト",
+    "Prueba del escritorio y Codex MCP"
+  ],
+  "intro": [
+    "Start with local decisions. No API key is needed. This page works offline. Chrome visits the stores during a live task. Your agent may use its own allowance.",
+    "默认使用本地决策，无需 API Key。此页离线工作，真实任务会通过 Chrome 访问商店。外层 Agent 可能使用自身额度。",
+    "預設使用本機決策，無需 API 金鑰。本頁離線運作，實測時 Chrome 會連上商店。代理程式可能使用其自身額度。",
+    "ローカル判定には API キーは不要です。このページはオフラインで動作します。実行時に Chrome が店舗サイトに接続します。エージェント自体の利用枠は別です。",
+    "Usa decisiones locales sin clave de API. Esta página funciona sin conexión. Chrome visita las tiendas en las pruebas reales. Tu agente puede consumir su propia cuota."
+  ],
+  "setup": [
+    "01　Check the setup",
+    "01　环境和连接检查",
+    "01　環境與連線檢查",
+    "01　接続の準備",
+    "01　Preparación"
+  ],
+  "unpack": [
+    "Extract the entire ZIP to a stable folder. This preview is unsigned. Keep protection enabled and stop if Windows blocks it. Open ReflexLab.exe as a normal user.",
+    "完整解压到固定目录。预览包未签名。保持安全防护，若 Windows 拦截就停止。用普通用户权限打开 ReflexLab.exe。",
+    "完整解壓縮到固定資料夾。預覽版未簽署，保留安全防護，若 Windows 封鎖請停止。以一般使用者開啟 ReflexLab.exe。",
+    "ZIP 全体を固定フォルダーに展開します。署名のないプレビューです。保護設定を維持し、ブロックされたら停止してください。通常の権限で ReflexLab.exe を開きます。",
+    "Extrae todo el ZIP en una carpeta fija. La versión no está firmada. Mantén las protecciones y detente si Windows bloquea la aplicación. Abre ReflexLab.exe sin privilegios de administrador."
+  ],
+  "offline": [
+    "Choose Offline test. Expect 4/4 tasks and 12/12 steps. Try all five languages, switch after editing the query and check Ctrl+Alt+Space at your usual display scale.",
+    "点「离线测试」，预期 4/4 个任务、12/12 步。检查五种语言、编辑后切换语言是否保留输入，以及当前缩放下 Ctrl+Alt+Space 是否能唤醒窗口。",
+    "選「離線測試」，應通過 4/4 個任務、12/12 步。測試五種語言、切換時保留編輯內容，以及目前縮放比例下的 Ctrl+Alt+Space。",
+    "「オフラインテスト」で 4/4 タスク、12/12 ステップを確認。5 言語への切替、入力内容の保持、現在の倍率で Ctrl+Alt+Space を確認します。",
+    "Pulsa Prueba sin conexión. Verifica 4/4 tareas y 12/12 pasos. Prueba los cinco idiomas, la conservación del texto editado y Ctrl+Alt+Espacio con tu escala habitual."
+  ],
+  "chrome": [
+    "Close Chrome. In Connections, select Register bridge and Copy extension path. In a separate Chrome profile, open chrome://extensions, enable Developer mode and load the unpacked extension folder. Keep Chrome connected.",
+    "关闭 Chrome，在「连接」点「注册连接」和「复制扩展路径」。用独立的 Chrome 测试配置打开 chrome://extensions，开启开发者模式，加载已解压的 extension 文件夹。保持 Chrome 已连接。",
+    "關閉 Chrome，在「連線」按「註冊橋接程式」和「複製擴充功能路徑」。以獨立測試設定檔開啟 chrome://extensions，啟用開發人員模式，載入 extension 資料夾並保持連線。",
+    "Chrome を終了。「接続」で「登録」「拡張機能のパスをコピー」を選択。テスト用プロファイルの chrome://extensions でデベロッパーモードを有効にし、展開した extension を読み込みます。Chrome は開いたままにします。",
+    "Cierra Chrome. En Conexiones, registra el puente y copia la ruta. En un perfil de prueba de Chrome, abre chrome://extensions, activa el modo desarrollador y carga la carpeta extension sin empaquetar. Mantén Chrome conectado."
+  ],
+  "agent": [
+    "In Codex MCP, select Add to Codex. Check the configuration, five MCP tools and Chrome. Restart Codex and start a new chat. Ask it to call reflexlab_status on reflexlab-windows and verify connected is true. Local mode works with the panel closed.",
+    "在「Codex MCP」点「一键配置 Codex」。核对配置、5 个工具和 Chrome 连接。重启 Codex 后新开会话，让它调用 reflexlab-windows 的 reflexlab_status，确认 connected 为 true。本地模式下可以关闭面板。",
+    "在「Codex MCP」按「一鍵設定 Codex」。確認設定、5 個工具及 Chrome 連線。重新啟動 Codex 後開啟新對話，呼叫 reflexlab-windows 的 reflexlab_status，確認 connected 為 true。本機模式可關閉面板。",
+    "「Codex MCP」で「Codex に追加」。設定、5 ツール、Chrome の接続を確認。Codex を再起動し、新しいチャットで reflexlab-windows の reflexlab_status を呼び出し、connected が true であることを確認します。ローカルではパネルを閉じても動作します。",
+    "En Codex MCP, pulsa Añadir a Codex. Verifica la configuración, las cinco herramientas y Chrome. Tras reiniciar Codex, en un chat nuevo pide a Codex llamar a reflexlab_status de reflexlab-windows. Comprueba que connected sea true. Puedes cerrar el panel en modo local."
+  ],
+  "practice": [
+    "Try the Apple US and Sanmin examples in each language. Test Pause, Resume and Stop separately. Keep these reports out of the timed set. Stop for sign-in or human verification.",
+    "每种语言都试一次 Apple US 和三民书局示例。另测暂停、继续和停止，练习报告与计时报告分开。需要登录或人机验证时停下。",
+    "用每種語言試 Apple US 和三民書局範例。另測暫停、繼續和停止，練習報告另外保存。遇到登入或人機驗證請停止。",
+    "各言語で Apple US と三民書局を試します。一時停止、再開、停止は別に確認し、練習を計測に含めません。ログインや本人確認が必要な場合は停止します。",
+    "Prueba Apple US y Sanmin en cada idioma. Comprueba Pausar, Reanudar y Detener por separado. Excluye la práctica de la medición. Detente si se pide iniciar sesión o verificar identidad."
+  ],
+  "checks": [
+    "Connection help and removal",
+    "连接排查和移除",
+    "連線排查與移除",
+    "接続の確認と削除",
+    "Ayuda y desinstalación"
+  ],
+  "diagnose": [
+    "Use Check connection after changing profiles. If the old folder is registered, remove its entries from that copy first. A successful bridge test cannot tell whether a running agent has reloaded its tools.",
+    "切换配置后点「连接自检」。若旧目录仍在使用，先用旧版移除对应注册。桥接自检通过后，仍需在新会话里核实 Agent 能看到工具。",
+    "切換設定後按「檢查連線」。如舊資料夾仍有註冊，先在舊版移除。橋接測試通過後，仍需在新對話確認工具。",
+    "設定変更後は「接続テスト」。以前の登録は元のアプリで削除します。接続確認後も、新規チャットでツールの認識を確認してください。",
+    "Vuelve a comprobar tras cambiar de perfil. Quita las entradas anteriores desde la copia original. Verifica que un chat nuevo detecte las herramientas aunque la prueba local haya pasado."
+  ],
+  "stop": [
+    "If MCP is missing, disconnected or busy, stop. Do not substitute Computer Use. Keep failed attempts and record any attempt with no report.",
+    "若 MCP 缺失、断开或忙碌，请停下。不要改用 Computer Use。保留失败尝试，未生成报告的情况单记。",
+    "若 MCP 缺少、斷線或忙碌請停止。請勿改用 Computer Use。保留失敗記錄並另記未產生報告的次數。",
+    "MCP が使えない、切断中、処理中の場合は停止します。Computer Use に切り替えず、失敗や記録のない試行も残します。",
+    "Si MCP falta, se desconecta o está ocupado, detente. No lo sustituyas por Computer Use. Conserva los fallos y anota los intentos sin informe."
+  ],
+  "remove": [
+    "To move or uninstall, finish active tasks and remove this entry from the Codex MCP tab. Remove the extension, close Chrome, then choose Connections → Remove bridge before moving the folder.",
+    "移动或卸载前，结束任务，在「Codex MCP」中移除此项，移除扩展，关闭 Chrome，再点「连接 → 移除连接」。",
+    "移動或解除安裝前，先結束任務，在「Codex MCP」移除此項，移除擴充功能，關閉 Chrome，再到「連線」移除橋接程式。",
+    "移動や削除の前に、タスクを完了し「Codex MCP」で登録を削除。拡張機能を削除し、Chrome を閉じ「接続」で登録を解除します。",
+    "Antes de mover o quitar la carpeta, termina las tareas y quita la entrada de Codex MCP. Desinstala la extensión, cierra Chrome y quita el puente en Conexiones."
+  ],
+  "formal": [
+    "02　Time three pairs",
+    "02　交替计时三组",
+    "02　交替計時三組",
+    "02　3 組を交互に計測",
+    "02　Cronometrar tres pares"
+  ],
+  "protocol": [
+    "Use the same Chrome profile, network and window size. Alternate Desktop → MCP three times. Use the exact instruction below. For Desktop, submit in the window. For MCP, use Copy test prompt and send it to your agent. Omit models. Wait for the verified result after each attempt.",
+    "使用同一浏览器配置、网络和窗口大小。桌面 → MCP 交替三组，固定下方指令。桌面组手动提交，MCP 组点「复制测试指令」后发给 Agent，不传 models。每次等验证结束。",
+    "使用相同設定、網路和視窗大小。桌面 → MCP 交替三組，使用下方指令。桌面組手動執行，MCP 組用「複製測試指令」傳給代理程式，略過 models。每次等驗證完成。",
+    "同じプロファイル、回線、ウィンドウでデスクトップ → MCP を 3 回繰り返します。下の指示を使い、デスクトップは手動で送信、MCP はテスト指示をコピーしてエージェントに送ります。models を指定せず、毎回検証を待ちます。",
+    "Con el mismo perfil, red y ventana, alterna Escritorio → MCP tres veces. Usa la instrucción exacta. En el escritorio envíala a mano. Para MCP copia la solicitud de prueba y envíala al agente sin models. Espera cada verificación."
+  ],
+  "evidence": [
+    "Match the task ID across the Codex tool trace (reflexlab_shop → reflexlab_status) and the report. A direct script also writes source=mcp. Exclude UI automation, Computer Use, simulated input, external browser drivers and direct stdio clients from native Codex validation.",
+    "核对 Codex 记录中的 reflexlab_shop → reflexlab_status 和报告的任务 ID。直连脚本也会写 source=mcp。原生验收禁用 Computer Use、模拟输入、界面脚本、外部浏览器自动化和直连 stdio 客户端。",
+    "請核對 Codex 工具紀錄 reflexlab_shop → reflexlab_status 與報告的任務 ID。直連腳本也會寫 source=mcp。原生驗收不使用 Computer Use、模擬輸入、介面腳本、外部瀏覽器自動化或直連 stdio 用戶端。",
+    "Codex の reflexlab_shop → reflexlab_status と報告のタスク ID を照合。直接接続でも source=mcp になります。正式検証では Computer Use、入力模擬、画面やブラウザーの外部自動化、直接の stdio 接続を使いません。",
+    "Comprueba el ID en el registro de Codex (reflexlab_shop → reflexlab_status) y en el informe. Un script también genera source=mcp. No uses Computer Use, entradas simuladas, automatización externa ni clientes stdio directos para validar Codex."
+  ],
+  "reports": [
+    "Keep raw JSON in",
+    "原始 JSON 保存目录",
+    "原始 JSON 儲存位置",
+    "元の JSON の保存先",
+    "Conserva los JSON en"
+  ],
+  "reportTitle": [
+    "03　Review local reports",
+    "03　核对本地报告",
+    "03　檢查本機報告",
+    "03　ローカルの結果を確認",
+    "03　Revisar informes locales"
+  ],
+  "instructions": [
+    "Select all six original JSON files together. Each import replaces the previous selection. Only three-step Apple tasks matching the instruction above are included. First and repeat runs are shown separately.",
+    "同时选取六份原始 JSON，每次导入会替换上一次选择。只统计符合上方指令的 Apple 三步任务，首组与热运行单独显示。",
+    "同時選取六份原始 JSON。每次匯入都會取代上次選取。僅納入符合上方指令的 Apple 三步任務，首組和熱執行分開顯示。",
+    "元の JSON 6 件をまとめて選択します。選択ごとに入れ替わります。上の Apple 指示に一致する 3 ステップのタスクを初回と 2 回目以降に分けます。",
+    "Selecciona los seis JSON originales juntos. Cada selección sustituye la anterior. Solo se incluyen tareas de Apple de tres pasos que corresponden a la instrucción. Se separan el primer par y las repeticiones."
+  ],
+  "pick": [
+    "Select JSON files",
+    "选择 JSON 文件",
+    "選取 JSON 檔案",
+    "JSON を選択",
+    "Seleccionar JSON"
+  ],
+  "clear": [
+    "Clear",
+    "清空",
+    "清除",
+    "クリア",
+    "Limpiar"
+  ],
+  "save": [
+    "Export redacted summary",
+    "导出脱敏汇总",
+    "匯出匿名摘要",
+    "匿名の集計を保存",
+    "Exportar resumen anónimo"
+  ],
+  "scoring": [
+    "Scoring and privacy",
+    "统计口径与隐私",
+    "計分與隱私",
+    "集計とプライバシー",
+    "Cálculo y privacidad"
+  ],
+  "rule": [
+    "Failures and stops count in the denominator. Step times use verified steps in completed tasks. P95 is item ceil(0.95 × n) in ascending order. The sample target is 100% success with mean and P95 at most 178 ms. Timing excludes browser startup and the outer agent turn.",
+    "失败和停止计入分母。单步耗时只统计成功任务的已验证步骤。P95 取升序第 ceil(0.95 × n) 项。目标为全部成功且平均值和 P95 均不超过 178 毫秒。不含浏览器启动和外层 Agent 思考。",
+    "失敗與停止計入分母。單步僅計成功任務的已驗證步驟。P95 取升序第 ceil(0.95 × n) 項。目標為全部成功且平均和 P95 不超過 178 毫秒。不含瀏覽器啟動和代理程式思考。",
+    "失敗と停止も試行数に含めます。ステップ時間は完了タスクの検証済み操作で算出します。P95 は昇順の ceil(0.95 × n) 番目。目標は全件成功、平均と P95 が 178 ms 以下です。ブラウザー起動とエージェントの思考時間は除外します。",
+    "Fallos y paradas cuentan en el total. Los tiempos por paso usan las tareas completadas. El P95 es el elemento ceil(0.95 × n) en orden ascendente. Objetivo de 100 % de éxito con media y P95 de hasta 178 ms. Se excluyen el arranque y el turno del agente."
+  ],
+  "privacy": [
+    "No uploads. Export includes counts, timings, source, mode and checklist revision. Names, IDs, paths, titles, URLs, timestamps, errors and original files stay on this device. The checklist revision does not identify the app that produced a report.",
+    "不上传文件。导出仅含计数、耗时、来源、模式和验收页版本。姓名、任务 ID、路径、标题、网址、时间戳、错误原文和报告原件都留在本机。验收页版本不代表被导入的程序版本。",
+    "不會上傳檔案。僅匯出計數、耗時、來源、模式及檢查頁版本。名稱、ID、路徑、標題、網址、時間戳、錯誤與原始檔案均保留在本機。檢查頁版本無法證明報告來源版本。",
+    "アップロードはありません。集計には件数、時間、経路、モードと本ページの版のみを含めます。名前、ID、パス、タイトル、URL、時刻、エラー、元ファイルは端末に残ります。版は実行アプリの証明ではありません。",
+    "No se suben archivos. El resumen incluye recuentos, tiempos, origen, modo y versión de la guía. Los nombres, ID, rutas, títulos, URL, fechas, errores y originales se quedan en el equipo. La versión de la guía no identifica la aplicación que generó los informes."
+  ],
+  "return": [
+    "Share the reviewed summary, Windows and Chrome versions, scale and missing attempts. Keep personal details and original reports private.",
+    "只回传检查过的汇总、Windows 和 Chrome 版本、缩放与缺失次数。原始报告及个人信息留在本机。",
+    "請回傳檢查後的摘要、Windows 與 Chrome 版本、縮放和缺少次數。原始報告和個資留在本機。",
+    "確認済みの集計、Windows と Chrome の版、表示倍率、記録漏れの数だけを共有してください。原本と個人情報は共有しないでください。",
+    "Comparte solo el resumen revisado, las versiones de Windows y Chrome, la escala y los intentos sin informe. Guarda los datos privados y los originales."
+  ],
+  "idle": [
+    "No files selected. Reports stay in this tab.",
+    "未选择报告。数据只在此页内存中处理。",
+    "未選擇報告。資料只在此頁處理。",
+    "ファイル未選択。このタブ内で処理します。",
+    "Sin archivos. Los datos se procesan en esta pestaña."
+  ],
+  "limit": [
+    "Select up to 250 files, each at most 512 KiB.",
+    "最多 250 份，每份限 512 KiB。",
+    "最多 250 份，每份限 512 KiB。",
+    "最大 250 件、各 512 KiB まで。",
+    "Máximo 250 archivos de hasta 512 KiB."
+  ],
+  "counts": [
+    "Included {n} · Duplicates {d} · Excluded {x} (other tasks, invalid or over 512 KiB)",
+    "纳入 {n} · 重复 {d} · 未纳入 {x}（其他任务、格式不符或超过 512 KiB）",
+    "納入 {n} · 重複 {d} · 未納入 {x}（其他任務、格式不符或超過 512 KiB）",
+    "対象 {n} · 重複 {d} · 除外 {x}（別のタスク、不正な形式、512 KiB 超）",
+    "Incluidos {n} · Duplicados {d} · Excluidos {x} (otra tarea, formato no válido o más de 512 KiB)"
+  ],
+  "ordered": [
+    "Three local Desktop → MCP pairs in order. Check outcomes below.",
+    "本地 Desktop → MCP 三组顺序正确。请查看下方结果。",
+    "本機 Desktop → MCP 三組順序正確。請查看下方結果。",
+    "ローカルの Desktop → MCP が順に 3 組。下の結果をご確認ください。",
+    "Tres pares locales Desktop → MCP en orden. Consulta los resultados."
+  ],
+  "partial": [
+    "Exploratory results only. Expected six distinct local reports in Desktop → MCP order.",
+    "仅供参考。正式测试应有六份不重复的本地报告，按 Desktop → MCP 交替。",
+    "僅供參考。正式測試應有六份不重複的本機報告，按 Desktop → MCP 交替。",
+    "参考値です。Desktop → MCP の順で異なるローカル報告 6 件が必要です。",
+    "Resultados orientativos. Se esperan seis informes locales distintos en orden Desktop → MCP."
+  ],
+  "overview": [
+    "Verified steps · ms",
+    "完整步骤 · 毫秒",
+    "完整步驟 · 毫秒",
+    "検証済みステップ · ms",
+    "Pasos verificados · ms"
+  ],
+  "timing": [
+    "First and repeat attempts · ms",
+    "首次与热运行 · 毫秒",
+    "首次與熱執行 · 毫秒",
+    "初回と再実行 · ms",
+    "Primer intento y repeticiones · ms"
+  ],
+  "detail": [
+    "Attempts in time order · ms",
+    "逐次核对 · 毫秒",
+    "逐次核對 · 毫秒",
+    "試行順 · ms",
+    "Intentos en orden · ms"
+  ],
+  "local": [
+    "Local",
+    "本地",
+    "本機",
+    "ローカル",
+    "Local"
+  ],
+  "adaptive": [
+    "Adaptive",
+    "按需",
+    "按需",
+    "必要時",
+    "Adaptable"
+  ],
+  "serial": [
+    "Serial",
+    "逐步",
+    "逐步",
+    "逐次",
+    "Secuencial"
+  ],
+  "client": [
+    "Client",
+    "通道",
+    "用戶端",
+    "クライアント",
+    "Cliente"
+  ],
+  "n": [
+    "Done / tried",
+    "成功 / 尝试",
+    "成功 / 嘗試",
+    "成功 / 試行",
+    "Éxitos / intentos"
+  ],
+  "success": [
+    "Success",
+    "成功率",
+    "成功率",
+    "成功率",
+    "Éxito"
+  ],
+  "mean": [
+    "Step mean",
+    "单步均值",
+    "單步均值",
+    "ステップ平均",
+    "Media por paso"
+  ],
+  "target": [
+    "Sample target",
+    "样本目标",
+    "樣本目標",
+    "標本目標",
+    "Objetivo"
+  ],
+  "met": [
+    "Met",
+    "达标",
+    "達標",
+    "達成",
+    "Sí"
+  ],
+  "missed": [
+    "Missed",
+    "未达标",
+    "未達標",
+    "未達成",
+    "No"
+  ],
+  "taskMean": [
+    "Task mean",
+    "任务均值",
+    "任務均值",
+    "タスク平均",
+    "Media por tarea"
+  ],
+  "taskMedian": [
+    "Task median",
+    "任务中位数",
+    "任務中位數",
+    "タスク中央値",
+    "Mediana por tarea"
+  ],
+  "segment": [
+    "Run",
+    "分组",
+    "分組",
+    "実行",
+    "Grupo"
+  ],
+  "first": [
+    "First",
+    "首次",
+    "首次",
+    "初回",
+    "Primero"
+  ],
+  "repeat": [
+    "Repeat",
+    "后续",
+    "後續",
+    "再実行",
+    "Siguientes"
+  ],
+  "planners": [
+    "Planner calls",
+    "规划调用",
+    "規劃呼叫",
+    "計画呼び出し",
+    "Llamadas al planificador"
+  ],
+  "decisions": [
+    "Decision calls",
+    "决策调用",
+    "決策呼叫",
+    "判断呼び出し",
+    "Llamadas de decisión"
+  ],
+  "outcome": [
+    "Outcome",
+    "结果",
+    "結果",
+    "結果",
+    "Resultado"
+  ],
+  "done": [
+    "Done",
+    "成功",
+    "成功",
+    "完了",
+    "Éxito"
+  ],
+  "failed": [
+    "Failed",
+    "失败",
+    "失敗",
+    "失敗",
+    "Fallo"
+  ],
+  "stopped": [
+    "Stopped",
+    "停止",
+    "停止",
+    "停止",
+    "Detenido"
+  ],
+  "search": [
+    "Search",
+    "搜索",
+    "搜尋",
+    "検索",
+    "Buscar"
+  ],
+  "filter": [
+    "Filter",
+    "筛选",
+    "篩選",
+    "絞り込み",
+    "Filtrar"
+  ],
+  "open": [
+    "Detail",
+    "详情",
+    "詳情",
+    "詳細",
+    "Detalle"
+  ],
+  "total": [
+    "Task total",
+    "任务耗时",
+    "任務耗時",
+    "タスク合計",
+    "Tiempo total"
+  ]
+};
+const byId=id=>document.getElementById(id);
+const checks=Array.from(document.querySelectorAll("input[type=checkbox]"));
+function progress(){byId("progress").textContent=checks.filter(n=>n.checked).length+" / "+checks.length}
+checks.forEach(n=>n.addEventListener("change",progress));
+const okTime=v=>typeof v==="number"&&Number.isFinite(v)&&v>=0&&v<=86400000;
+const okCount=v=>Number.isInteger(v)&&v>=0&&v<=3;
+const mean=a=>a.length?a.reduce((v,x)=>v+x,0)/a.length:null;
+const sorted=a=>a.slice().sort((a,b)=>a-b);
+const median=a=>{const v=sorted(a),n=v.length;return n?(v[(n-1)>>1]+v[n>>1])/2:null};
+const p95=a=>a.length?sorted(a)[Math.ceil(a.length*.95)-1]:null;
+const fixed=v=>v==null?null:Math.round(v*1000)/1000;
+const show=v=>v==null?"—":v.toFixed(2);
+let summary=null,run=0;
+function readReport(d){
+  if(!d||typeof d!=="object"||typeof d.id!=="string"||!/^[0-9a-f]{16}$/.test(d.id)||
+      typeof d.source!=="string"||!["desktop","mcp"].includes(d.source)||
+      !["done","failed","stopped"].includes(d.phase)||!Array.isArray(d.steps)||
+      !okTime(d.total_ms)||!Number.isFinite(d.created)||d.created<0||
+      !d.plan||d.plan.site!=="apple-us"||d.plan.query!=="iPhone"||d.plan.count!==3||
+      d.plan.category!=="Accessories"||d.plan.position!==1||d.plan.defaults?.length) return null;
+  if(d.steps.length>3||(d.phase==="done"&&d.steps.length!==3)||
+     d.steps.some((s,i)=>!s||s.action!==["search","filter","open"][i]||!okTime(s.elapsed_ms)))return null;
+  let policy="local",planner=0,decision=0;
+  if(d.models!==undefined){
+    const m=d.models;
+    if(!m||!["serial","adaptive"].includes(m.policy)||!okCount(m.planner_requests)||!okCount(m.decision_requests))return null;
+    policy=m.policy;planner=m.planner_requests;decision=m.decision_requests
+  }
+  return {id:d.id,client:d.source,policy,when:d.created,phase:d.phase,step:d.steps.map(s=>s.elapsed_ms),task:d.total_ms,planner,decision}
+}
+function summarize(rows){
+ const first=rows[0],ok=rows.filter(r=>r.phase==="done"),times=ok.flatMap(r=>r.step),tasks=ok.map(r=>r.task);
+ const goal=ok.length===rows.length&&times.length>0&&mean(times)<=178&&p95(times)<=178;
+ return {
+   client:first.client,policy:first.policy,attempts:rows.length,completed:ok.length,
+   failed:rows.filter(r=>r.phase==="failed").length,stopped:rows.filter(r=>r.phase==="stopped").length,
+   observed_completion_pct:fixed(ok.length/rows.length*100),verified_steps:times.length,
+   step_mean_ms:fixed(mean(times)),step_p95_ms:fixed(p95(times)),
+   search_mean_ms:fixed(mean(ok.map(r=>r.step[0]))),filter_mean_ms:fixed(mean(ok.map(r=>r.step[1]))),
+   detail_mean_ms:fixed(mean(ok.map(r=>r.step[2]))),completed_task_mean_ms:fixed(mean(tasks)),
+   completed_task_median_ms:fixed(median(tasks)),all_attempt_mean_ms:fixed(mean(rows.map(r=>r.task))),
+   first_attempt_status:first.phase,first_attempt_ms:fixed(first.task),
+   repeat_success_mean_ms:fixed(mean(rows.slice(1).filter(r=>r.phase==="done").map(r=>r.task))),
+   planning_requests:rows.reduce((n,r)=>n+r.planner,0),decision_requests:rows.reduce((n,r)=>n+r.decision,0),
+   planning_task_pct:fixed(100*rows.filter(r=>r.planner>0).length/rows.length),
+   decision_requests_per_100_planned_steps:fixed(100*rows.reduce((n,r)=>n+r.decision,0)/(3*rows.length)),
+   sample_meets_178_ms_goal:goal
+ }
+}
+
+const lang = byId("language");
+const tr = key => labels[key][lang.selectedIndex];
+const revision = document.querySelector('meta[name="reflexlab-revision"]').content;
+byId("build").textContent = revision;
+let rows = [], message = "idle";
+
+function table(title, columns, data) {
+  const box = byId("metrics"), heading = document.createElement("h3");
+  heading.textContent = tr(title);
+  heading.style.margin = "20px 0 9px";
+  box.appendChild(heading);
+  const wrap = document.createElement("div"), t = document.createElement("table");
+  wrap.className = "scroll";
+  wrap.appendChild(t);
+  box.appendChild(wrap);
+  for (const [i, values] of [columns, ...data].entries()) {
+    const row = t.insertRow();
+    for (const v of values) {
+      const cell = document.createElement(i ? "td" : "th");
+      cell.textContent = v;
+      if (v === tr("met")) cell.className = "pass";
+      if (v === tr("missed")) cell.className = "warn";
+      row.appendChild(cell);
+    }
+  }
+}
+
+const channel = r => (r.client === "mcp" ? "MCP" : "Desktop") + " · " + tr(r.policy);
+const result = r => r.completed + " / " + r.attempts;
+function render() {
+  document.documentElement.lang = lang.selectedOptions[0].lang;
+  for (const el of document.querySelectorAll("[data-key]")) el.textContent = tr(el.dataset.key);
+  byId("metrics").replaceChildren();
+  byId("save").disabled = !rows.length;
+  byId("order").textContent = "";
+  if (!summary) {
+    byId("status").textContent = tr(message);
+    return;
+  }
+  byId("status").textContent = tr("counts").replace("{n}", rows.length)
+    .replace("{d}", summary.duplicates).replace("{x}", summary.excluded);
+  if (!rows.length) return;
+  const order = summary.ordered_local_pairs;
+  byId("order").textContent = tr(order ? "ordered" : "partial");
+  byId("order").className = order ? "pass" : "warn";
+  table("overview", [tr("client"), tr("n"), tr("success"), tr("mean"), "P95",
+      tr("search"), tr("filter"), tr("open"), tr("target")],
+    summary.groups.map(r => [channel(r), result(r), show(r.observed_completion_pct) + "%",
+      show(r.step_mean_ms), show(r.step_p95_ms), show(r.search_mean_ms),
+      show(r.filter_mean_ms), show(r.detail_mean_ms), tr(r.sample_meets_178_ms_goal ? "met" : "missed")]));
+  table("timing", [tr("client"), tr("segment"), tr("n"), tr("mean"), "P95",
+      tr("taskMean"), tr("taskMedian"), tr("planners"), tr("decisions")],
+    summary.segments.map(r => [channel(r), tr(r.segment), result(r),
+      show(r.step_mean_ms), show(r.step_p95_ms), show(r.completed_task_mean_ms),
+      show(r.completed_task_median_ms), r.planning_requests, r.decision_requests]));
+  table("detail", ["#", tr("client"), tr("outcome"), tr("search"), tr("filter"), tr("open"), tr("total")],
+    rows.map((r, i) => [i + 1, channel(r), tr(r.phase), show(r.step[0]),
+      show(r.step[1]), show(r.step[2]), show(r.task)]));
+}
+
+function reset() {
+  run++;
+  rows = [];
+  message = "idle";
+  summary = null;
+  byId("files").value = "";
+  render();
+}
+lang.onchange = render;
+byId("pick").onclick = () => byId("files").click();
+byId("clear").onclick = reset;
+byId("files").onchange = async ev => {
+  const selected = Array.from(ev.target.files);
+  reset();
+  const ticket = run;
+  if (!selected.length) return;
+  if (selected.length > 250) {
+    message = "limit";
+    render();
+    return;
+  }
+  const reported = new Map();
+  let excluded = 0, duplicates = 0;
+  for (const file of selected) {
+    if (ticket !== run) return;
+    if (file.size > 512 * 1024) {
+      excluded++;
+      continue;
+    }
+    try {
+      const entry = readReport(JSON.parse((await file.text()).replace(/^\uFEFF/, "")));
+      if (!entry) excluded++;
+      else if (reported.has(entry.id)) duplicates++;
+      else reported.set(entry.id, entry);
+    } catch {
+      excluded++;
+    }
+  }
+  if (ticket !== run) return;
+  rows = Array.from(reported.values()).sort((a, b) => a.when - b.when);
+  const sets = new Map();
+  for (const r of rows) {
+    const group = r.client + "-" + r.policy;
+    if (!sets.has(group)) sets.set(group, []);
+    sets.get(group).push(r);
+  }
+  const groups = [], segments = [];
+  for (const items of sets.values()) {
+    groups.push(summarize(items));
+    segments.push({segment: "first", ...summarize([items[0]])});
+    if (items.length > 1) segments.push({segment: "repeat", ...summarize(items.slice(1))});
+  }
+  // Sequence is independent of success. Never drop a failure to make a pair.
+  const ordered = rows.length === 6 && !excluded && !duplicates && rows.every((r, i) =>
+    r.policy === "local" && r.client === (i % 2 ? "mcp" : "desktop") &&
+    (i === 0 || rows[i - 1].when < r.when));
+  summary = {
+    checklist_revision: revision, scope: "selected three-step Apple sample reports",
+    units: "milliseconds", threshold_ms: 178, percentile: "nearest rank on steps from successful tasks",
+    codex_trace_required: true, files_selected: selected.length, duplicates, excluded, ordered_local_pairs: ordered,
+    sample_meets_178_ms_goal: ordered && groups.every(g => g.sample_meets_178_ms_goal),
+    groups, segments,
+  };
+  render();
+};
+byId("save").onclick = () => {
+  if (!summary || !rows.length) return;
+  const file = new Blob([JSON.stringify(summary, null, 2) + "\n"], {type: "application/json"});
+  const link = document.createElement("a");
+  link.download = "ReflexLab-Windows-summary.json";
+  link.href = URL.createObjectURL(file);
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 3000);
+};
+progress();
+render();
+</script>
+</body>
+</html>

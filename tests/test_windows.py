@@ -9,10 +9,11 @@ import struct
 import subprocess
 import sys
 import tempfile
+import tomllib
 import unittest
 from unittest.mock import patch
 
-from desktop.windows import host
+from desktop.windows import build, codex, host
 from desktop.windows.entry import main
 from desktop.windows.profiles import PRESETS, grant_request
 from desktop.windows.strings import (
@@ -213,6 +214,262 @@ class Registration(unittest.TestCase):
         self.assertFalse(self.engine.path.exists())
         with patch.dict(os.environ, {}, clear=True), self.assertRaises(Stopped):
             host.desktop()
+
+
+class Checklist(unittest.TestCase):
+    def test_pr_head_and_local_revision(self):
+        with patch.dict(os.environ, {"GITHUB_ACTIONS": "false"}):
+            source = build.checklist()
+        self.assertIn(STRINGS["en"]["apple"], source)
+        self.assertIn("connect-src 'none'", source)
+        for locale in LANGUAGES:
+            self.assertIn(f'<option lang="{locale}">', source)
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / "event.json"
+            with patch.dict(
+                os.environ,
+                {
+                    "GITHUB_ACTIONS": "true",
+                    "GITHUB_EVENT_NAME": "pull_request",
+                    "GITHUB_SHA": "a" * 40,
+                    "GITHUB_EVENT_PATH": str(path),
+                },
+            ):
+                for sha in ("b" * 40, 'bad" data'):
+                    path.write_text(
+                        json.dumps({"pull_request": {"head": {"sha": sha}}}),
+                        encoding="utf-8",
+                    )
+                    if len(sha) == 40:
+                        self.assertEqual(
+                            build.checklist(),
+                            source.replace(
+                                'content="source"', 'content="bbbbbbbbbbbb"'
+                            ),
+                        )
+                    else:
+                        with self.assertRaises(ValueError):
+                            build.checklist()
+
+
+class CodexSetup(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.app = self.root / "ReflexLab's 試用版"
+        self.app.mkdir()
+        (self.app / host.BRIDGE).touch()
+        self.engine = host.desktop(self.root / "ReflexLab")
+        self.config = self.root / "codex" / "config.toml"
+        homes = patch.dict(os.environ, {"CODEX_HOME": str(self.config.parent)})
+        homes.start()
+        self.addCleanup(homes.stop)
+        self.registry = Registry()
+
+    def write(self, content):
+        self.config.parent.mkdir(exist_ok=True)
+        self.config.write_bytes(content)
+
+    def action(self, name):
+        return codex.configuration(self.app, name)
+
+    def test_explicit_setup_and_undo_preserve_bytes(self):
+        self.assertEqual(self.action("check"), "configMissing")
+        self.assertFalse(self.config.parent.exists())
+        for original in (
+            None,
+            b"",
+            b"# user settings",
+            b"[mcp_servers]\r\n",
+            b'model = "custom"\r\n[mcp_servers.other]\r\ncommand = "other"\r\n',
+        ):
+            if original is not None:
+                self.write(original)
+            self.assertEqual(self.action("install"), "configured")
+            installed = self.config.read_bytes()
+            self.assertTrue(installed.startswith(original or b""))
+            entry = tomllib.loads(installed.decode())["mcp_servers"][codex.SERVER]
+            self.assertEqual(
+                entry,
+                dict(
+                    command=str(self.app / host.BRIDGE),
+                    args=["--mcp"],
+                    env_vars=["LOCALAPPDATA"],
+                    startup_timeout_sec=20,
+                ),
+            )
+            self.assertEqual(self.action("install"), "configured")
+            self.assertEqual(self.config.read_bytes(), installed)
+            self.assertEqual(self.action("remove"), "configRemoved")
+            self.assertEqual(self.config.read_bytes(), original or b"")
+            self.assertEqual(self.action("remove"), "configMissing")
+
+    def test_keep_unrelated_later_edits_and_manual_entries(self):
+        self.action("install")
+        tail = b"\n[extra]\nkey = 42\n"
+        self.write(self.config.read_bytes() + tail)
+        self.assertEqual(self.action("remove"), "configRemoved")
+        self.assertEqual(self.config.read_bytes(), tail)
+        entry = codex._block(str(self.app / host.BRIDGE), b"\n")
+        manual = entry[entry.index(b"[mcp_servers.") :]
+        self.write(manual)
+        self.assertEqual(self.action("install"), "configured")
+        self.assertEqual(self.action("remove"), "configManual")
+        self.assertEqual(self.config.read_bytes(), manual)
+
+    def test_do_not_replace_disabled_different_or_damaged_servers(self):
+        block = codex._block(str(self.app / host.BRIDGE), b"\n")
+        for other in (
+            block + b"enabled = false\n",
+            block + b'disabled_tools = ["reflexlab_shop"]\n',
+            block.replace(b"--mcp", b"--other"),
+            codex._block("another.exe", b"\n"),
+            b'[mcp_servers.reflexlab-windows]\nurl="https://example.org"\n',
+        ):
+            self.write(other)
+            for action in ("check", "install", "remove"):
+                self.assertEqual(self.action(action), "configConflict")
+                self.assertEqual(self.config.read_bytes(), other)
+        for raw in (b"[bad toml", b"\xff", b"mcp_servers = []", b"mcp_servers = {}"):
+            self.write(raw)
+            with self.assertRaises(ValueError):
+                self.action("install")
+            self.assertEqual(self.config.read_bytes(), raw)
+        with (
+            patch.dict(os.environ, {"CODEX_HOME": "relative"}),
+            self.assertRaises(ValueError),
+        ):
+            self.action("install")
+
+    def test_conflicting_writes_and_io_errors_preserve_configuration(self):
+        raw = b"# saved settings\n"
+        self.write(raw)
+        with self.assertRaises(ValueError):
+            codex._save(self.config, b"stale", b"partial")
+        with (
+            patch.object(codex.os, "replace", side_effect=PermissionError),
+            self.assertRaises(PermissionError),
+        ):
+            self.action("install")
+        with (
+            patch.object(codex, "_linked", return_value=True),
+            self.assertRaises(ValueError),
+        ):
+            self.action("install")
+        self.assertEqual(self.config.read_bytes(), raw)
+        self.assertEqual(list(self.config.parent.iterdir()), [self.config])
+
+    def test_live_probe_requires_real_replies_and_never_starts_a_task(self):
+        def respond(command, **options):
+            self.assertEqual(command, [str(self.app / host.BRIDGE), "--mcp"])
+            self.assertNotIn("shell", options)
+            self.assertLessEqual(options["timeout"], 15)
+            messages = [json.loads(line) for line in options["input"].splitlines()]
+            self.assertEqual(
+                [q["method"] for q in messages],
+                ["initialize", "notifications/initialized", "tools/list", "tools/call"],
+            )
+            self.assertEqual(
+                messages[-1]["params"], {"name": "reflexlab_status", "arguments": {}}
+            )
+            answers = [
+                rpc(
+                    self.engine,
+                    m,
+                    tools=host.WINDOWS_TOOLS,
+                    instructions=host.WINDOWS_INSTRUCTIONS,
+                )
+                for m in messages
+            ]
+            return subprocess.CompletedProcess(
+                command,
+                0,
+                b"".join(json.dumps(a).encode() + b"\n" for a in answers if a),
+            )
+
+        with patch.object(codex.subprocess, "run", side_effect=respond):
+            self.assertFalse(codex.probe(self.engine, self.app))
+            with host_lock(self.engine.root):
+                self.assertTrue(codex.probe(self.engine, self.app))
+        self.assertFalse(self.engine.path.exists())
+        self.assertFalse((self.engine.root / "runs").exists())
+        self.assertFalse(self.config.exists())
+
+    def test_client_instructions_are_windows_only(self):
+        message = {"jsonrpc": "2.0", "method": "initialize", "id": 1}
+        self.assertNotIn("instructions", rpc(self.engine, message)["result"])
+        hello = rpc(
+            self.engine,
+            message,
+            tools=host.WINDOWS_TOOLS,
+            instructions=host.WINDOWS_INSTRUCTIONS,
+        )
+        instructions = hello["result"]["instructions"]
+        self.assertLessEqual(len(instructions), 512)
+        for tool in ("reflexlab_shop", "reflexlab_status", "task_id"):
+            self.assertIn(tool, instructions)
+        for words in STRINGS.values():
+            self.assertIn("reflexlab-windows", words["agentPrompt"])
+            self.assertIn("reflexlab_shop", words["agentPrompt"])
+            self.assertIn("reflexlab_status", words["agentPrompt"])
+            self.assertIn("models", words["agentPrompt"])
+
+    def test_status_separates_transport_config_and_chrome(self):
+        def check(action):
+            return codex.check(self.engine, self.app, action)
+
+        def registration(*args):
+            return host.registered(*args, registry=self.registry)
+
+        with (
+            patch.object(codex, "registered", side_effect=registration),
+            patch.object(codex, "probe", return_value=False) as probe,
+        ):
+            self.assertEqual(
+                check("check"), ("configMissing", "toolsReady", "registerFirst")
+            )
+            self.assertEqual(
+                check("install"), ("configured", "toolsReady", "registerFirst")
+            )
+            host.register(self.engine, self.app, registry=self.registry)
+            self.assertEqual(
+                check("check"), ("configured", "toolsReady", "needsExtension")
+            )
+            probe.return_value = True
+            self.assertEqual(check("check"), ("configured", "toolsReady", "connected"))
+            self.registry.data = ("different", 1)
+            self.assertEqual(check("check")[-1], "hostError")
+            self.assertEqual(check("remove")[0], "configRemoved")
+
+    def test_broken_bridge_never_installs_or_leaks_errors(self):
+        for problem in (
+            subprocess.TimeoutExpired("private", 10),
+            OSError("private"),
+            ValueError("private"),
+        ):
+            with (
+                patch.object(codex, "probe", side_effect=problem),
+                patch.object(codex, "registered", return_value=True),
+            ):
+                self.assertEqual(
+                    codex.check(self.engine, self.app, "install"),
+                    ("configMissing", "bridgeError", "unchecked"),
+                )
+            self.assertFalse(self.config.exists())
+        with patch.object(
+            codex.subprocess,
+            "run",
+            return_value=subprocess.CompletedProcess(
+                [], 0, b'{"jsonrpc":"2.0","id":1}\n'
+            ),
+        ):
+            self.assertEqual(
+                codex.check(self.engine, self.app, "install")[1], "bridgeError"
+            )
+        (self.app / host.BRIDGE).unlink()
+        self.assertEqual(self.action("install"), "bridgeError")
+        self.assertFalse(self.config.exists())
 
 
 class Profiles(unittest.TestCase):

@@ -2,6 +2,9 @@
 
 import hashlib
 from importlib.metadata import distribution
+import json
+import os
+import re
 from pathlib import Path
 import platform
 import shutil
@@ -11,10 +14,33 @@ from tempfile import TemporaryDirectory
 from zipfile import ZIP_DEFLATED, ZipFile
 
 
+from desktop.windows.codex import CHECKLIST
+
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 OUTPUT = ROOT / "dist"
 NAME = "ReflexLab-Windows-x64-preview"
+
+
+def checklist():
+    """Identify the PR source, not GitHub's temporary merge commit."""
+    source = (HERE / CHECKLIST).read_text(encoding="utf-8")
+    marker = 'name="reflexlab-revision" content="source"'
+    if source.count(marker) != 1:
+        raise ValueError("Missing checklist revision marker.")
+    if os.environ.get("GITHUB_ACTIONS") != "true":
+        return source
+    if os.environ.get("GITHUB_EVENT_NAME") == "pull_request":
+        event = json.loads(
+            Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8")
+        )
+        revision = event["pull_request"]["head"]["sha"]
+    else:
+        revision = os.environ["GITHUB_SHA"]
+    if not re.fullmatch("[a-f0-9]{40}", revision):
+        raise ValueError("Invalid checklist source revision.")
+    return source.replace(marker, marker.replace('"source"', f'"{revision[:12]}"'))
 
 
 def notices(app):
@@ -75,6 +101,7 @@ def build():
             shutil.copyfile(ROOT / "desktop/extension" / name, app / "extension" / name)
         shutil.copyfile(ROOT / "LICENSE", app / "LICENSE")
         shutil.copyfile(ROOT / "docs/windows.md", app / "README.txt")
+        (app / CHECKLIST).write_text(checklist(), encoding="utf-8", newline="\n")
         notices(app)
         archive = stage / (NAME + ".zip")
         with ZipFile(archive, "w", compression=ZIP_DEFLATED) as z:
@@ -84,7 +111,7 @@ def build():
         digest = hashlib.sha256(archive.read_bytes()).hexdigest()
         shutil.copyfile(archive, OUTPUT / archive.name)
         (OUTPUT / (NAME + ".sha256")).write_text(
-            f"{digest}  {archive.name}\n", encoding="ascii"
+            f"{digest}  {archive.name}\n", encoding="ascii", newline="\n"
         )
         print(archive.name, digest)
 

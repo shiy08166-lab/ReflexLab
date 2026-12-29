@@ -2,9 +2,12 @@
 
 import os
 from pathlib import Path
+import queue
+import threading
 import tkinter as tk
 from tkinter import messagebox, ttk
 
+from desktop.windows import codex
 from desktop.windows.host import mcp_command, register
 from desktop.windows.hotkey import Hotkey
 from desktop.windows.profiles import PRESETS, grant_request
@@ -88,6 +91,9 @@ class Panel:
         self.shortcut = Hotkey()
         self.shortcut_state = "ready"
         self.timer = None
+        self.checking = False
+        self.check_results = queue.SimpleQueue()
+        self.diagnostics = ("unchecked",) * 3
         self._layout()
         self._translate()
         self.example("apple")
@@ -171,6 +177,7 @@ class Panel:
         for key, build in (
             ("task", self._task),
             ("setup", self._setup),
+            ("codexTab", self._codex),
             ("models", self._models),
         ):
             view = ttk.Frame(self.tabs, padding=(22, 18))
@@ -253,10 +260,91 @@ class Panel:
         )
         ttk.Separator(page).pack(fill="x", pady=18)
         self.label(page, "mcpSetup", "Title.TLabel").pack(anchor="w")
+        self.paragraph(page, "afterChrome")
+        links = ttk_row(page)
+        self.button(links, "codexTab", lambda: self.tabs.select(self.pages["codexTab"]))
+        self.button(links, "openChecklist", self.open_checklist)
+
+    def open_checklist(self):
+        try:
+            path = self.folder / codex.CHECKLIST
+            if not path.is_file():
+                raise FileNotFoundError
+            os.startfile(path)
+        except (OSError, AttributeError):
+            self.notify("checklistError")
+
+    def _codex(self, page):
+        self.label(page, "mcpSetup", "Title.TLabel").pack(anchor="w")
         self.paragraph(page, "mcpGuide")
-        self.button(
-            ttk_row(page), "copyCommand", lambda: self.copy(mcp_command(self.folder))
+        row = ttk_row(page)
+        self.install = self.button(
+            row, "addCodex", lambda: self.diagnose("install"), True
         )
+        self.recheck = self.button(row, "checkMcp", self.diagnose)
+        self.disconnect = self.button(row, "removeCodex", self.remove_codex)
+        grid = ttk.Frame(page)
+        grid.pack(fill="x", pady=(14, 8))
+        grid.columnconfigure(1, weight=1)
+        self.results = []
+        for index, title in enumerate(("configTitle", "toolsTitle", "chromeTitle")):
+            self.label(grid, title).grid(
+                row=index, column=0, sticky="nw", padx=(0, 16), pady=5
+            )
+            value = ttk.Label(grid, wraplength=480, justify="left")
+            value.grid(row=index, column=1, sticky="ew", pady=5)
+            self.results.append(value)
+        ttk.Separator(page).pack(fill="x", pady=8)
+        self.paragraph(page, "agentGuide")
+        links = ttk_row(page)
+        self.button(
+            links,
+            "copyPrompt",
+            lambda: self.copy(
+                self.words["agentPrompt"] + "\n" + STRINGS["en"]["apple"]
+            ),
+        )
+        self.button(links, "copyCommand", lambda: self.copy(mcp_command(self.folder)))
+
+    def show_checks(self):
+        for label, key in zip(self.results, self.diagnostics, strict=True):
+            color = (
+                TEAL
+                if key in {"configured", "toolsReady", "connected"}
+                else (
+                    MUTED
+                    if key
+                    in {"checking", "unchecked", "configMissing", "configRemoved"}
+                    else "#994119"
+                )
+            )
+            label.configure(text=self.words[key], foreground=color)
+        for button in (self.install, self.recheck, self.disconnect):
+            button.state(["disabled" if self.checking else "!disabled"])
+
+    def remove_codex(self):
+        if messagebox.askokcancel(
+            "ReflexLab", self.words["removeConfirm"], parent=self.window
+        ):
+            self.diagnose("remove")
+
+    def diagnose(self, action="check"):
+        if self.checking:
+            return
+        self.checking = True
+        self.diagnostics = ("checking",) * 3
+        self.show_checks()
+        self.notify("checking")
+
+        def run():
+            try:
+                result = codex.check(self.engine, self.folder, action)
+            except Exception:
+                # Never put provider/configuration values or subprocess errors into the UI.
+                result = ("configError", "unchecked", "unchecked")
+            self.check_results.put(result)
+
+        threading.Thread(target=run, daemon=True).start()
 
     def _models(self, page):
         self.label(page, "optional", "Title.TLabel").pack(anchor="w")
@@ -304,6 +392,7 @@ class Panel:
             widget.configure(text=self.words[key])
         for key, page in self.pages.items():
             self.tabs.tab(page, text=self.words[key])
+        self.show_checks()
         self.show_message()
 
     def switch(self, event=None):
@@ -372,6 +461,8 @@ class Panel:
             self.notify("hostError")
         else:
             self.notify("removed" if remove else "registered")
+            self.diagnostics = (*self.diagnostics[:2], "unchecked")
+            self.show_checks()
 
     def copy(self, value):
         self.window.clipboard_clear()
@@ -429,6 +520,13 @@ class Panel:
             return False
 
     def render(self, state):
+        if self.state.get("connected") != state.get("connected") and self.diagnostics[
+            -1
+        ] in {"connected", "needsExtension"}:
+            self.diagnostics = (*self.diagnostics[:2], "unchecked")
+            if self.notice[0] == "codexReady":
+                self.notice = ("", {})
+            self.show_checks()
         self.state = state
         words = self.words
         phase = state.get("phase", "idle")
@@ -468,6 +566,12 @@ class Panel:
         self.show_message()
 
     def tick(self):
+        if not self.check_results.empty():
+            self.diagnostics = self.check_results.get_nowait()
+            self.checking = False
+            self.show_checks()
+            ok = self.diagnostics == ("configured", "toolsReady", "connected")
+            self.notify("codexReady" if ok else "")
         while not self.shortcut.messages.empty():
             message = self.shortcut.messages.get_nowait()
             if message == "show":
@@ -489,6 +593,9 @@ class Panel:
         self.timer = self.window.after(160, self.tick)
 
     def close(self):
+        if self.checking:
+            self.notify("checking")
+            return
         if self.state.get("phase") in LIVE:
             if not messagebox.askokcancel(
                 "ReflexLab", self.words["close"], parent=self.window

@@ -260,7 +260,7 @@ TOOLS = [
 ]
 
 
-def rpc(engine, msg, show=None, *, tools=TOOLS):
+def rpc(engine, msg, show=None, *, tools=TOOLS, instructions=None):
     """MCP can request a pre-authorized task. It cannot configure providers or keys."""
     if (
         not isinstance(msg, dict)
@@ -288,6 +288,8 @@ def rpc(engine, msg, show=None, *, tools=TOOLS):
             "capabilities": {"tools": {"listChanged": False}},
             "serverInfo": {"name": "reflexlab", "version": VERSION},
         }
+        if instructions:
+            result["instructions"] = instructions
     elif method == "ping":
         result = {}
     elif method == "tools/list":
@@ -327,7 +329,14 @@ def rpc(engine, msg, show=None, *, tools=TOOLS):
 
 
 def serve(
-    engine, mcp=False, show=None, refresh=None, *, allow_models=False, tools=TOOLS
+    engine,
+    mcp=False,
+    show=None,
+    refresh=None,
+    *,
+    allow_models=False,
+    tools=TOOLS,
+    instructions=None,
 ):
     for raw in sys.stdin.buffer:
         if len(raw) > LIMIT:
@@ -337,7 +346,7 @@ def serve(
             if refresh:
                 refresh()
             if mcp:
-                out = rpc(engine, msg, show, tools=tools)
+                out = rpc(engine, msg, show, tools=tools, instructions=instructions)
             elif allow_models and msg.get("method") in ("arm_models", "revoke_models"):
                 from .live_models import configure
 

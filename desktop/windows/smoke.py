@@ -14,8 +14,9 @@ from tempfile import TemporaryDirectory
 import time
 from zipfile import ZipFile
 
-from desktop.windows.build import NAME, OUTPUT
-from desktop.windows.host import BRIDGE, ORIGIN
+from desktop.windows.build import NAME, OUTPUT, checklist
+from desktop.windows.codex import CHECKLIST, probe
+from desktop.windows.host import BRIDGE, ORIGIN, desktop
 from desktop.windows.strings import STRINGS
 from reflexlab.desktop_bridge import read_native
 
@@ -83,7 +84,7 @@ def task(client, browser, store, goal):
     )
 
     run = call(client, "shop", goal=goal)
-    assert run["phase"] == "running" and "models" not in run
+    assert run["phase"] == "running" and run["source"] == "mcp" and "models" not in run
     task_id = run["id"]
     command = read_native(browser.stdout)
     assert (
@@ -194,8 +195,10 @@ def unpack(folder):
         "extension/worker.js",
         "LICENSE",
         "README.txt",
+        CHECKLIST,
     ):
         assert (app / name).is_file(), name
+    assert (app / CHECKLIST).read_text(encoding="utf-8") == checklist()
     return app
 
 
@@ -208,6 +211,10 @@ if __name__ == "__main__":
         if args.parse_args().packaged:
             app = unpack(root / "bundle")
             window(app / "ReflexLab.exe", root)
+            assert probe(desktop(root / "ReflexLab"), app) is False
+            print(
+                "Verified offline checklist, MCP handshake, five tools and disconnected Chrome"
+            )
             exercise([app / BRIDGE], root)
         else:
             exercise([sys.executable, "-m", "desktop.windows.entry"], root)

@@ -4,7 +4,13 @@ import os
 from pathlib import Path
 import sys
 
-from desktop.windows.host import BRIDGE, ORIGIN, WINDOWS_TOOLS, desktop
+from desktop.windows.host import (
+    BRIDGE,
+    ORIGIN,
+    WINDOWS_TOOLS,
+    WINDOWS_INSTRUCTIONS,
+    desktop,
+)
 from reflexlab.desktop_bridge import native, serve
 from reflexlab.models import Stopped
 
@@ -15,7 +21,9 @@ def main(args):
     bridge = not frozen or exe.name.casefold() == BRIDGE.casefold()
     if bridge and args == ["--mcp"]:
         sys.stdout.reconfigure(encoding="utf-8", newline="\n")
-        return serve(desktop(), mcp=True, tools=WINDOWS_TOOLS)
+        return serve(
+            desktop(), mcp=True, tools=WINDOWS_TOOLS, instructions=WINDOWS_INSTRUCTIONS
+        )
     if bridge and args and args[0] == ORIGIN:
         if len(args) > 2 or (
             len(args) == 2 and not args[1].startswith("--parent-window=")

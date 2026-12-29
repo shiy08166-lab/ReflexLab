@@ -14,6 +14,15 @@ from reflexlab.models import Stopped
 ORIGIN = f"chrome-extension://{EXTENSION}/"
 REGISTRY = rf"Software\Google\Chrome\NativeMessagingHosts\{HOST}"
 BRIDGE = "ReflexLabBridge.exe"
+WINDOWS_INSTRUCTIONS = (
+    "For a requested Apple US or Sanmin search, use ReflexLab MCP directly. "
+    "Check reflexlab_status first. If disconnected or busy, stop and explain. "
+    "Pass the original goal to reflexlab_shop once. Omit models for local execution. "
+    "Poll reflexlab_status with the returned id as task_id. Verify the requested steps. "
+    "If a tool fails, report the failure. Do not switch to Computer Use, input simulation, "
+    "external browser automation or a separate stdio client."
+)
+
 # Use an allowlist so a new Mac tool does not silently become a Windows capability.
 WINDOWS_TOOLS = [
     spec
@@ -21,7 +30,9 @@ WINDOWS_TOOLS = [
         "description": "Start a read-only Apple US or Sanmin search in Chrome. "
         "Pass the original English, Chinese, Japanese or Spanish shopping instruction. "
         "For example, Search Apple for iPhone, filter Accessories and open the first result. "
-        "Poll reflexlab_status for completion."
+        "Use this tool directly for supported requests. Check reflexlab_status first. "
+        "If Chrome is disconnected or a task fails, report the problem and stop. "
+        "Do not fall back to Computer Use. Poll reflexlab_status with the returned id."
     }
     if spec["name"] == "reflexlab_shop"
     else spec
@@ -74,6 +85,32 @@ def _linked(path):
     )
 
 
+def registered(engine, folder, registry=None):
+    """Check the manifest and HKCU without opening the host lock for writing."""
+    if registry is None:
+        import winreg as registry
+
+    path = engine.root / (HOST + ".json")
+    if _linked(engine.root) or _linked(path):
+        raise Stopped("Invalid host location.")
+    if path.exists() and json.loads(path.read_text(encoding="utf-8")) != descriptor(
+        folder
+    ):
+        raise Stopped("Another host manifest is present.")
+    try:
+        key = registry.OpenKey(registry.HKEY_CURRENT_USER, REGISTRY)
+    except FileNotFoundError:
+        return False
+    with key:
+        if (
+            not path.exists()
+            or registry.QueryInfoKey(key)[:2] != (0, 1)
+            or registry.QueryValueEx(key, "") != (str(path), registry.REG_SZ)
+        ):
+            raise Stopped("Another Chrome host is registered.")
+    return True
+
+
 def register(engine, folder, *, remove=False, registry=None):
     """Change only our own per-user entry. Do not take over another installation."""
     if registry is None:
@@ -90,22 +127,8 @@ def register(engine, folder, *, remove=False, registry=None):
         raise Stopped("Extract the complete archive first.")
 
     with host_lock(root):
-        if path.exists() and json.loads(path.read_text(encoding="utf-8")) != expected:
-            raise Stopped("Another host manifest is present.")
         user = registry.HKEY_CURRENT_USER
-        try:
-            key = registry.OpenKey(user, REGISTRY)
-        except FileNotFoundError:
-            exists = False
-        else:
-            with key:
-                if (
-                    not path.exists()
-                    or registry.QueryInfoKey(key)[:2] != (0, 1)
-                    or registry.QueryValueEx(key, "") != (str(path), registry.REG_SZ)
-                ):
-                    raise Stopped("Another Chrome host is registered.")
-            exists = True
+        exists = registered(engine, folder, registry)
         if remove:
             if exists:
                 registry.DeleteKey(user, REGISTRY)
