@@ -190,6 +190,14 @@ Each tool returns JSON text on success. Read `phase` and `steps`. Active phases 
 3. In local mode, the `LocalRanker` and candidate validator select a category from observed labels. In on-demand mode the app checks the requested category against the observed labels and asks the decision model to confirm any inferred category. An exact match is required. Apple uses the visible category button and checks its selected state. Sanmin validates the category link before navigation, then checks the active filter and destination.
 4. The engine chooses the requested result from visible, distinct links inside the store's result list. The worker verifies the same position, link and title again just before navigation. A matching final location and heading are required for a verified detail step.
 
+### Checking page readiness
+
+The extension listens for changes to its task tab. A short-lived `MutationObserver` checks the requested control, product list or heading after changes to text, children and relevant attributes. It also checks immediately and uses a timer for layout-only changes. The worker waits for a usable category and the requested result position. A passive wait cannot click anything. The worker discards observations that cross a pause and checks the result position again after resuming.
+
+In **On demand** mode, an explicit three-step request can trigger one low-priority GET for the observed product while the host validates the selection. The URL must be a canonical product path on the same store. The request omits credentials and referrer, rejects redirects and never supplies content or a destination to the task. The extension still verifies the current list and the actual detail page. The site may see an extra request. Local-only tasks, every-step model decisions and inferred defaults skip the preload.
+
+In format 3 receipts, `checks` counts inspection calls to Chrome. `dom_checks` counts passive reads inside those calls. `dom_wait_ms` includes the wait between reads. `before_load` indicates that the document was still loading when the check succeeded. `preload_lead_ms` measures the interval from dispatching the hint to requesting navigation. It cannot establish that the browser used cached data. [See timing examples](benchmark.md#web-readiness-in-alpha-2).
+
 ### Named catalog results
 
 The [generic locator](catalog.md) handles the other three sites in a fresh Chrome for Testing window. The parser accepts only the listed starting points and named results. A site name selects a starting URL. No search URLs, filter IDs or product paths are supplied to the locator. It tries visible DOM text, Chromium's accessibility tree and finally local macOS Vision OCR. AX here means browser semantics. The OCR helper receives a PNG of the current tab viewport in memory and returns candidate labels and coordinates. Images are discarded. No broader extension host access is required.

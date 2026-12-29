@@ -69,9 +69,15 @@ Each authorized task can make **one planning request and up to three decision re
 
 The results below identify their own execution paths. The 3D retest ran locally. **178 ms is a project target.** We have no cost study or OSWorld score.
 
+### Apple US web retest
+
+**SwiftUI and Codex MCP both completed the search, filter and open task on the first attempt.** Across six steps, the mean rose from 1,000.40 to **1,031.10 ms** and P95 rose from 1,636.40 to **2,213.24 ms**. Neither client met the 178 ms target. Filtering took longer in both runs.
+
+Both clients made local choices. One of the two background plans failed. [Compare full task times, model outcomes and a separate offline test of DOM verification](docs/benchmark.md#web-readiness-in-alpha-2).
+
 ### On-demand decisions in the Mac app
 
-**Both clients finished both tasks on the first attempt.** DeepSeek planned each task in the background. The instructions specified every choice, so the app made zero Qwen calls across 12 steps. Planning still used the API.
+**In the earlier comparison, both clients finished both tasks on the first attempt.** DeepSeek planned each task in the background. The instructions specified every choice, so the app made zero Qwen calls across 12 steps. Planning still used the API.
 
 | Workflow | Every step · prior mean / P95 | On demand · mean / P95 | Steps under 178 ms |
 | --- | ---: | ---: | ---: |

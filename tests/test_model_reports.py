@@ -46,6 +46,24 @@ class ModelReports(unittest.TestCase):
             self.assertEqual(result["decision_request_rate"], 0)
             self.assertNotIn("private text", json.dumps(result))
 
+    def test_planner_outcomes_are_separate_from_verified_tasks(self):
+        path = self.save(self.task)
+        unknown = summarize([receipt(path)])
+        self.assertEqual(unknown["planner_unknown"], 1)
+        self.assertEqual(unknown["planner_failed"], 0)
+        self.task["models"]["planner_state"] = "running"
+        for status in ("ready", "failed"):
+            self.save(
+                dict(task_id=self.task["id"], planner_state=status, planner_end_ms=141),
+                "planner.json",
+            )
+            result = summarize([receipt(path)])
+            self.assertEqual(result["success_rate"], 1.0)
+            self.assertEqual(result["planner_requests"], 1)
+            self.assertEqual(result["planner_ready"], int(status == "ready"))
+            self.assertEqual(result["planner_failed"], int(status == "failed"))
+            self.assertEqual(result["planner_unknown"], 0)
+
     def test_early_serial_and_failed_attempts(self):
         self.task["models"] = dict(planner_requests=1, decision_requests=2)
         for s in self.task["steps"]:
@@ -58,6 +76,7 @@ class ModelReports(unittest.TestCase):
         failed = receipt(self.save(self.task))
         result = summarize([success, failed])
         self.assertEqual(result["success_rate"], 0.5)
+        self.assertEqual(result["planner_unknown"], 2)
         self.assertEqual(result["verified_step_ms"]["n"], 2)
         self.assertEqual(result["task_ms"]["p95_ms"], 55000)
         self.assertEqual(result["decision_request_rate"], 0.75)

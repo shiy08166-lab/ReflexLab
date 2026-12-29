@@ -189,7 +189,9 @@ class Adapter(unittest.TestCase):
 
     def test_complete_and_retrieve(self):
         self.assertEqual(self.start()["index"], 0)
-        self.assertEqual(self.observe(0, SEARCH)["code"], "t")
+        filter_command = self.observe(0, SEARCH)
+        self.assertEqual(filter_command["code"], "t")
+        self.assertFalse(filter_command["preload"])
         self.assertEqual(self.observe(1, FILTER)["target"], DETAIL["url"])
         self.assertEqual(self.observe(2, DETAIL)["phase"], "idle")
         state = self.control("status")
@@ -266,6 +268,11 @@ class Adapter(unittest.TestCase):
                     "format": 1,
                     "checks": 3,
                     "html": "omit",
+                    "dom_checks": 4,
+                    "preload_target": "omit",
+                    "mutation_batches": 2,
+                    "preload_requested": True,
+                    "dom_wait_ms": 26.9876,
                     "page_age_ms": -1,
                     "location_ms": 1.23456,
                     "interactive_ms": "no",
@@ -274,7 +281,15 @@ class Adapter(unittest.TestCase):
         )
         step = self.control("status")["steps"][0]
         self.assertEqual(
-            step["timing"], {"format": 1, "checks": 3, "location_ms": 1.235}
+            step["timing"],
+            {
+                "format": 1,
+                "checks": 3,
+                "location_ms": 1.235,
+                "dom_checks": 4,
+                "mutation_batches": 2,
+                "dom_wait_ms": 26.988,
+            },
         )
         self.engine.exchange(
             "host", dict(id=self.tid, index=1, error="timeout", timing={"checks": 9})

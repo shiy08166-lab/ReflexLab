@@ -40,6 +40,17 @@ def page_times(receipt):
         "response_start_ms",
         "response_end_ms",
         "interactive_ms",
+        "navigation_wakes",
+        "document_retries",
+        "mutation_batches",
+        "timer_wakes",
+        "dom_checks",
+        "dom_wait_ms",
+        "before_load",
+        "preload_dispatched",
+        "preload_requested",
+        "preload_match",
+        "preload_lead_ms",
     }
     return {
         k: round(v, 3)
@@ -414,6 +425,16 @@ class Desktop:
                 code=FILTERS[p["category"]],
                 position=p["position"],
             )
+            if i == 0:
+                command["needsFilter"] = p["count"] >= 2
+            if i == 1:
+                # Warm only a fully specified, locally chosen product. Never
+                # anticipate a pending decision or send browser data to a model.
+                command["preload"] = (
+                    p["count"] == 3
+                    and not p.get("defaults")
+                    and t.get("models", {}).get("policy") == "adaptive"
+                )
             if i == 2:
                 command.update(
                     target=t["steps"][1]["target"], title=t["steps"][1]["title"]
