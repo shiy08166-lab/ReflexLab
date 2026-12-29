@@ -31,9 +31,11 @@ footer{font-size:13px;color:#536472}
 </style>
 </head>
 <body><main>
-<header><div class="brand"><div class="logo"><svg width="28" height="24" viewBox="0 0 28 24" aria-hidden="true"><path fill="currentColor" d="M2 14 16 3l-3 7 13-1-15 12 4-8z"/></svg></div>ReflexLab Trial</div><nav><a href="Explorer.html">Explore 3D results</a><a href="#cn" lang="zh-Hans">中文</a></nav></header>
+<header><div class="brand"><div class="logo"><svg width="28" height="24" viewBox="0 0 28 24" aria-hidden="true"><path fill="currentColor" d="M2 14 16 3l-3 7 13-1-15 12 4-8z"/></svg></div>ReflexLab Trial</div><nav><a href="Explorer.html">Explore 3D results</a><a href="#languages">Languages</a></nav></header>
 <h1>Try a task on your Mac.</h1>
 <p>Version 0.3.0 Alpha 2 for Apple Silicon and macOS 14 or later. The local sample works without Python setup, an API key or desktop permissions.</p>
+<p id="languages">Choose your language in the top right of Trial setup or under <strong>Settings → Language</strong> in the task panel.</p>
+<p><a href="#cn" lang="zh-Hans">简体中文</a> · <a href="#tw" lang="zh-Hant">繁體中文</a> · <a href="#ja" lang="ja">日本語</a> · <a href="#es" lang="es">Español</a></p>
 <ol>
 <li><h3>Copy the app</h3><p>Drag <strong>ReflexLab Trial</strong> onto <strong>Applications</strong>. Wait for the copy to finish, eject the disk image and launch the app from Applications.</p></li>
 <li><h3>Run the offline test</h3><p>Choose <strong>Try it → Run offline test</strong>. The app checks 12 simulated choices across four short tasks. It never moves the pointer or changes your documents in this test.</p></li>
@@ -57,10 +59,26 @@ footer{font-size:13px;color:#536472}
 </details>
 <details><summary>Feedback</summary><p>In the project’s GitHub Issues, include your macOS version, the sample you tried, expected behavior and the result. Redact personal paths and account details. Never post keys, credentials or unreviewed task reports.</p></details>
 <section id="cn" lang="zh-Hans">
-<h2>中文快速上手</h2>
+<h2>简体中文快速上手</h2>
+<p>在试用设置右上角选择「简体中文」。在操作面板中，点「… → 语言」也可以切换。</p>
 <p>适用于 Apple 芯片 Mac 和 macOS 14 及以上版本。把 ReflexLab Trial 拖到「应用程序」，等复制完成后推出映像，从「应用程序」打开。选择「体验 → 运行离线测试」。4 个模拟任务、12 次选择，无需配置 Python、密钥或桌面权限。</p>
 <p>在「浏览器」中选择独立的 Chrome for Testing，或按提示为普通 Chrome 加载扩展。打开操作面板，输入「在苹果官网搜索 iPhone」，按 ⌘ Return 运行。⌃⌥R 显示或隐藏窗口，⌃⌥P 暂停或继续，⌃⌥S 停止。</p>
 <p>在「模型」里可分别选择规划模型和决策模型，推荐 DeepSeek Flash 与千问 decision-model。两者都可换成兼容 Chat Completions 的服务，决策端也支持 System One。使用千问 Token Plan 只需填写套餐密钥，无需业务空间 ID。可选择练习、下一次桌面任务或下一次 MCP 任务。实际任务默认逐步决策。选择「按需决策」后，规划模型并行工作，明确的步骤在本地执行，只有需要推断筛选项或结果序号时才调用决策模型。授权后须在 5 分钟内开始。只将搜索词、公开标签或样本文件名发给模型，不发送截图、路径或文件内容。密钥仅在内存中保留，确认后可能产生费用。MCP 任务须设 models 为 live，请勿向 Agent 提供密钥。试用版仅做了本地签名，未经苹果公证。若 macOS 阻止打开，请保留系统安全设置，直接体验<a href="Explorer.html">离线 3D 报告</a>。</p>
+</section>
+<section id="tw" lang="zh-Hant">
+<h2>繁體中文快速上手</h2>
+<p>請將 ReflexLab Trial 拖到「應用程式」，退出磁碟映像檔後開啟。從右上角選取「繁體中文」，按「體驗 → 執行離線測試」。四項練習共十二次選擇，不需金鑰或桌面權限。</p>
+<p>在「瀏覽器」設定 Chrome 後，於操作面板試試「在蘋果官網搜尋 iPhone」。按 ⌃⌥P 暫停或繼續，按 ⌃⌥S 停止。模型為選用功能，用自己的金鑰授權後可能產生費用。如 macOS 阻擋開啟，請保留安全性設定並試用<a href="Explorer.html">離線 3D 報告</a>。</p>
+</section>
+<section id="ja" lang="ja">
+<h2>日本語で試す</h2>
+<p>ReflexLab Trial を「アプリケーション」にコピーし、ディスクイメージを取り出してから起動します。右上のメニューで日本語を選び、「試す → オフラインテストを実行」を押します。4 タスク、12 回の選択に API キーや操作権限は不要です。</p>
+<p>「ブラウザ」で Chrome を設定し、パネルで「AppleでiPhoneを検索」を試してください。⌃⌥P で一時停止と再開、⌃⌥S で停止します。モデルは任意で、ご自身のキーを使用します。料金が発生する場合があります。macOS で起動が制限された場合は保護設定を維持し、<a href="Explorer.html">オフラインの 3D レポート</a>をお試しください。</p>
+</section>
+<section id="es" lang="es">
+<h2>Primeros pasos en español</h2>
+<p>Copia ReflexLab Trial en Aplicaciones, expulsa la imagen y abre la aplicación. Selecciona Español arriba a la derecha. Elige «Probar → Ejecutar prueba local» para verificar cuatro tareas y doce decisiones sin claves ni permisos de escritorio.</p>
+<p>En Navegador, configura Chrome. En el panel prueba «Busca iPhone en Apple». Usa ⌃⌥P para pausar o reanudar y ⌃⌥S para detener. Los modelos son opcionales, usan tus propias claves y pueden generar cargos. Si macOS bloquea la aplicación, mantén las protecciones y prueba el <a href="Explorer.html">informe 3D sin conexión</a>.</p>
 </section>
 <p>The original native benchmark uses <a href="https://github.com/walidboulanouar/freefall">Freefall</a> for click execution. This desktop app uses Chrome and macOS Quartz directly. No Freefall installation is required.</p>
 <footer>ReflexLab contributors · MIT · Third-party notices are included in the app’s Resources folder.</footer>

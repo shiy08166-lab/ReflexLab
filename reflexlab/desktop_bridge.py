@@ -50,8 +50,18 @@ def _spawn_browser(browser, extension, profile):
     )
 
 
+def _read_bytes(stream, size):
+    data = bytearray()
+    while len(data) < size:
+        chunk = stream.read(size - len(data))
+        if not chunk:
+            break
+        data.extend(chunk)
+    return bytes(data)
+
+
 def read_native(stream):
-    head = stream.read(4)
+    head = _read_bytes(stream, 4)
     if not head:
         return None
     if len(head) != 4:
@@ -59,7 +69,7 @@ def read_native(stream):
     size = struct.unpack("=I", head)[0]
     if not 0 < size <= LIMIT:
         raise ValueError("invalid message size")
-    data = stream.read(size)
+    data = _read_bytes(stream, size)
     if len(data) != size:
         raise ValueError("incomplete message")
     message = json.loads(data)
@@ -68,9 +78,48 @@ def read_native(stream):
     return message
 
 
+def _windows_events(stream):
+    """Windows select() does not support Chrome's native messaging pipes."""
+    import ctypes
+    from ctypes import wintypes
+    import msvcrt
+    import time
+
+    handle = msvcrt.get_osfhandle(stream.fileno())
+    peek = ctypes.WinDLL("kernel32", use_last_error=True).PeekNamedPipe
+    peek.restype = wintypes.BOOL
+    peek.argtypes = (
+        wintypes.HANDLE,
+        wintypes.LPVOID,
+        wintypes.DWORD,
+        wintypes.LPDWORD,
+        wintypes.LPDWORD,
+        wintypes.LPDWORD,
+    )
+
+    def readable(timeout):
+        available = wintypes.DWORD()
+        end = time.monotonic() + min(timeout, 0.05)
+        while True:
+            if not peek(handle, None, 0, None, ctypes.byref(available), None):
+                # Let the reader consume EOF on a disconnected browser.
+                return True
+            if available.value:
+                return True
+            remaining = end - time.monotonic()
+            if remaining <= 0:
+                return False
+            time.sleep(min(remaining, 0.008))
+
+    return readable
+
+
 @contextmanager
 def _host_events(root, stream):
     """Wake on task publication or a Chrome receipt, with the old timed fallback."""
+    if os.name == "nt":
+        yield _windows_events(stream)
+        return
     with ExitStack() as stack:
         queue = None
         if hasattr(select, "kqueue"):
@@ -114,9 +163,17 @@ def native(engine, origin):
     if origin != "chrome-extension://" + EXTENSION + "/":
         return 2
     session = secrets.token_hex(8)
+    stream = sys.stdin.buffer
+    if os.name == "nt":
+        import msvcrt
+
+        for pipe in (sys.stdin, sys.stdout):
+            msvcrt.setmode(pipe.fileno(), os.O_BINARY)
+        # PeekNamedPipe cannot see bytes read ahead by a BufferedReader.
+        stream = getattr(stream, "raw", stream)
     with (
         host_lock(engine.root),
-        _host_events(engine.root, sys.stdin.buffer) as readable,
+        _host_events(engine.root, stream) as readable,
     ):
         last = None
         receipt = None
@@ -136,7 +193,7 @@ def native(engine, origin):
                 last = command
             interval = 0.08 if command["phase"] != "idle" else 0.35
             if readable(interval):
-                receipt = read_native(sys.stdin.buffer)
+                receipt = read_native(stream)
                 if receipt is None:
                     return 0
 
@@ -203,7 +260,7 @@ TOOLS = [
 ]
 
 
-def rpc(engine, msg, show=None):
+def rpc(engine, msg, show=None, *, tools=TOOLS, instructions=None):
     """MCP can request a pre-authorized task. It cannot configure providers or keys."""
     if (
         not isinstance(msg, dict)
@@ -231,12 +288,14 @@ def rpc(engine, msg, show=None):
             "capabilities": {"tools": {"listChanged": False}},
             "serverInfo": {"name": "reflexlab", "version": VERSION},
         }
+        if instructions:
+            result["instructions"] = instructions
     elif method == "ping":
         result = {}
     elif method == "tools/list":
-        result = {"tools": TOOLS}
+        result = {"tools": tools}
     elif method == "tools/call":
-        spec = next((t for t in TOOLS if t["name"] == params.get("name")), None)
+        spec = next((t for t in tools if t["name"] == params.get("name")), None)
         args = params.get("arguments", {})
         if (
             not spec
@@ -269,7 +328,16 @@ def rpc(engine, msg, show=None):
     return response | {"result": result}
 
 
-def serve(engine, mcp=False, show=None, refresh=None, *, allow_models=False):
+def serve(
+    engine,
+    mcp=False,
+    show=None,
+    refresh=None,
+    *,
+    allow_models=False,
+    tools=TOOLS,
+    instructions=None,
+):
     for raw in sys.stdin.buffer:
         if len(raw) > LIMIT:
             return 2
@@ -278,7 +346,7 @@ def serve(engine, mcp=False, show=None, refresh=None, *, allow_models=False):
             if refresh:
                 refresh()
             if mcp:
-                out = rpc(engine, msg, show)
+                out = rpc(engine, msg, show, tools=tools, instructions=instructions)
             elif allow_models and msg.get("method") in ("arm_models", "revoke_models"):
                 from .live_models import configure
 

@@ -18,6 +18,13 @@ EN = (
     r"RL-List in TextEdit(?: in order)?[.]?"
 )
 
+TW = (
+    r"從\s*Finder\s*(?:的\s*RL-Files\s*視窗)?\s*依序將\s*(?P<items>.+?)"
+    r"\s*逐一拖到「文字編輯」的\s*RL-List\s*文件末尾[。]?"
+)
+JA = r"Finderから\s*(?P<items>.+?)\s*を順番にテキストエディットの\s*RL-List\s*の末尾にドラッグする[。]?"
+ES = r"Arrastra (?P<items>.+?) desde Finder al final de RL-List en TextEdit[.]?"
+
 
 def check_names(names):
     need(
@@ -31,11 +38,15 @@ def check_names(names):
 def drag_plan(goal):
     need(isinstance(goal, str) and 0 < len(goal) <= 240, "Invalid drag goal.")
     match = next(
-        (m for p in (CN, EN) if (m := re.fullmatch(p, goal.strip(), flags=re.I))),
+        (
+            m
+            for p in (CN, EN, TW, JA, ES)
+            if (m := re.fullmatch(p, goal.strip(), flags=re.I))
+        ),
         None,
     )
     need(match, "Try Drag Coral.txt from Finder to RL-List in TextEdit.")
-    names = re.split(r"\s*(?:、|，|,)\s*|\s+and\s+", match["items"])
+    names = re.split(r"\s*(?:、|，|,)\s*|\s+(?:and|y)\s+", match["items"])
     check_names(names)
     return dict(
         site="finder",

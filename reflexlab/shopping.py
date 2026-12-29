@@ -1,4 +1,4 @@
-"""Bounded bilingual shopping plans and validation for the Desktop Chrome adapter."""
+"""Bounded multilingual shopping plans and validation for the Desktop Chrome adapter."""
 
 from __future__ import annotations
 
@@ -23,6 +23,87 @@ def clean(s):
     return " ".join(unicodedata.normalize("NFKC", s).split())
 
 
+# Match the entire request. Preserve the search text verbatim and keep supplied
+# choices distinct from defaults that need confirmation in on-demand mode.
+_EXTRA_FILTERS = {
+    "accesorios": "Accessories",
+    "libros en chino tradicional": "繁體書",
+    "libros en chino simplificado": "簡體書",
+    "libros en otros idiomas": "外文書",
+    "アクセサリ": "Accessories",
+    "アクセサリー": "Accessories",
+    "繁体字の本": "繁體書",
+    "簡体字の本": "簡體書",
+    "洋書": "外文書",
+}
+_EXTRA_ORDINALS = {
+    "最初": 1,
+    "primero": 1,
+    **{
+        word: i
+        for i, word in enumerate(
+            "primer segundo tercer cuarto quinto sexto séptimo octavo noveno décimo".split(),
+            1,
+        )
+    },
+}
+_SPA = re.compile(
+    r"busca(?:r)?\s+(?:(?:en\s+(?P<prefix>Apple(?: US)?|Sanmin)\s+)(?P<term>[^,]+?)|"
+    r"(?P<query>[^,]+?)\s+en\s+(?P<store>Apple(?: US)?|Sanmin))"
+    r"(?:(?:\s*,\s*(?:y\s+)?|\s+y\s+)filtra(?:r)?\s+(?:por\s+)?(?P<filter>accesorios|libros en chino (?:tradicional|simplificado)|libros en otros idiomas))?"
+    r"(?:(?:\s*,\s*(?:y\s+)?|\s+y\s+)(?P<open>abre|abrir)\s+(?:el\s+)?(?:(?P<number>\d+|\w+)\s+resultado|resultado(?:\s+(?P<index>\d+))?|los detalles))?[.!]?",
+    re.I,
+)
+_JPN = re.compile(
+    r"(?P<store>Apple(?: US)?|アップル|Sanmin|三民書局)\s*で\s*(?P<query>.+?)\s*を検索(?:して(?:ください)?|し|する)?"
+    r"(?:\s*[,、]?\s*(?P<filter>アクセサリー?|繁体字の本|簡体字の本|洋書)(?:に|で)絞り込(?:み|んで|む))?"
+    r"(?:\s*[,、]?\s*(?:(?P<number>最初|\d+番目)の)?(?P<open>結果|詳細|商品)を開(?:く|いて|いてください))?[。.]?",
+    re.I,
+)
+
+
+def _localized_plan(text, include_defaults):
+    match = _SPA.fullmatch(text) or _JPN.fullmatch(text)
+    need(match, _HINT)
+    parts = match.groupdict()
+    name = (parts.get("prefix") or parts["store"]).casefold()
+    site = "sanmin" if name in ("sanmin", "三民書局") else "apple-us"
+    q = (parts.get("term") or parts["query"]).strip()
+    for left, right in ('""', "“”", "「」", "『』", "«»"):
+        if q.startswith(left) and q.endswith(right):
+            q = q[1:-1]
+            break
+    # A malformed second instruction must not become part of a search term.
+    need(
+        not re.search(
+            r"(?i)\b(?:abre|abrir|filtrar?|en (?:Apple|Sanmin)|y (?:luego|busca))\b|を検索|を開|絞り込",
+            q,
+        ),
+        _HINT,
+    )
+    category = "繁體書" if site == "sanmin" else "Accessories"
+    if parts["filter"]:
+        category = _EXTRA_FILTERS.get(parts["filter"].casefold())
+        need(category, "Unexpected filter.")
+        need((site == "apple-us") == (category == "Accessories"), "Unexpected filter.")
+    n = parts.get("index") or parts.get("number")
+    token = n.casefold().removesuffix("番目") if n else ""
+    position = (
+        int(token) if token.isdecimal() else _EXTRA_ORDINALS.get(token, 0 if n else 1)
+    )
+    need(1 <= position <= 10, "Choose a result from 1 to 10.")
+    return _finish_plan(
+        site,
+        q,
+        category,
+        position,
+        bool(parts["open"]),
+        bool(parts["filter"]),
+        bool(n),
+        include_defaults,
+    )
+
+
 def parse_goal(goal: str, *, include_defaults=False) -> dict:
     """Accept search, optionally a category and a result ordinal. Reject unsupported actions."""
     need(isinstance(goal, str) and 0 < len(goal) <= 240, _HINT)
@@ -42,6 +123,15 @@ def parse_goal(goal: str, *, include_defaults=False) -> dict:
         ),
         "Choose Apple US or Sanmin. Other stores are not supported.",
     )
+    if re.match(r"(?i)busca(?:r)?\s", text) or "を検索" in text:
+        need(
+            not re.search(
+                r"(?i)\b(?:comprar?|pagar?|pide|guardar?|enviar?|subir?|añad(?:ir|e)|agregar?|ordena(?:r)?|precio|cesta|elimina(?:r)?|inicia(?:r)? sesión|carrito|descarga(?:r)?)\b|購入|買う|カート|ログイン|支払|削除|並べ替え|ダウンロード",
+                text,
+            ),
+            "Only read-only store searches are supported.",
+        )
+        return _localized_plan(text, include_defaults)
     sanmin = bool(re.search(r"(?i)三民|\bsanmin\b", text))
     apple = bool(
         re.search(r"(?i)苹果官网|蘋果官網|\bapple(?:\s+us)?\b|苹果商店|蘋果商店", text)
@@ -139,21 +229,43 @@ def parse_goal(goal: str, *, include_defaults=False) -> dict:
         )[0]
         for _, pattern in options:
             q = re.sub(r"(?i)(?:的|\s)*(?:" + pattern + r")\s*$", "", q)
+    return _finish_plan(
+        site,
+        q,
+        category,
+        position,
+        opening,
+        bool(categories),
+        bool(ordinal),
+        include_defaults,
+    )
+
+
+def _finish_plan(
+    site,
+    q,
+    category,
+    position,
+    opening,
+    explicit_filter,
+    explicit_position,
+    include_defaults,
+):
     q = clean(q).strip(" .'‘’")
     need(
         bool(re.fullmatch(r"[\w\u3400-\u9fff][\w\u3400-\u9fff .+&’'()\-]{0,63}", q))
         and re.search(r"[\w\u3400-\u9fff]", q),
         _HINT,
     )
-    count = 3 if opening else (2 if categories or filtering else 1)
+    count = 3 if opening else (2 if explicit_filter else 1)
     plan = dict(site=site, query=q, category=category, position=position, count=count)
     # Preserve which choices the parser supplied. A product number in the
     # search query does not constitute an explicit result selection.
     if include_defaults and opening:
         defaults = []
-        if not categories:
+        if not explicit_filter:
             defaults.append("filter")
-        if not ordinal:
+        if not explicit_position:
             defaults.append("open")
         if defaults:
             plan["defaults"] = defaults

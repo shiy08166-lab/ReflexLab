@@ -1,0 +1,90 @@
+# Key	English	简体中文	繁體中文	日本語	Español
+task	Task	任务	任務	タスク	Tarea
+setup	Connections	连接	連線	接続	Conexiones
+models	Models	模型	模型	モデル	Modelos
+connected	Chrome connected	Chrome 已连接	Chrome 已連線	Chrome 接続済み	Chrome conectado
+offline	Chrome offline	Chrome 未连接	Chrome 未連線	Chrome 未接続	Chrome sin conexión
+shortcut	Show window	唤醒窗口	顯示視窗	ウィンドウを表示	Mostrar ventana
+unavailable	Shortcut unavailable	快捷键不可用	快捷鍵無法使用	ショートカットは使用できません	Atajo no disponible
+goal	What should Chrome look up?	想用 Chrome 查什么？	想用 Chrome 查什麼？	Chrome で何を検索しますか？	¿Qué quieres buscar en Chrome?
+scope	Read-only searches on Apple US and Sanmin. No purchases.	仅在苹果美国官网和三民书局查询，不会下单。	僅在 Apple 美國官網及三民書局查詢，不會下單。	Apple 米国サイトと三民書局の閲覧専用です。購入は行いません。	Solo consultas en Apple EE. UU. y Sanmin. No se realizan compras.
+apple	Search Apple for iPhone, filter Accessories and open the first result	在苹果官网搜索 iPhone，筛选配件，打开第一项	在蘋果官網搜尋 iPhone，篩選配件，打開第一項	Appleで「iPhone」を検索し、アクセサリで絞り込み、最初の結果を開く	Busca iPhone en Apple, filtra por accesorios y abre el primer resultado
+sanmin	Search Sanmin for Python, filter Traditional Chinese books and open the second result	在三民书局搜索 Python，筛选繁体书，打开第 2 本	在三民書局搜尋 Python，篩選繁體書，打開第 2 本	三民書局で「Python」を検索し、繁体字の本で絞り込み、2番目の結果を開く	Busca Python en Sanmin, filtra por libros en chino tradicional y abre el segundo resultado
+examples	Examples	示例	範例	例文	Ejemplos
+run	Run in Chrome	在 Chrome 中运行	在 Chrome 執行	Chrome で実行	Ejecutar en Chrome
+live	Run with models	使用模型运行	使用模型執行	モデルで実行	Usar modelos
+pause	Pause	暂停	暫停	一時停止	Pausar
+resume	Resume	继续	繼續	再開	Reanudar
+stop	Stop	停止	停止	停止	Detener
+try	Offline test	离线测试	離線測試	オフラインテスト	Prueba sin conexión
+tested	Offline test · {passed}/{total} tasks · {verified}/{steps} steps verified	离线测试 · 完成 {passed}/{total} 个任务 · 通过 {verified}/{steps} 步验证	離線測試 · 完成 {passed}/{total} 個任務 · 通過 {verified}/{steps} 步驗證	オフラインテスト · タスク {passed}/{total} · 検証済み {verified}/{steps} ステップ	Prueba local · {passed}/{total} tareas · {verified}/{steps} pasos verificados
+reports	Open reports	查看报告	檢視報告	レポートを開く	Ver informes
+search	Search	搜索	搜尋	検索	Buscar
+filter	Filter	筛选	篩選	絞り込み	Filtrar
+open	Open product	打开详情	開啟詳情	詳細を開く	Ver producto
+total	Total	总耗时	總耗時	合計	Total
+idle	Ready	就绪	就緒	準備完了	Listo
+running	Running	运行中	執行中	実行中	En curso
+paused	Paused	已暂停	已暫停	一時停止中	En pausa
+done	Verified	验证通过	驗證通過	検証済み	Verificado
+failed	Verification failed	验证失败	驗證失敗	検証失敗	Error de verificación
+stopped	Stopped	已停止	已停止	停止済み	Detenida
+local	Local decisions · No key required	本地决策 · 无需密钥	本機決策 · 無需金鑰	ローカル判定 · キー不要	Decisiones locales · Sin clave
+needsChrome	Open Connections to set up Chrome, or try the offline test.	请先在「连接」里设置 Chrome，或试试离线测试。	請先在「連線」設定 Chrome，或試試離線測試。	「接続」で Chrome を設定するか、オフラインテストを試してください。	Configura Chrome en Conexiones o prueba el modo sin conexión.
+badGoal	Try an example and change the search term. Choose a result from 1 to 10.	试着替换示例中的关键词，结果序号可选 1 到 10。	請替換範例中的關鍵字，結果序號可選 1 到 10。	例文の検索語を変更し、1〜10 番目の結果を指定してください。	Cambia la búsqueda de un ejemplo y elige un resultado del 1 al 10.
+verify	Check the task tab and the latest report before trying again.	请检查任务标签页和最新报告后再试。	請檢查任務分頁及最新報告後再試。	再実行の前にタブと最新のレポートを確認してください。	Revisa la pestaña y el último informe antes de volver a intentarlo.
+busy	Check the current task and try again.	请检查当前任务后重试。	請檢查目前任務後重試。	現在のタスクを確認し、もう一度試してください。	Comprueba la tarea actual e inténtalo de nuevo.
+chromeSetup	Connect Google Chrome	连接 Google Chrome	連接 Google Chrome	Google Chrome に接続	Conectar Google Chrome
+step1	1. Close Chrome. Register the bridge for your Windows account only.	1. 关闭 Chrome。仅为当前 Windows 用户注册连接程序。	1. 關閉 Chrome。僅為目前的 Windows 使用者註冊橋接程式。	1. Chrome を閉じ、現在の Windows ユーザーにブリッジを登録します。	1. Cierra Chrome. Registra el puente solo para tu cuenta de Windows.
+register	Register bridge	注册连接	註冊橋接程式	登録	Registrar puente
+remove	Remove bridge	移除连接	移除橋接程式	登録を解除	Quitar puente
+registered	Bridge registered. Now load the extension in Chrome.	连接已注册。请在 Chrome 中加载扩展。	已註冊。請在 Chrome 載入擴充功能。	登録しました。Chrome で拡張機能を読み込んでください。	Puente registrado. Carga la extensión en Chrome.
+removed	Bridge registration removed.	已移除连接注册。	已移除橋接程式註冊。	登録を解除しました。	Se eliminó el registro del puente.
+step2	2. Open chrome://extensions in a test profile. Enable Developer mode and choose Load unpacked. Select the extension folder, then click the extension to reconnect.	2. 在测试配置中打开 chrome://extensions，启用开发者模式，选择「加载已解压的扩展程序」，选中 extension 文件夹。点击扩展图标可重新连接。	2. 在測試設定檔開啟 chrome://extensions，啟用開發人員模式，按「載入未封裝項目」，選取 extension 資料夾。按擴充功能圖示可重新連線。	2. テスト用プロファイルで chrome://extensions を開き、デベロッパーモードを有効にします。「パッケージ化されていない拡張機能を読み込む」で extension フォルダーを指定します。再接続には拡張機能をクリックします。	2. Abre chrome://extensions en un perfil de prueba. Activa el modo de desarrollador, elige Cargar descomprimida y selecciona la carpeta extension. Pulsa la extensión para reconectar.
+copyFolder	Copy extension path	复制扩展路径	複製擴充功能路徑	拡張機能のパスをコピー	Copiar ruta de extensión
+copyCommand	Copy command	复制命令	複製指令	コマンドをコピー	Copiar comando
+copied	Copied to clipboard.	已复制到剪贴板。	已複製到剪貼簿。	コピーしました。	Texto copiado.
+hostError	Close Chrome. Check the extracted folder and any existing bridge registration.	请关闭 Chrome，检查解压目录及是否有其他连接注册。	請關閉 Chrome，檢查解壓縮資料夾及現有橋接註冊。	Chrome を閉じ、展開したフォルダーと既存の登録を確認してください。	Cierra Chrome y revisa la carpeta extraída y los registros existentes.
+optional	Optional model assistance	可选模型辅助	選用模型輔助	モデルの利用は任意です	Asistencia opcional
+consent	One task within 5 minutes. Your providers may receive search terms, filters and product titles, and may charge you. Keys stay in memory. Keep this window open.	仅授权 5 分钟内的一次任务。服务商可能收到搜索词、筛选项和商品名并收费。密钥只在内存中使用。请保持此窗口打开。	僅授權 5 分鐘內的一次任務。服務商可能收到搜尋詞、篩選項及商品名稱並收費。金鑰僅存於記憶體。請保持視窗開啟。	5 分以内の 1 タスクに限り、検索語、条件、商品名が送信され、料金が発生する場合があります。キーはメモリ内のみで使用します。画面を閉じないでください。	Una tarea en 5 minutos. Los proveedores pueden recibir búsquedas, filtros y nombres de productos y cobrar por el uso. Las claves solo se guardan en memoria. Mantén abierta la ventana.
+planner	Planner	规划模型	規劃模型	計画モデル	Planificador
+decision	Decision model	决策模型	決策模型	判定モデル	Modelo de decisión
+url	Endpoint	接口地址	端點網址	エンドポイント	URL de API
+model	Model ID	模型 ID	模型 ID	モデル ID	ID de modelo
+key	API key	API 密钥	API 金鑰	API キー	Clave API
+authorize	Allow one task	授权一次任务	授權一次任務	1 タスクを許可	Autorizar una tarea
+revoke	Revoke	撤销授权	撤銷授權	許可を取り消す	Revocar
+granted	One model task allowed · {client}	已授权一次模型任务 · {client}	已授權一次模型任務 · {client}	モデル利用を 1 回許可 · {client}	Una tarea con modelos · {client}
+badModels	Check both model IDs, endpoints and keys. Revoke any previous grant first.	请检查两个模型的 ID、地址和密钥。若已有授权，请先撤销。	請檢查兩個模型的 ID、網址及金鑰。若已有授權，請先撤銷。	両方の ID、URL、キーを確認してください。既存の許可は先に取り消してください。	Comprueba los ID, las URL y las claves. Revoca el permiso anterior.
+modelHelp	Use a trusted HTTPS endpoint. Local HTTP accepts no key. Editing the URL clears its key.	请使用可信的 HTTPS 地址。本机 HTTP 无需密钥。修改地址会清空对应密钥。	請使用可信的 HTTPS 網址。本機 HTTP 不使用金鑰。變更網址將清空對應金鑰。	信頼できる HTTPS を使用します。ローカル HTTP はキー不要です。URL を変更するとキーは消去されます。	Usa una URL HTTPS de confianza. HTTP local no admite clave. Cambiar la URL borra la clave.
+adapt	Plan asynchronously · Decide on demand	异步规划 · 按需决策	非同步規劃 · 按需決策	非同期で計画 · 必要時に判定	Plan asíncrono · Decidir si hace falta
+close	Stop the active task and close ReflexLab?	停止当前任务并关闭 ReflexLab？	停止目前任務並關閉 ReflexLab？	タスクを停止して ReflexLab を閉じますか？	¿Detener la tarea y cerrar ReflexLab?
+codexTab	Codex MCP	Codex MCP	Codex MCP	Codex MCP	Codex MCP
+mcpSetup	Connect Codex	接入 Codex	連接 Codex	Codex に接続	Conectar Codex
+afterChrome	For agent control, finish setup in Codex MCP. The offline checklist also summarizes local reports.	要让 Agent 直接代操作，请在「Codex MCP」里完成配置。离线验收页可汇总本地报告。	如需讓代理程式直接操作，請在「Codex MCP」完成設定。離線檢查頁可彙整本機報告。	エージェントから操作するには「Codex MCP」で設定します。チェックリストでローカルの結果を集計できます。	Para usar un agente, completa la configuración en Codex MCP. La guía local también resume tus informes.
+mcpGuide	Add reflexlab-windows to your Codex config.toml for this Windows user. Existing entries are preserved. The check opens no sites and uses no API key.	将 reflexlab-windows 添加到当前用户的 Codex config.toml，保留已有配置。自检不访问网站，不用 API Key。	將 reflexlab-windows 加入目前使用者的 Codex config.toml，保留現有設定。檢查不會連上網站或使用 API 金鑰。	現在のユーザーの Codex config.toml に reflexlab-windows を追加し、既存の設定は保持します。接続テストはサイトや API を使用しません。	Añade reflexlab-windows a config.toml de Codex para tu usuario y conserva las entradas existentes. La prueba no abre sitios ni usa claves.
+addCodex	Add to Codex	一键配置 Codex	一鍵設定 Codex	Codex に追加	Añadir a Codex
+checkMcp	Check connection	连接自检	檢查連線	接続テスト	Comprobar conexión
+removeCodex	Remove from Codex	从 Codex 移除	從 Codex 移除	Codex から削除	Quitar de Codex
+removeConfirm	Remove only the Codex entry added by this copy of ReflexLab?	仅移除此副本添加的 Codex 配置？	只移除此版本新增的 Codex 設定？	このアプリが追加した Codex 設定だけを削除しますか？	¿Quitar solo la entrada de Codex que añadió esta copia de ReflexLab?
+configTitle	Codex configuration	Codex 配置	Codex 設定	Codex 設定	Configuración de Codex
+toolsTitle	MCP tools	MCP 工具	MCP 工具	MCP ツール	Herramientas MCP
+chromeTitle	Chrome	Chrome	Chrome	Chrome	Chrome
+unchecked	Check required	待自检	尚待檢查	未確認	Sin comprobar
+checking	Checking connection…	正在检查连接…	正在檢查連線…	接続を確認中…	Comprobando conexión…
+configured	Configured for this folder	已配置到当前文件夹	已指向目前的資料夾	このフォルダに設定済み	Configurado para esta carpeta
+configMissing	Select Add to Codex.	请点击「一键配置 Codex」。	請按「一鍵設定 Codex」。	「Codex に追加」を選択してください。	Selecciona Añadir a Codex.
+configRemoved	Removed from Codex	已从 Codex 移除	已從 Codex 移除	Codex から削除しました	Eliminado de Codex
+configError	Check config.toml syntax, location and write access.	请检查 config.toml 的格式、位置和写入权限。	請檢查 config.toml 的語法、位置及寫入權限。	config.toml の形式、場所、書き込み権限を確認してください。	Revisa la sintaxis, la ruta y los permisos de config.toml.
+configConflict	A different or disabled entry exists. Review it in Codex. No changes made.	发现同名配置指向其他位置、已停用或有自定义选项，已保留。请在 Codex 中检查。	同名設定使用其他位置、已停用或含自訂選項，已保留。請在 Codex 中檢查。	同名の別設定または無効な設定があります。変更せずに残しました。Codex で確認してください。	Hay otra configuración o está desactivada. Se ha conservado. Revísala en Codex.
+configManual	Manual entry preserved. Manage it in Codex.	已保留手动配置，请在 Codex 中管理。	保留手動設定，請在 Codex 中管理。	手動の設定は保持しました。Codex で管理してください。	Se conserva la entrada manual. Adminístrala en Codex.
+toolsReady	5 tools found. Status check passed.	已发现 5 个工具，状态调用通过。	已找到 5 個工具，狀態檢查通過。	5 個のツールと状態応答を確認しました。	5 herramientas y respuesta de estado verificadas.
+bridgeError	Bridge check failed. Check the full ZIP and any Windows alerts.	桥接程序自检失败。请检查 ZIP 是否完整解压及 Windows 提示。	橋接程式檢查失敗。請確認 ZIP 已完整解壓縮，並檢查 Windows 提示。	ブリッジを確認できません。展開した ZIP と Windows の警告を確認してください。	Falló la prueba del puente. Revisa la extracción del ZIP y los avisos de Windows.
+registerFirst	Register the Chrome bridge under Connections.	请先在「连接」中注册 Chrome 连接。	請先在「連線」註冊 Chrome 橋接程式。	「接続」で Chrome のブリッジを登録してください。	Registra el puente de Chrome en Conexiones.
+needsExtension	Open the test profile, enable the extension and click its icon to reconnect.	请打开 Chrome 测试配置，启用扩展并点击扩展图标重连。	請開啟 Chrome 測試設定檔，啟用擴充功能並按圖示重新連線。	Chrome のテスト用プロファイルを開き、拡張機能を有効にしてアイコンを押してください。	Abre el perfil de prueba, activa la extensión y pulsa su icono para reconectar.
+agentGuide	Restart Codex and open a new chat. Keep Chrome connected. In local mode you can close this panel. Verify the tool calls inside Codex.	重启 Codex 并新开会话。保持 Chrome 已连接，本地模式可关闭此面板。请在 Codex 里核对工具记录。	重新啟動 Codex 並開啟新對話。保持 Chrome 連線，本機模式可關閉此面板。請在 Codex 查看工具紀錄。	Codex を再起動し、新しいチャットでツールの履歴を確認します。Chrome の接続を保ちます。ローカルではこの画面を閉じても動作します。	Reinicia Codex y abre un chat nuevo. Mantén Chrome conectado. En modo local puedes cerrar este panel. Verifica las llamadas en Codex.
+copyPrompt	Copy test prompt	复制测试指令	複製測試指令	テスト指示をコピー	Copiar solicitud de prueba
+openChecklist	Open Windows checklist	打开 Windows 验收页	開啟 Windows 檢查頁	確認手順を開く	Abrir guía de Windows
+checklistError	Open Windows-Check.html from the extracted folder.	请从解压目录打开 Windows-Check.html。	請從解壓縮資料夾開啟 Windows-Check.html。	展開したフォルダから Windows-Check.html を開いてください。	Abre Windows-Check.html en la carpeta extraída.
+codexReady	Local checks passed. Restart Codex and open a new chat.	本地自检通过。请重启 Codex 并新开会话。	本機檢查通過。請重新啟動 Codex 並開啟新對話。	ローカル確認完了。Codex を再起動して新しいチャットを開始してください。	Pruebas locales superadas. Reinicia Codex y abre un chat nuevo.
+agentPrompt	Use only native reflexlab-windows MCP tools in Codex. No Computer Use, input simulation, scripts, direct stdio or external browser automation. Call reflexlab_status first. If unavailable, disconnected, busy or blocked, stop and explain. Call reflexlab_shop exactly once with the goal below, omitting models. Poll reflexlab_status with the returned id as task_id until done or failed. Report the task ID, source, phase, verified steps and total_ms. Do not retry.	仅用 Codex 原生 reflexlab-windows MCP 工具。禁用 Computer Use、模拟输入、脚本、直连 stdio 和外部浏览器自动化。先查 reflexlab_status，工具不可用、未连接、忙碌或遇到验证时停下并说明。按下方原文调用一次 reflexlab_shop，不传 models。用返回的 id 作为 task_id 查询 reflexlab_status 至结束，报告任务 ID、source、phase、验证步骤和 total_ms，不重试。	只用 Codex 原生 reflexlab-windows MCP 工具。禁止 Computer Use、模擬輸入、腳本、直連 stdio 和外部瀏覽器自動化。先查 reflexlab_status，不可用、離線、忙碌或遇到驗證就停止並說明。以下方原文呼叫一次 reflexlab_shop，省略 models。用回傳的 id 作為 task_id 查詢 reflexlab_status 至結束，回報 ID、source、phase、驗證步驟和 total_ms，不重試。	Codex の reflexlab-windows MCP ツールのみ使用。Computer Use、入力模擬、スクリプト、直接 stdio、外部ブラウザー自動化は禁止。reflexlab_status を確認し、利用不可、未接続、実行中、認証時は停止して理由を説明。models を省略し、下の原文で reflexlab_shop を一度だけ呼び、返された id を task_id にして reflexlab_status で完了まで確認。ID、source、phase、検証結果と total_ms を報告。再試行しない。	Usa solo las herramientas nativas de reflexlab-windows MCP en Codex. Sin Computer Use, entradas simuladas, scripts, stdio directo ni automatización externa. Consulta reflexlab_status. Si no está disponible, está desconectado, ocupado o bloqueado, para y explica por qué. Llama a reflexlab_shop una sola vez con el texto siguiente sin models. Consulta reflexlab_status con el id devuelto como task_id hasta terminar. Indica el ID, source, phase, pasos verificados y total_ms. No reintentes.

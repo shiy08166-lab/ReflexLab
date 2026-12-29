@@ -2,6 +2,8 @@
 
 **The public download is 0.3.0 Alpha 1.** It runs on Apple Silicon with macOS 14 or later. You can try the local exercise without Terminal, a separate Python installation, a browser, an account or an API key. The interface supports English and Simplified Chinese.
 
+**The Alpha 2 source preview has five interface languages.** Use the picker in Trial setup or **Settings → Language** on the task panel. Choose English, Simplified Chinese, Traditional Chinese, Japanese or Spanish. The [examples](desktop.md#try-a-task) work independently of the interface language. The [Windows preview](windows.md) is packaged separately.
+
 **No Freefall installation is needed.** [Freefall](https://github.com/walidboulanouar/freefall) executes clicks in the [native CLI benchmark](setup.md#real-macos-clicks). The trial app uses a Chrome extension, Playwright and its own macOS Quartz pointer driver. The Alpha 2 source preview adds [independent model selection](#choose-your-models-in-alpha-2) for practice and [live desktop and MCP tasks](#authorize-one-live-task).
 
 [Desktop source guide](desktop.md) · [Supported instructions](desktop.md#try-a-task) · [Offline 3D explorer](sculta-explorer.html)

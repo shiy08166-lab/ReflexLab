@@ -52,9 +52,18 @@ final class Bridge: ObservableObject {
   @Published var available = false
   @Published var shortcut = true
   @Published var controlKeys = true
-  @Published var zh =
-    UserDefaults.standard.object(forKey: "Chinese") as? Bool
-    ?? (Locale.preferredLanguages.first?.hasPrefix("zh") ?? false)
+  @Published var language = InterfaceLanguage.saved() {
+    didSet {
+      guard oldValue != language else { return }
+      UserDefaults.standard.set(language.rawValue, forKey: "InterfaceLanguage")
+      if !task.active {
+        text = Phrase.switching(text, from: oldValue, to: language, among: Phrase.examples)
+      }
+      warning = Phrase.switching(warning, from: oldValue, to: language, among: Phrase.warnings)
+      modelMessage = Phrase.switching(
+        modelMessage, from: oldValue, to: language, among: [.checkModels, .tooLong])
+    }
+  }
   var changed: ((Snapshot) -> Void)?
   var dismiss: () -> Void = {}
   var restore: () -> Void = {}
@@ -73,11 +82,8 @@ final class Bridge: ObservableObject {
   private var timer: Timer?
   private var ending = false
   private var ticks = 0
-  func tr(_ en: String, _ cn: String) -> String { zh ? cn : en }
-  func switchLanguage() {
-    zh.toggle()
-    UserDefaults.standard.set(zh, forKey: "Chinese")
-  }
+  func tr(_ phrase: Phrase) -> String { phrase.value(language) }
+
   func start() {
     guard let resource = Bundle.main.resourceURL else { return }
     let child = Process()
@@ -123,9 +129,7 @@ final class Bridge: ObservableObject {
   private func offline() {
     timer?.invalidate()
     available = false
-    warning = Self.trial ? tr("Cannot start the bundled engine. Reinstall ReflexLab Trial.", "无法启动内置引擎，请重新安装试用版。") : tr(
-      "Desktop engine unavailable. Check the Python installation and reopen the app.",
-      "无法连接本地引擎。请检查 Python 运行环境后重新打开应用。")
+    warning = Self.trial ? tr(.bundledUnavailable) : tr(.engineUnavailable)
     restoreIfHidden()
   }
   private func read(_ chunk: Data) {
@@ -136,17 +140,17 @@ final class Bridge: ObservableObject {
       received += 1
       let alreadyHidden = hiddenForReply == received
       guard let incoming = try? decoder.decode(Snapshot.self, from: row) else {
-        warning = tr("Invalid reply from the local engine.", "本地引擎返回了无效数据。")
+        warning = tr(.invalidReply)
         if alreadyHidden { restoreIfHidden() }
         continue
       }
       if !available { available = true }
       if configuring == received {
         configuring = nil
-        modelMessage = incoming.rejected.map { _ in
-          tr("Check both endpoints, model IDs and keys. No task was authorized.",
-             "请检查两端地址、模型 ID 和密钥，本次未授权。")
-        } ?? ""
+        modelMessage =
+          incoming.rejected.map { _ in
+            tr(.checkModels)
+          } ?? ""
         if incoming.rejected != nil { continue }
       }
       if let rejected = incoming.rejected {
@@ -180,9 +184,7 @@ final class Bridge: ObservableObject {
     worker.arguments = ["--prepare-drag", pointerSpeed]
     worker.standardOutput = FileHandle.nullDevice
     worker.standardError = FileHandle.nullDevice
-    let failure = tr(
-      "Check Accessibility, Input Monitoring and the two test windows.",
-      "请检查辅助功能、输入监控权限和两个测试窗口。")
+    let failure = tr(.checkPermissions)
     worker.terminationHandler = { [weak self] process in
       DispatchQueue.main.async {
         guard let self, !self.ending else { return }
@@ -203,9 +205,7 @@ final class Bridge: ObservableObject {
     if method == "run" {
       guard hiddenForReply == nil else { return }
       let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-      if trimmed.lowercased().hasPrefix("drag ")
-        || trimmed.hasPrefix("从") && trimmed.contains("逐个拖到")
-      {
+      if InterfaceLanguage.isDrag(trimmed) {
         req["method"] = "drag"
       }
       req["goal"] = text
@@ -233,12 +233,12 @@ final class Bridge: ObservableObject {
     } catch { offline() }
   }
   // The private UI pipe owns the credentials. No model configuration goes to MCP.
-  func configureModels(_ request: [String:String]) {
+  func configureModels(_ request: [String: String]) {
     guard Self.trial, let input, process?.isRunning == true, configuring == nil else { return }
     do {
       var data = try JSONSerialization.data(withJSONObject: request)
       guard data.count <= 8192 else {
-        modelMessage = tr("Check the length of your input.", "请检查输入长度。")
+        modelMessage = tr(.tooLong)
         return
       }
       data.append(10)
